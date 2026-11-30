@@ -230,7 +230,7 @@ document.addEventListener("mouseup", e => { if (selOnUp && e.target.matches && e
 document.addEventListener("touchend", e => { if (selOnUp && e.target.matches && e.target.matches('input[inputmode="decimal"]')) { setTimeout(() => { try { e.target.setSelectionRange(0, e.target.value.length); } catch (x) {} }, 30); } selOnUp = false; });
 let searchT;
 document.addEventListener("input", e => {
-  if (draft && e.target.id === "f-amt") { const to = $("#f-amt-to"), a = acc(draft.acc), b = acc(draft.to); if (to && a && b && draft.autoTo !== false) { const v = parseAmt(e.target.value); to.value = v > 0 ? plain(conv(v, a.cur, b.cur)) : ""; } }
+  if (draft && e.target.id === "f-amt") { const to = $("#f-amt-to"), a = acc(draft.acc), b = acc(draft.to); if (to && a && b && draft.autoTo !== false) to.value = autoTo(e.target.value, a, b); }
   if (draft && e.target.id === "f-amt-to") draft.autoTo = false;
   if (draft && draft.parts && /^p-amt-/.test(e.target.id)) { readTx(); const pt = $("#p-total"); if (pt) pt.textContent = splitTotal(draft); return; }
   if (e.target.id === "pk-q" && pkCtx && pkCtx.tree) { pkCtx.q = e.target.value; renderPickTree(false); return; }

@@ -49,6 +49,7 @@ document.addEventListener("change", e => {
   if (e.target.id === "f-cur") { const w = document.getElementById("f-newrate-w"); if (w) { w.hidden = hasCur(e.target.value); if (!w.hidden) { const i = curInfo(e.target.value); document.getElementById("f-newrate-l").textContent = L("Valeur de 1") + " " + i.plural + " " + L("en") + " " + plural(base()); } } }
   if (e.target.id === "f-pick" && e.target.value) { const i = curInfo(e.target.value); $("#f-code").value = i.code; $("#f-name").value = i.name; $("#f-plural").value = i.plural; $("#f-sym").value = i.sym; $("#f-rate").focus(); }
 });
+const autoTo = (s, a, b) => { const v = parseAmt(s); return v > 0 ? plain(a.cur === b.cur ? v : conv(v, a.cur, b.cur)) : ""; };
 const curOpts = sel => S.meta.currencies.map(c => `<option value="${esc(c.code)}" ${c.code === sel ? "selected" : ""}>${esc(c.name)} (${esc(c.sym)})</option>`).join("");
 const radios = (name, legend, opts, sel, vis) => `<fieldset class="f"><legend class="${vis ? "" : "sr"}">${legend}</legend><div class="seg">${opts.map(([k, l]) => `<label><input type="radio" name="${name}" id="f-${name}-${k}" value="${k}" ${sel === k ? "checked" : ""}><span>${l}</span></label>`).join("")}</div></fieldset>`;
 const freqSelect = (sel, withNone) => `<select id="f-rep">${withNone ? `<option value="none" ${sel === "none" ? "selected" : ""}>${L("Jamais")}</option>` : ""}${FREQS.map(([k, l]) => `<option value="${k}" ${sel === k ? "selected" : ""}>${l}</option>`).join("")}</select>`;
@@ -79,8 +80,9 @@ function catBtn(d) {
 }
 /* ---------- opérations (et modèles de récurrence) ---------- */
 function renderTx(focusId) {
-  const d = draft, isRec = d.kind === "rec", a = acc(d.acc), b = acc(d.to), cross = d.t === "vir" && a && b && a.cur !== b.cur;
-  if (cross && d.autoTo !== false) { const v = parseAmt(d.amtS); d.amtToS = v > 0 ? plain(conv(v, a.cur, b.cur)) : ""; }
+  const d = draft, isRec = d.kind === "rec", a = acc(d.acc), b = acc(d.to), vir2 = d.t === "vir" && a && b && a.id !== b.id, cross = vir2 && a.cur !== b.cur;
+  /* montant reçu : égal au montant envoyé (même devise) ou converti au cours (devises différentes), tant qu'on ne l'a pas modifié */
+  if (vir2 && d.autoTo !== false) d.amtToS = autoTo(d.amtS, a, b);
   const SPL = !isRec && d.split && d.t !== "vir";
   const showRep = (isRec || !d.rec) && !SPL, repOn = isRec || d.rep !== "none";
   const title = isRec ? (d.id ? L("Modifier la récurrence") : L("Nouvelle opération récurrente")) : d.id ? L("Modifier l'opération") : L("Nouvelle opération");
@@ -99,16 +101,18 @@ function renderTx(focusId) {
     ${rr ? `<div class="paid-box"><span><b>✓ ${paidW(rr)}</b> · ${L("échéance du ")}${esc(dm(rd))} (${esc(freqLabel(rr).toLowerCase())})</span><button type="button" class="btn sm ghost" data-act="rec-unpay" data-id="${esc(rr.id)}" data-d="${rd}" data-tx="${esc(d.id)}">${rr.t === "rev" ? L("Marquer non reçue") : L("Marquer impayée")}</button></div>` : ""}
     <fieldset class="f tsel"><legend class="sr">${L("Type d'opération")}</legend><div class="seg big">${[["dep", L("Dépense")], ["rev", L("Revenu")], ["vir", L("Virement")]].map(([k, l]) => `<label><input type="radio" name="t" id="f-t-${k}" value="${k}" ${d.t === k ? "checked" : ""}><span>${l}</span></label>`).join("")}</div></fieldset>
     ${SPL ? splitHtml(d) : `<div class="amt-hero t-${d.t}"><label for="f-amt" class="sr">${L("Montant")}${a ? " (" + esc(L(curOf(a.cur).name)) + ")" : ""}</label><span class="sgn" aria-hidden="true">${d.t === "rev" ? "+" : d.t === "dep" ? "−" : ""}</span><input class="amount-in" type="text" inputmode="decimal" id="f-amt" placeholder="0,00" value="${esc(d.amtS)}" autocomplete="off" enterkeyhint="done"><span class="amt-cur" aria-hidden="true">${a ? esc(sym(a.cur)) : ""}</span></div>
+      ${d.t === "vir" ? `<p class="amt-cap">${L("Montant envoyé")}</p>` : ""}
       ${!isRec && d.t !== "vir" ? `<div class="amt-tools">${signBtn("f-amt")}<small>${L("Montant négatif pour un remboursement")}</small></div>` : ""}`}
     <div class="fgrp">
       ${SPL ? "" : d.t !== "vir" ? `<div class="frow"><span class="fl" id="f-cat-lab">${L("Catégorie")}</span>${catBtn(d)}<select id="f-cat" hidden data-nopk aria-hidden="true" tabindex="-1">${catOpts(d.t, d.cat)}</select></div>
       <label class="frow"><span class="fl">${L("Compte")}</span><select id="f-acc">${accOpts(d.acc)}</select></label>`
       : `<label class="frow"><span class="fl">${L("Depuis")}</span><select id="f-acc" aria-label="${esc(L("Depuis le compte"))}">${accOpts(d.acc)}</select></label><label class="frow"><span class="fl">${L("Vers")}</span><select id="f-to" aria-label="${esc(L("Vers le compte"))}">${accOpts(d.to)}</select></label>
-      ${cross ? `<label class="frow"><span class="fl">${L("Reçu")} (${esc(sym(b.cur))})</span><input class="fin" type="text" inputmode="decimal" id="f-amt-to" placeholder="0,00" value="${esc(d.amtToS)}" autocomplete="off" aria-describedby="rate-hint"></label>` : ""}`}
+      ${vir2 ? `<label class="frow"><span class="fl">${L("Montant reçu")} (${esc(sym(b.cur))})</span><input class="fin" type="text" inputmode="decimal" id="f-amt-to" placeholder="0,00" value="${esc(d.amtToS)}" autocomplete="off" aria-describedby="rate-hint"></label>` : ""}`}
       <div class="frow"><span class="fl" id="f-date-lab">${isRec ? (d.id ? L("Prochaine échéance") : L("Première échéance")) : L("Date")}</span>${dateInput("f-date", esc(d.date), isRec ? {} : {time: d.time || ""})}</div>
       <label class="frow"><span class="fl">${L("Note")}</span><input class="fin" type="text" id="f-note" maxlength="80" placeholder="${esc(L("Ajouter une note"))}" value="${esc(d.note)}" autocomplete="off" enterkeyhint="done" aria-describedby="${isRec ? "" : "f-sug"}"></label>
       ${showRep ? `<label class="frow"><span class="fl"><span class="ricon" aria-hidden="true">↻</span>${isRec ? L("Fréquence") : L("Répéter")}</span>${freqSelect(d.rep, !isRec)}</label>` : rr || (d.rec && recOf(d.rec)) ? `<div class="frow"><span class="fl"><span class="ricon" aria-hidden="true">↻</span>${L("Répéter")}</span><button type="button" class="fv" data-act="edit-rec" data-id="${esc(d.rec)}"><span class="fvt">${esc(freqLabel(recOf(d.rec)))}</span><span class="chev" aria-hidden="true">›</span></button></div>` : ""}
     </div>
+    ${vir2 && !cross ? `<small class="hint" id="rate-hint" style="margin:-6px 4px 0">${L("Égal au montant envoyé. Modifiez-le si la banque a prélevé des frais.")}</small>` : ""}
     ${cross ? `<small class="hint" id="rate-hint" style="margin:-6px 4px 0">${L("Calculé au cours 1 ")}${esc(sym(a.cur))} = ${NF4.format(curOf(a.cur).rate / curOf(b.cur).rate)} ${esc(sym(b.cur))}${L(". Modifiez-le si votre banque a appliqué un autre cours.")}</small>` : ""}
     ${!isRec && d.t !== "vir" ? `<div class="sugs" id="f-sug" role="group" aria-label="${esc(L("Libellés déjà utilisés"))}" hidden></div>` : ""}
     ${repDetail}
@@ -179,7 +183,9 @@ function saveTx() {
   if (d.t === "vir") {
     if (!b || b.id === a.id) return err(L("Choisissez deux comptes différents pour le virement."), "f-to");
     base0.to = b.id;
-    if (a.cur !== b.cur) { const r = parseAmt(d.amtToS); if (!(r > 0)) return err(L("Indiquez le montant reçu en ") + sym(b.cur) + L(" : les deux comptes n'ont pas la même devise."), "f-amt-to"); base0.amtTo = r; }
+    const r = d.amtToS.trim() ? parseAmt(d.amtToS) : a.cur === b.cur ? amt : NaN;
+    if (!(r > 0)) return err(a.cur !== b.cur ? L("Indiquez le montant reçu en ") + sym(b.cur) + L(" : les deux comptes n'ont pas la même devise.") : L("Le montant reçu doit être supérieur à zéro."), "f-amt-to");
+    if (a.cur !== b.cur || r !== amt) base0.amtTo = r; /* même devise et même montant : rien à garder en plus */
   } else base0.cat = d.cat;
   const repOn = isRec || d.rep !== "none";
   if (repOn && d.end && d.end < d.date) return err(L("La dernière échéance doit être après la première."), "f-end");

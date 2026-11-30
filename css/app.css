@@ -837,3 +837,4 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 .lock{padding-top:calc(24px + env(safe-area-inset-top))}
 @media print{.top{padding-top:16px}}
 .chip.set-ic{border-radius:12px}.chip.set-ic svg{width:56%;height:56%}
+.amt-cap{margin:-4px 0 6px;text-align:center;font-size:12.5px;font-weight:600;color:var(--muted)}

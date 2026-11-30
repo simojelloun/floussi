@@ -336,7 +336,7 @@ const backLink = to => `<a class="back" href="#${to}"><span aria-hidden="true">�
 function txInfo(t) {
   const a = acc(t.acc), ca = a ? a.cur : base(), an = a ? a.name : L("compte supprimé"), rec = t.rec ? L(", opération récurrente") : "";
   if (t.t === "vir") {
-    const b = acc(t.to), bn = b ? b.name : L("compte supprimé"), cross = b && b.cur !== ca && t.amtTo != null;
+    const b = acc(t.to), bn = b ? b.name : L("compte supprimé"), cross = b && t.amtTo != null && (b.cur !== ca || t.amtTo !== t.amt);
     return {title: t.note || L("Virement"), sub: an + " → " + bn, amt: fmt(t.amt, ca) + (cross ? " → " + fmt(t.amtTo, b.cur) : ""), cls: "vir", chip: chipHtml(null, "⇄"),
       sr: `${t.note ? t.note + ", " : ""}${L("virement de ")}${say(t.amt, ca)}${cross ? L(", reçu ") + say(t.amtTo, b.cur) : ""}${L(", de ")}${an}${L(" vers ")}${bn}${rec}`};
   }
