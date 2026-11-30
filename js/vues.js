@@ -99,14 +99,14 @@ function upcoming(days) {
     out.push({date: l.due, kind: "loan", id: l.id, late: l.due < t0, title: (l.kind === "lent" ? L("Remboursement attendu de ") : L("Remboursement à ")) + l.person, amt: fmt(st.rest, l.cur), cls: l.kind === "lent" ? "rev" : "dep", chip: chipHtml(null, "🤝")});
   }
   for (const x of darDue(t0, lim)) out.push({date: x.date, kind: "dar", act: "dar-open", id: x.d.id, late: x.date < t0, title: x.d.name + " · " + (x.kind === "pay" ? L("ma cotisation") : L("je reçois la cagnotte")), amt: (x.kind === "pay" ? "−" : "+") + fmt(x.amt, x.c), cls: x.kind === "pay" ? "dep" : "rev", chip: chipHtml(null, "👪"),
-    pay: `<button type="button" class="btn sm ghost paybtn" data-act="${x.kind === "pay" ? "dar-pay" : "dar-recv"}" data-id="${esc(x.d.id)}" data-k="${x.k}" aria-label="${esc((x.kind === "pay" ? L("Payer ma cotisation : ") : L("J'ai reçu la cagnotte : ")) + x.d.name + ", " + say(x.amt, x.c))}">✓ ${x.kind === "pay" ? L("Payée") : L("Reçue")}</button>`});
+    pay: `<button type="button" class="btn sm ghost paybtn" data-act="${x.kind === "pay" ? "dar-pay" : "dar-recv"}" data-id="${esc(x.d.id)}" data-k="${x.k}" aria-label="${esc((x.kind === "pay" ? L("Payer ma cotisation : ") : L("J'ai reçu la cagnotte : ")) + x.d.name + ", " + say(x.amt, x.c))}">${x.kind === "pay" ? L("Marquer payée") : L("Marquer reçue")}</button>`});
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 function whenLabel(d) { const n = Math.round((new Date(d + "T12:00:00") - new Date(today() + "T12:00:00")) / 864e5); return n < 0 ? L("En retard") : n === 0 ? L("Aujourd'hui") : n === 1 ? L("Demain") : L("Dans ") + n + L(" jours"); }
 function upcomingBlock() {
   const u = upcoming(1); if (!u.length) return "";
   return `<div class="sec-h"><h2>${L("À venir")}</h2><small class="hint" style="margin:0">${L("Jusqu'à demain")}</small></div>
-    <ul class="card rows">${u.slice(0, 6).map(x => `<li class="${x.kind === "rec" || x.pay ? "with-pay" : ""}"><button type="button" class="row" data-act="${x.act || (x.kind === "rec" ? "edit-rec" : "loan")}" data-id="${esc(x.id)}" aria-label="${esc(x.title + ", " + x.amt.replace("−", L("moins") + " ") + ", " + whenLabel(x.date) + ", " + longDate(x.date))}">${x.chip}<span class="t"><b>${esc(x.title)}</b><small><span class="when${x.late || x.date <= addDays(today(), 2) ? " soon" : ""}">${whenLabel(x.date)}</span> · ${dm(x.date)}</small></span><span class="amt ${x.cls}">${esc(x.amt)}</span></button>${x.kind === "rec" ? `<button type="button" class="btn sm ghost paybtn" data-act="rec-pay" data-id="${esc(x.id)}" data-d="${x.date}" aria-label="${esc((x.cls === "rev" ? L("Marquer reçue : ") : L("Marquer payée : ")) + x.title + L(" du ") + longDate(x.date))}">✓ ${(x.cls === "rev" ? L("Reçue") : L("Payée"))}</button>` : x.pay || ""}</li>`).join("")}</ul>`;
+    <ul class="card rows">${u.slice(0, 6).map(x => `<li class="${x.kind === "rec" || x.pay ? "with-pay" : ""}"><button type="button" class="row" data-act="${x.act || (x.kind === "rec" ? "edit-rec" : "loan")}" data-id="${esc(x.id)}" aria-label="${esc(x.title + ", " + x.amt.replace("−", L("moins") + " ") + ", " + whenLabel(x.date) + ", " + longDate(x.date))}">${x.chip}<span class="t"><b>${esc(x.title)}</b><small><span class="when${x.late || x.date <= addDays(today(), 2) ? " soon" : ""}">${whenLabel(x.date)}</span> · ${dm(x.date)}</small></span><span class="amt ${x.cls}">${esc(x.amt)}</span></button>${x.kind === "rec" ? `<button type="button" class="btn sm ghost paybtn" data-act="rec-pay" data-id="${esc(x.id)}" data-d="${x.date}" aria-label="${esc((x.cls === "rev" ? L("Marquer reçue : ") : L("Marquer payée : ")) + x.title + L(" du ") + longDate(x.date))}">${(x.cls === "rev" ? L("Marquer reçue") : L("Marquer payée"))}</button>` : x.pay || ""}</li>`).join("")}</ul>`;
 }
 /* échéances dépassées : récurrentes non payées, remboursements de prêts, cotisations de daret */
 function overdue() {
@@ -122,9 +122,9 @@ const lateSince = d => { const n = Math.round((new Date(today() + "T12:00:00") -
 function overdueBlock() {
   const o = overdue(); if (!o.length) return "";
   const row = x => {
-    const paid = x.cls === "rev" ? L("Reçue") : L("Payée"), more = x.n > 1 ? L(", et ") + plur(x.n - 1, L("autre échéance"), L("autres échéances")) : "";
-    const acts = x.kind === "rec" ? `<button type="button" class="btn sm ghost" data-act="rec-skip" data-id="${esc(x.id)}" data-d="${x.date}" aria-label="${esc(L("Ignorer ") + x.title + L(" du ") + longDate(x.date))}">${L("Ignorer")}</button><button type="button" class="btn sm" data-act="rec-ok" data-id="${esc(x.id)}" data-d="${x.date}" aria-label="${esc((x.cls === "rev" ? L("Marquer reçue : ") : L("Marquer payée : ")) + x.title + L(" du ") + longDate(x.date))}">✓ ${paid}</button>`
-      : x.kind === "dar" ? `<button type="button" class="btn sm ghost" data-act="dar-open" data-id="${esc(x.id)}">${L("Voir la daret")}</button><button type="button" class="btn sm" data-act="${x.pk === "pay" ? "dar-pay" : "dar-recv"}" data-id="${esc(x.id)}" data-k="${x.k}" aria-label="${esc((x.pk === "pay" ? L("Payer ma cotisation : ") : L("J'ai reçu la cagnotte : ")) + x.dname + ", " + x.sayAmt)}">✓ ${x.pk === "pay" ? L("Payer") : L("J'ai reçu")}</button>`
+    const paid = x.cls === "rev" ? L("Marquer reçue") : L("Marquer payée"), more = x.n > 1 ? L(", et ") + plur(x.n - 1, L("autre échéance"), L("autres échéances")) : "";
+    const acts = x.kind === "rec" ? `<button type="button" class="btn sm ghost" data-act="rec-skip" data-id="${esc(x.id)}" data-d="${x.date}" aria-label="${esc(L("Ignorer ") + x.title + L(" du ") + longDate(x.date))}">${L("Ignorer")}</button><button type="button" class="btn sm" data-act="rec-ok" data-id="${esc(x.id)}" data-d="${x.date}" aria-label="${esc((x.cls === "rev" ? L("Marquer reçue : ") : L("Marquer payée : ")) + x.title + L(" du ") + longDate(x.date))}">${paid}</button>`
+      : x.kind === "dar" ? `<button type="button" class="btn sm ghost" data-act="dar-open" data-id="${esc(x.id)}">${L("Voir la daret")}</button><button type="button" class="btn sm" data-act="${x.pk === "pay" ? "dar-pay" : "dar-recv"}" data-id="${esc(x.id)}" data-k="${x.k}" aria-label="${esc((x.pk === "pay" ? L("Payer ma cotisation : ") : L("J'ai reçu la cagnotte : ")) + x.dname + ", " + x.sayAmt)}">${x.pk === "pay" ? L("Marquer payée") : L("Marquer reçue")}</button>`
       : `<button type="button" class="btn sm" data-act="loan" data-id="${esc(x.id)}">${L("Enregistrer un remboursement")}</button>`;
     return `<li class="pend"><div class="top-l">${x.chip}<div class="t"><b>${esc(x.title)}</b><small><span class="when soon">${esc(lateSince(x.date))}</span>${esc(more)}</small></div><span class="amt ${x.cls === "rev" ? "rev" : x.cls === "vir" ? "mv" : "dep"}">${esc(x.amt)}</span></div><div class="pend-act">${acts}</div></li>`;
   };
@@ -404,7 +404,7 @@ function pendingBlock(limit, todayOnly) {
     <ul class="card rows">${shown.map(({r, ds}) => {
       const f = ds[0], c = cat(r.cat), ttl = recTitle(r), more = ds.length > 1 ? `${L(", et ")}${plur(ds.length - 1, L("autre échéance"), L("autres échéances"))}` : "";
       return `<li class="pend"><div class="top-l">${r.t === "vir" ? chipHtml(null, "⇄") : chipHtml(c)}<div class="t"><b>${esc(ttl)}</b><small>${f.date < today() ? `<span class="when soon">${L("En retard")}</span> · ` : ""}${L("Prévu le ")}${dm(f.date)}${esc(more)}</small></div><span class="amt ${r.t}">${esc(recSign(r))}</span></div>
-        <div class="pend-act"><button type="button" class="btn sm ghost" data-act="rec-skip" data-id="${esc(r.id)}" data-d="${f.date}" aria-label="${esc(L("Ignorer ") + ttl + L(" du ") + longDate(f.date))}">${L("Ignorer")}</button><button type="button" class="btn sm" data-act="rec-ok" data-id="${esc(r.id)}" data-d="${f.date}" aria-label="${esc((r.t === "rev" ? L("Marquer reçue : ") : L("Marquer payée : ")) + ttl + ", " + recSign(r).replace("−", L("moins") + " ") + L(", du ") + longDate(f.date))}">✓ ${paidW(r)}</button></div></li>`;
+        <div class="pend-act"><button type="button" class="btn sm ghost" data-act="rec-skip" data-id="${esc(r.id)}" data-d="${f.date}" aria-label="${esc(L("Ignorer ") + ttl + L(" du ") + longDate(f.date))}">${L("Ignorer")}</button><button type="button" class="btn sm" data-act="rec-ok" data-id="${esc(r.id)}" data-d="${f.date}" aria-label="${esc((r.t === "rev" ? L("Marquer reçue : ") : L("Marquer payée : ")) + ttl + ", " + recSign(r).replace("−", L("moins") + " ") + L(", du ") + longDate(f.date))}">${payW(r)}</button></div></li>`;
     }).join("")}</ul>`;
 }
 
@@ -475,7 +475,7 @@ function vCalendar() {
   const x = data[calDay] || {tx: [], due: [], dar: []}, have = txIds();
   const dueRows = x.due.map(r => { const late = calDay < t0;
     return `<li class="pend"><div class="top-l">${r.t === "vir" ? chipHtml(null, "⇄") : chipHtml(cat(r.cat))}<div class="t"><b>${esc(recTitle(r))}</b><small><span class="pay-st due${late ? " late" : ""}">${late ? L("En retard") : r.t === "rev" ? L("À recevoir") : L("À payer")}</span> · ${esc(freqLabel(r))}</small></div><span class="amt ${r.t}">${esc(recSign(r))}</span></div>
-      <div class="pend-act"><button type="button" class="btn sm ghost" data-act="rec-skip" data-id="${esc(r.id)}" data-d="${calDay}" aria-label="${esc(L("Ignorer ") + recTitle(r) + L(" du ") + longDate(calDay))}">${L("Ignorer")}</button><button type="button" class="btn sm" data-act="rec-pay" data-id="${esc(r.id)}" data-d="${calDay}" aria-label="${esc((r.t === "rev" ? L("Marquer reçue : ") : L("Marquer payée : ")) + recTitle(r) + ", " + recSign(r).replace("−", L("moins") + " ") + L(" du ") + longDate(calDay))}">✓ ${paidW(r)}</button></div></li>`; }).join("");
+      <div class="pend-act"><button type="button" class="btn sm ghost" data-act="rec-skip" data-id="${esc(r.id)}" data-d="${calDay}" aria-label="${esc(L("Ignorer ") + recTitle(r) + L(" du ") + longDate(calDay))}">${L("Ignorer")}</button><button type="button" class="btn sm" data-act="rec-pay" data-id="${esc(r.id)}" data-d="${calDay}" aria-label="${esc((r.t === "rev" ? L("Marquer reçue : ") : L("Marquer payée : ")) + recTitle(r) + ", " + recSign(r).replace("−", L("moins") + " ") + L(" du ") + longDate(calDay))}">${payW(r)}</button></div></li>`; }).join("");
   const txs = x.tx.slice().sort((a, b) => (a.grp || a.id).localeCompare(b.grp || b.id));
   const txRows = txs.map(t => { const rd = recDateOf(t), r = rd && recOf(t.rec);
     if (!r) return null;
@@ -948,18 +948,20 @@ function vComptes() {
 }
 function vReglages() {
   const nc = S.meta.categories.length, nr = S.meta.recurring.length, ncur = S.meta.currencies.length;
-  const item = (h, e, t, d) => `<li><a href="#${h}"><span class="chip emo" aria-hidden="true"><span class="e">${e}</span></span><span><b>${t}</b><small>${d}</small></span><span class="chev" aria-hidden="true">›</span></a></li>`;
-  const proItem = NATIVE ? `<li><button type="button" class="menu-b" data-act="pro" data-why="menu"><span class="chip emo" aria-hidden="true"><span class="e">⭐</span></span><span><b>Floussi Pro</b><small>${isPro() ? L("Actif") : L("Outils avancés et personnalisation")}</small></span><span class="chev" aria-hidden="true">›</span></button></li>` : "";
+  const SC = {"s:pro": "#b8860b", "s:cur": "#1c8a6a", "s:cat": "#c2571a", "s:rec": "#2a78d6", "s:zak": "#6a4fc4", "s:tpl": "#c79100", "s:app": "#c0398a", "s:lock": "#44566c", "s:data": "#1b7fa3", "s:move": "#3d7a2e"};
+  const ico = k => `<span class="chip ic set-ic" style="--cc:${SC[k]}" aria-hidden="true">${svgIcon(k)}</span>`;
+  const item = (h, e, t, d) => `<li><a href="#${h}">${ico(e)}<span><b>${t}</b><small>${d}</small></span><span class="chev" aria-hidden="true">›</span></a></li>`;
+  const proItem = NATIVE ? `<li><button type="button" class="menu-b" data-act="pro" data-why="menu">${ico("s:pro")}<span><b>Floussi Pro</b><small>${isPro() ? L("Actif") : L("Outils avancés et personnalisation")}</small></span><span class="chev" aria-hidden="true">›</span></button></li>` : "";
   return `<ul class="card plain menu">${proItem}
-    ${item("devises", "💱", L("Devises et cours"), `${plur(ncur, L("devise"), L("devises"))}${L(", référence : ")}${esc(L(curOf(base()).name))}`)}
-    ${item("categories", "🏷️", L("Catégories"), `${plur(nc, L("catégorie"), L("catégories"))}${L(", sous-catégories, icônes et couleurs")}`)}
-    ${item("recurrentes", "🔁", L("Opérations récurrentes"), plur(nr, L("récurrence"), L("récurrences")))}
-    ${item("zakat", "🌙", L("Zakat"), (() => { const r = zakatCalc(ZK()); return r.noPrice ? L("Calculer ma zakat") : r.due ? L("À verser : ") + fmt(r.due, ZK().cur) : L("Pas de zakat due"); })())}
-    ${item("modeles", "⚡", L("Modèles d'opérations"), plur(TPL().length, L("modèle"), L("modèles")) + L(" pour la saisie rapide"))}
-    ${item("apparence", "🎨", L("Apparence"), `${L("Thème ")}${P.mode === "auto" ? L("automatique") : P.mode === "dark" ? L("sombre") : L("clair")}${L(", couleurs ")}${esc((THEMES[P.accent] || THEMES.sapin).name)}`)}
-    ${item("verrouillage", "🔒", L("Verrouillage"), LOCK() ? L("Code activé") + (P.lock.bio ? " · Face ID" : "") : L("Désactivé"))}
-    ${item("donnees", "💾", L("Sauvegarde et import"), L("Fichier de sauvegarde, import et export CSV"))}
-    ${item("transfert", "📲", L("Changer de téléphone"), NATIVE ? L("Transférer vos données et retrouver Floussi Pro") : L("Transférer vos données sur un autre appareil"))}
+    ${item("devises", "s:cur", L("Devises et cours"), `${plur(ncur, L("devise"), L("devises"))}${L(", référence : ")}${esc(L(curOf(base()).name))}`)}
+    ${item("categories", "s:cat", L("Catégories"), `${plur(nc, L("catégorie"), L("catégories"))}${L(", sous-catégories, icônes et couleurs")}`)}
+    ${item("recurrentes", "s:rec", L("Opérations récurrentes"), plur(nr, L("récurrence"), L("récurrences")))}
+    ${item("zakat", "s:zak", L("Zakat"), (() => { const r = zakatCalc(ZK()); return r.noPrice ? L("Calculer ma zakat") : r.due ? L("À verser : ") + fmt(r.due, ZK().cur) : L("Pas de zakat due"); })())}
+    ${item("modeles", "s:tpl", L("Modèles d'opérations"), plur(TPL().length, L("modèle"), L("modèles")) + L(" pour la saisie rapide"))}
+    ${item("apparence", "s:app", L("Apparence"), `${L("Thème ")}${P.mode === "auto" ? L("automatique") : P.mode === "dark" ? L("sombre") : L("clair")}${L(", couleurs ")}${esc((THEMES[P.accent] || THEMES.sapin).name)}`)}
+    ${item("verrouillage", "s:lock", L("Verrouillage"), LOCK() ? L("Code activé") + (P.lock.bio ? " · Face ID" : "") : L("Désactivé"))}
+    ${item("donnees", "s:data", L("Sauvegarde et import"), L("Fichier de sauvegarde, import et export CSV"))}
+    ${item("transfert", "s:move", L("Changer de téléphone"), NATIVE ? L("Transférer vos données et retrouver Floussi Pro") : L("Transférer vos données sur un autre appareil"))}
   </ul>`;
 }
 function setBase(code) {

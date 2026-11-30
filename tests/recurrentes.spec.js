@@ -25,7 +25,7 @@ test("marquer payée depuis l'Accueil, puis annuler", async ({ page }) => {
   await creerFacture(page);
   await page.evaluate(() => { location.hash = "accueil"; });
   const n = () => page.evaluate(() => allTx().filter(t => t.note === "Facture eau").length);
-  await page.locator('[data-act="rec-ok"]', { hasText: "Payée" }).first().click();
+  await page.locator('[data-act="rec-ok"]', { hasText: "Marquer payée" }).first().click();
   expect(await n()).toBe(1);
   await page.click("#toast-undo");
   expect(await n()).toBe(0);

@@ -38,6 +38,8 @@ function runAuto(quiet) {
    payée = l'opération r-<récurrence>-<date> existe ; ignorée = r.skip ; avant r.k = déjà réglée, sauf si rouverte (r.open). */
 const txIds = () => new Set(allTx().map(t => t.id));
 const recTxId = (r, d) => "r-" + r.id + "-" + d;
+/* bouton d'action (à faire) ; paidW est l'état (déjà fait) */
+const payW = r => r && r.t === "rev" ? L("Marquer reçue") : L("Marquer payée");
 const paidW = r => r && r.t === "rev" ? L("Reçue") : L("Payée");
 function recState(r, d, have) {
   if ((have || txIds()).has(recTxId(r, d))) return "paid";

@@ -135,7 +135,7 @@ function darDueRow(x) {
   const late = x.date < today(), pay = x.kind === "pay";
   const title = x.d.name + " · " + (pay ? L("ma cotisation") : L("je reçois la cagnotte"));
   return `<li class="pend"><div class="top-l">${chipHtml(null, "👪")}<div class="t"><b>${esc(title)}</b><small><span class="pay-st due${late ? " late" : ""}">${late ? L("En retard") : pay ? L("À payer") : L("À recevoir")}</span> · ${L("tour ")}${x.k + 1}</small></div><span class="amt ${pay ? "dep" : "rev"}">${pay ? "−" : "+"}${fmt(x.amt, x.c)}</span></div>
-    <div class="pend-act"><button type="button" class="btn sm ghost" data-act="dar-open" data-id="${esc(x.d.id)}">${L("Voir la daret")}</button><button type="button" class="btn sm" data-act="${pay ? "dar-pay" : "dar-recv"}" data-id="${esc(x.d.id)}" data-k="${x.k}" aria-label="${esc((pay ? L("Payer ma cotisation : ") : L("J'ai reçu la cagnotte : ")) + x.d.name + ", " + say(x.amt, x.c))}">✓ ${pay ? L("Payée") : L("Reçue")}</button></div></li>`;
+    <div class="pend-act"><button type="button" class="btn sm ghost" data-act="dar-open" data-id="${esc(x.d.id)}">${L("Voir la daret")}</button><button type="button" class="btn sm" data-act="${pay ? "dar-pay" : "dar-recv"}" data-id="${esc(x.d.id)}" data-k="${x.k}" aria-label="${esc((pay ? L("Payer ma cotisation : ") : L("J'ai reçu la cagnotte : ")) + x.d.name + ", " + say(x.amt, x.c))}">${pay ? L("Marquer payée") : L("Marquer reçue")}</button></div></li>`;
 }
 
 /* ---------- actions ---------- */

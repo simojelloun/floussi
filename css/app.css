@@ -836,3 +836,4 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 .pk{max-height:min(78%,calc(100% - env(safe-area-inset-top) - 12px))}
 .lock{padding-top:calc(24px + env(safe-area-inset-top))}
 @media print{.top{padding-top:16px}}
+.chip.set-ic{border-radius:12px}.chip.set-ic svg{width:56%;height:56%}
