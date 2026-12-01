@@ -39,11 +39,13 @@ test("calendrier : points, payée puis impayée", async ({ page }) => {
   await page.click('[data-act="op-view"][data-v="cal"]');
   const auj = await page.evaluate(() => today());
   const jour = page.locator(`.mc-d[data-d="${auj}"]`);
-  await expect(jour.locator(".dt.due")).toHaveCount(1);
-  await expect(jour).toHaveAttribute("aria-label", /échéance à payer/);
-  await page.locator('#view [data-act="rec-pay"]').first().click();
+  // un point « à payer » (dépense) ; les données d'exemple peuvent ajouter un point « à recevoir » le même jour
+  await expect(jour.locator(".dt.due.dep")).toHaveCount(1);
+  await expect(jour).toHaveAttribute("aria-label", /échéances? à payer/);
+  const ligne = page.locator("#view li", { hasText: "Facture eau" });
+  await ligne.locator('[data-act="rec-pay"]').click();
   expect(await page.evaluate(() => allTx().some(t => t.note === "Facture eau"))).toBe(true);
-  await page.locator('#view [data-act="rec-unpay"]').first().click();
+  await page.locator("#view li", { hasText: "Facture eau" }).locator('[data-act="rec-unpay"]').click();
   expect(await page.evaluate(() => allTx().some(t => t.note === "Facture eau"))).toBe(false);
   // navigation au clavier dans le calendrier
   await page.focus(".mc-d.sel");

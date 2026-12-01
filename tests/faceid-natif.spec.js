@@ -1,6 +1,6 @@
 // Face ID / empreinte dans la version installée (App Store, Google Play) : module natif simulé.
 const { test, expect } = require("@playwright/test");
-const { sansErreur } = require("./aide");
+const { jourFixe, sansErreur } = require("./aide");
 
 /** Ouvre l'appli comme si elle tournait dans l'appli installée (Capacitor), avec un module biométrique simulé. */
 async function natif(page, { dispo = true, type = 2, reussite = true } = {}) {
@@ -12,6 +12,7 @@ async function natif(page, { dispo = true, type = 2, reussite = true } = {}) {
       verifyIdentity: async () => { window.__bio.appels++; if (!window.__bio.reussite) throw new Error("annulé"); }
     }}};
   }, [dispo, type, reussite]);
+  await jourFixe(page);
   await page.goto("/index.html");
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({lang: "fr"})); });
   await page.reload();

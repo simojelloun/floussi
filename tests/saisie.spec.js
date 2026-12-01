@@ -89,6 +89,7 @@ test("répartir une dépense sur deux lignes", async ({ page }) => {
   await page.fill("#p-amt-1", "40");
   await page.fill("#f-note", "Courses partagées");
   await page.click('#sheet button[type="submit"]');
+  await expect(page.locator("#wrap")).toBeHidden();
   const g = await page.evaluate(() => allTx().filter(t => t.note === "Courses partagées").map(t => t.amt).sort());
   expect(g).toEqual([4000, 6000]);
   sansErreur(page);

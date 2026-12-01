@@ -11,6 +11,7 @@ test("nouveau compte dans une devise pas encore ajoutée", async ({ page }) => {
   await page.fill("#f-name", "Compte Londres");
   // par la liste de l'appli : titres de groupes, recherche, choix
   await page.click("#f-cur-pk");
+  await expect(page.locator("#pk-q")).toBeVisible();
   await expect(page.locator("#pick .pk-g")).toHaveCount(2);
   await page.fill("#pk-q", "sterling");
   await page.locator('#pick [role="option"]', { hasText: "Livre sterling" }).click();

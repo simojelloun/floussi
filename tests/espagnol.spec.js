@@ -1,9 +1,10 @@
 // Interface en espagnol.
 const { test, expect } = require("@playwright/test");
-const { sansErreur, commencer } = require("./aide");
+const { jourFixe, sansErreur, commencer } = require("./aide");
 
 async function ouvrirEs(page) {
   const erreurs = []; page.on("pageerror", e => erreurs.push(e.message)); page.erreurs = erreurs;
+  await jourFixe(page);
   await page.goto("/index.html");
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({lang: "es"})); });
   await page.reload();

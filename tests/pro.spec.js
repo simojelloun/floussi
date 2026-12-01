@@ -1,6 +1,6 @@
 // Floussi Pro : abonnement dans l'appli installée (module d'achat simulé). Sur le web, tout reste gratuit.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, commencer, toast, sansErreur } = require("./aide");
+const { jourFixe, ouvrir, commencer, toast, sansErreur } = require("./aide");
 
 /** Ouvre l'appli comme la version installée (iPhone), avec un magasin simulé. `actif` : abonnement déjà en cours. */
 async function natif(page, { actif = false, expire = false, essai = true } = {}) {
@@ -18,6 +18,7 @@ async function natif(page, { actif = false, expire = false, essai = true } = {})
       manageSubscriptions: async () => { __appels.push(["gerer"]); }
     }}};
   }, [actif, expire, essai]);
+  await jourFixe(page);
   await page.goto("/index.html");
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({lang: "fr"})); });
   await page.reload();
