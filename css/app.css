@@ -845,3 +845,9 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 .ana-body > h2.sec-h:first-child,.ana-body > .sec-h:first-child{margin-top:14px}
 .ana-body .card + .card{margin-top:12px}
 .ana-body .sec-h + .hint,.ana-body .hint + .card{margin-top:6px}
+/* prêts : solde par personne */
+.pp{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 2px}
+.pp-n{display:flex;flex-direction:column;min-width:0}.pp-n b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pp-n small{color:var(--muted);font-size:12px}
+.pp-a{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:end;flex:0 0 auto}
+.pp-v{font-size:12.5px;color:var(--ink-2)}.pp-v b{display:block;font-size:15px}
+.pp-v.pos b{color:var(--pos,#1a7f4b)}.pp-v.neg b{color:var(--crit,#c0392b)}
