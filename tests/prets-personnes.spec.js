@@ -28,3 +28,57 @@ test("solde par personne : prêts et emprunts regroupés par nom", async ({ page
   await expect(page.locator("#view .pp")).toHaveCount(0);
   sansErreur(page);
 });
+
+const jeu = page => page.evaluate(() => {
+  S.meta.loans = [];
+  const a = S.meta.accounts.find(x => x.cur === "MAD").id;
+  window.mk = (person, kind, amt, date) => { const l = {id: uid(), person, kind, cur: "MAD", due: "", note: ""}; S.meta.loans.push(l);
+    putTx({id: uid(), t: "pret", loan: l.id, mv: "base", dir: kind === "lent" ? "out" : "in", amt, acc: a, cat: "", date, note: ""}); return l.id; };
+  window.solde = () => balAt(acc(a), "9999-12-31");
+});
+
+test("rembourser depuis le solde d'une personne : réparti du plus ancien au plus récent", async ({ page }) => {
+  await ouvrir(page); await jeu(page);
+  const ids = await page.evaluate(() => { const r = [mk("Karim", "lent", 100000, addDays(today(), -30)), mk("Karim", "lent", 50000, addDays(today(), -5))]; location.hash = "prets"; render(); return r; });
+  const avant = await page.evaluate(() => solde());
+  await page.click('#view [data-act="settle"]');
+  await expect(page.locator("#f-amt")).toHaveValue("1500,00");
+  await page.fill("#f-amt", "1200");
+  await page.click('#sheet button[type="submit"]'); await expect(page.locator("#wrap")).toBeHidden();
+  const r = await page.evaluate(ids => ({rests: ids.map(i => loanState(loan(i)).rest), s: solde()}), ids);
+  expect(r.rests).toEqual([0, 30000]); expect(r.s - avant).toBe(120000);
+  // trop : refusé
+  await page.click('#view [data-act="settle"]'); await page.fill("#f-amt", "999"); await page.click('#sheet button[type="submit"]');
+  await expect(page.locator("#f-err")).toContainText("dépasse");
+  sansErreur(page);
+});
+
+test("prêt et emprunt avec la même personne : régler le solde compense tout", async ({ page }) => {
+  await ouvrir(page); await jeu(page);
+  const ids = await page.evaluate(() => { const r = [mk("Salma", "lent", 100000, today()), mk("Salma", "borrowed", 40000, today())]; location.hash = "prets"; render(); return r; });
+  const avant = await page.evaluate(() => solde());
+  await page.click('#view [data-act="settle"]');
+  await expect(page.locator("#f-amt")).toHaveValue("600,00");
+  await page.click('#sheet button[type="submit"]'); await expect(page.locator("#wrap")).toBeHidden();
+  const r = await page.evaluate(ids => ({done: ids.map(i => loanState(loan(i)).done), s: solde()}), ids);
+  expect(r.done).toEqual([true, true]); expect(r.s - avant).toBe(60000);
+  await expect(page.locator("#view .pp")).toHaveCount(0);
+  sansErreur(page);
+});
+
+test("annuler un remboursement sans le supprimer, puis le rétablir", async ({ page }) => {
+  await ouvrir(page); await jeu(page);
+  const id = await page.evaluate(() => { const i = mk("Omar", "lent", 100000, today()); const a = S.meta.accounts.find(x => x.cur === "MAD").id;
+    putTx({id: "rb1", t: "pret", loan: i, mv: "remb", dir: "in", amt: 30000, acc: a, cat: "", date: today(), note: "Premier"}); location.hash = "prets"; render(); return i; });
+  const plein = await page.evaluate(() => solde());
+  await page.evaluate(id => { const l = loan(id); openMove(l, "remb", allTx().find(t => t.id === "rb1")); }, id);
+  await page.click('[data-act="move-off"]');
+  let r = await page.evaluate(id => ({rest: loanState(loan(id)).rest, s: solde(), vu: allTx().some(t => t.id === "rb1"), garde: rawTx().some(t => t.id === "rb1" && t.off)}), id);
+  expect(r).toEqual({rest: 100000, s: plein - 30000, vu: false, garde: true});
+  await expect(page.locator("#sheet .off-row")).toContainText("300,00");
+  await page.click('#sheet [data-act="move-on"]');
+  r = await page.evaluate(id => ({rest: loanState(loan(id)).rest, s: solde(), off: rawTx().some(t => t.off)}), id);
+  expect(r).toEqual({rest: 70000, s: plein, off: false});
+  await expect(page.locator("#sheet .off-row")).toHaveCount(0);
+  sansErreur(page);
+});

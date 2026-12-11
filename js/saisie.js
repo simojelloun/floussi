@@ -256,6 +256,8 @@ function openLoanDetail(id) {
       <button type="button" class="btn ghost" data-act="move" data-id="${esc(l.id)}" data-mv="base">${lent ? L("Prêter un montant de plus") : L("Emprunter un montant de plus")}</button></div>
     <h3 class="day" style="padding-top:2px"><span>${L("Historique")}</span></h3>
     <div class="card"><ul class="rows">${items.map(t => txRow(t, true)).join("")}</ul></div>
+    ${s.off.length ? `<h3 class="day" style="padding-top:2px"><span>${L("Remboursements annulés")}</span></h3>
+    <div class="card"><ul class="rows">${s.off.slice().sort((a, b) => b.date.localeCompare(a.date)).map(t => `<li class="off-row"><span class="t"><b><s>${fmt(t.amt, l.cur)}</s></b><small>${dm(t.date)}${t.note ? " · " + esc(t.note) : ""} · ${L("ne compte plus")}</small></span><button type="button" class="btn sm ghost" data-act="move-on" data-id="${esc(t.id)}" aria-label="${esc(L("Rétablir") + " : " + say(t.amt, l.cur) + ", " + longDate(t.date))}">${L("Rétablir")}</button></li>`).join("")}</ul></div>` : ""}
     <button type="button" class="btn ghost" data-act="edit-loan" data-id="${esc(l.id)}">${L("Modifier ou supprimer ")}${lent ? L("ce prêt") : L("cet emprunt")}</button>`, null, "#sheet-title");
 }
 function openMove(l, mv, t) {
@@ -273,7 +275,8 @@ function openMove(l, mv, t) {
     <div class="f2"><div class="f"><span id="f-date-lab">${L("Date")}</span>${dateInput("f-date", t ? t.date : today(), {})}</div>
     <label class="f"><span>${L("Note")}</span><input type="text" id="f-note" maxlength="80" placeholder="${L("Facultatif")}" value="${esc(t ? t.note : "")}"></label></div>
     <div class="err" id="f-err" role="alert"></div>
-    <div class="actions">${t ? `<button type="button" class="btn danger" data-act="del-move">${L("Supprimer")}</button>` : ""}<button type="submit" class="btn">${L("Enregistrer")}</button></div></form>`, () => {
+    <div class="actions">${t ? `<button type="button" class="btn danger" data-act="del-move">${L("Supprimer")}</button>` : ""}<button type="submit" class="btn">${L("Enregistrer")}</button></div>
+    ${t && mv === "remb" ? `<button type="button" class="btn ghost" data-act="move-off">${L("Annuler ce remboursement (sans le supprimer)")}</button><small class="hint" style="margin:0">${L("Il ne comptera plus, mais restera dans l'historique du prêt, où vous pourrez le rétablir.")}</small>` : ""}</form>`, () => {
     const amt = parseAmt($("#f-amt").value), date = $("#f-date").value;
     if (!(amt > 0)) return err(L("Saisissez un montant supérieur à zéro."), "f-amt");
     if (!date) return err(L("Choisissez une date."), "f-date");
@@ -284,6 +287,37 @@ function openMove(l, mv, t) {
     const ns = loanState(l);
     toast(ns.done ? (lent ? l.person + L(" vous a tout remboursé") : L("Emprunt auprès de ") + l.person + L(" entièrement remboursé")) : L("Enregistré. Reste ") + say(ns.rest, l.cur) + L(" à rembourser"));
   }, "#f-amt");
+}
+/* rembourser depuis le solde d'une personne : le montant est réparti sur ses prêts (ou emprunts) en cours, du plus ancien au plus récent */
+function openSettle(key, c) {
+  const p = loanPeople().find(x => x.key === key); if (!p) return;
+  const lentT = p.lent[c] || 0, borT = p.bor[c] || 0, net = lentT - borT, even = net === 0, dom = net >= 0 ? "lent" : "borrowed", domT = dom === "lent" ? lentT : borT, oppT = dom === "lent" ? borT : lentT;
+  const accs = S.meta.accounts.filter(a => a.cur === c);
+  if (!accs.length) return toast(`${L("Aucun compte en ")}${plural(c)}${L(". Créez-en un dans l'onglet Comptes.")}`);
+  const title = even ? L("Compenser avec ") + p.name : dom === "lent" ? L("Remboursement reçu de ") + p.name : L("Remboursement à ") + p.name;
+  const hint = even ? `${L("Vous vous devez la même somme :")} ${fmt(lentT, c)}. ${L("Les prêts et emprunts en cours avec cette personne seront marqués remboursés, sans changer le solde de votre compte.")}`
+    : `${dom === "lent" ? L("Solde : cette personne vous doit") : L("Solde : vous devez à cette personne")} ${fmt(Math.abs(net), c)}.${oppT ? " " + L("Si vous réglez tout le solde, le prêt et l'emprunt se compensent et sont tous marqués remboursés.") : ""} ${L("Le montant est réparti sur les prêts en cours, du plus ancien au plus récent.")}`;
+  openSheet(head(esc(title)) + `<form novalidate><p class="hint" id="rest-hint">${hint}</p>
+    ${even ? "" : `<label class="f"><span>${L("Montant en ")}${esc(sym(c))}</span><input class="amount-in" type="text" inputmode="decimal" id="f-amt" placeholder="0,00" value="${plain(Math.abs(net))}" autocomplete="off" aria-describedby="rest-hint"></label>`}
+    <label class="f"><span>${even ? L("Compte") : dom === "lent" ? L("Reçu sur le compte") : L("Payé depuis le compte")}</span><select id="f-acc">${accOpts(accs[0].id, accs)}</select></label>
+    <div class="f"><span id="f-date-lab">${L("Date")}</span>${dateInput("f-date", today(), {})}</div>
+    <div class="err" id="f-err" role="alert"></div>
+    <div class="actions"><button type="submit" class="btn">${even ? L("Compenser") : L("Enregistrer")}</button></div></form>`, () => {
+    const amt = even ? 0 : parseAmt($("#f-amt").value), date = $("#f-date").value, a = $("#f-acc").value;
+    if (!even && !(amt > 0)) return err(L("Saisissez un montant supérieur à zéro."), "f-amt");
+    if (!date) return err(L("Choisissez une date."), "f-date");
+    if (!even && amt > domT) return err(`${L("Ce remboursement dépasse le reste dû (")}${fmt(domT, c)}).`, "f-amt");
+    const ids = [], apply = (kind, left) => { /* du plus ancien au plus récent */
+      const ls = S.meta.loans.filter(l => l.kind === kind && l.cur === c && norm(l.person) === key).map(l => ({l, s: loanState(l)})).filter(x => x.s.rest > 0)
+        .sort((x, y) => (x.s.items.map(t => t.date).sort()[0] || "").localeCompare(y.s.items.map(t => t.date).sort()[0] || ""));
+      for (const {l, s} of ls) { if (left <= 0) break; const v = Math.min(s.rest, left); left -= v;
+        ids.push(...putTx({id: uid(), t: "pret", loan: l.id, mv: "remb", dir: kind === "lent" ? "in" : "out", amt: v, acc: a, cat: "", date, note: ""})); } };
+    const all = even || (oppT > 0 && amt === Math.abs(net));
+    apply(dom, all ? domT : amt); if (all && oppT) apply(dom === "lent" ? "borrowed" : "lent", oppT);
+    touch(...new Set(ids)); closeSheet(); render();
+    const left = loanPeople().find(x => x.key === key), nv = left ? left.net[c] || 0 : 0, open = left && ((left.lent[c] || 0) || (left.bor[c] || 0));
+    toast(!open ? L("Tout est réglé avec ") + p.name : L("Enregistré. Reste ") + say(Math.abs(nv), c) + L(" à rembourser"));
+  }, even ? "#f-acc" : "#f-amt");
 }
 function openLoanEdit(l) {
   openSheet(head(l.kind === "lent" ? L("Modifier le prêt") : L("Modifier l'emprunt")) + `<form novalidate>

@@ -4,8 +4,10 @@ const acc = id => S.meta.accounts.find(a => a.id === id);
 const cat = id => S.meta.categories.find(c => c.id === id);
 const loan = id => S.meta.loans.find(l => l.id === id);
 const recOf = id => S.meta.recurring.find(r => r.id === id);
-const allTx = () => Object.values(S.months).flatMap(m => m.items);
-const monthTx = ym => (S.months[ym] ? S.months[ym].items : []);
+/* un remboursement annulé (off) reste enregistré, visible dans l'historique du prêt, mais ne compte nulle part */
+const rawTx = () => Object.values(S.months).flatMap(m => m.items);
+const allTx = () => rawTx().filter(t => !t.off);
+const monthTx = ym => (S.months[ym] ? S.months[ym].items.filter(t => !t.off) : []);
 const isIn = t => t.t === "rev" || (t.t === "pret" && t.dir === "in");
 const cats = kind => S.meta.categories.filter(c => c.kind === kind);
 const kids = id => S.meta.categories.filter(c => c.parent === id);
@@ -66,7 +68,7 @@ function delta(t, F) {
 function loanState(l) {
   let principal = 0, repaid = 0; const items = allTx().filter(t => t.t === "pret" && t.loan === l.id);
   for (const t of items) t.mv === "base" ? principal += t.amt : repaid += t.amt;
-  return {principal, repaid, rest: principal - repaid, items, done: principal > 0 && repaid >= principal};
+  return {principal, repaid, rest: principal - repaid, items, off: rawTx().filter(t => t.off && t.loan === l.id), done: principal > 0 && repaid >= principal};
 }
 function loanTotals(kind) {
   const m = {};

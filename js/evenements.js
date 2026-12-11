@@ -85,7 +85,7 @@ document.addEventListener("click", e => {
   else if (a === "del-loan") {
     const l = loan(id); if (!l) return;
     confirmSheet(`${L("Supprimer ")}${l.kind === "lent" ? L("ce prêt") : L("cet emprunt")}${L(" et tous ses mouvements ? Les soldes des comptes seront recalculés.")}`, L("Supprimer"), () => {
-      const ms = new Set(); loanState(l).items.forEach(t => { const m = removeTx(t.id); if (m) ms.add("tx-" + m); });
+      const ms = new Set(); rawTx().filter(t => t.t === "pret" && t.loan === l.id).forEach(t => { const m = removeTx(t.id); if (m) ms.add("tx-" + m); });
       S.meta.loans = S.meta.loans.filter(x => x.id !== l.id); touch("meta", ...ms); render(); toastDel(L("Supprimé"));
     });
   }
@@ -94,6 +94,16 @@ document.addEventListener("click", e => {
     const s = loanState(l); if (t.mv === "base" && s.principal - t.amt < s.repaid) return err(L("Supprimez d'abord les remboursements : ils dépasseraient le montant restant."));
     confirmSheet(L("Supprimer ce mouvement ? Les soldes seront recalculés."), L("Supprimer"), () => { const m = removeTx(t.id); if (m) touch("tx-" + m); render(); toastDel(L("Mouvement supprimé")); });
   }
+  else if (a === "move-off") { /* annuler un remboursement sans le supprimer */
+    const {l, t} = moveCtx || {}; if (!t || t.mv !== "remb") return;
+    touch(...putTx({...t, off: true}, t.id)); closeSheet(); render(); openLoanDetail(l.id); toast(L("Remboursement annulé. Il reste dans l'historique et peut être rétabli."));
+  }
+  else if (a === "move-on") { /* rétablir un remboursement annulé */
+    const t = rawTx().find(x => x.id === id), l = t && loan(t.loan); if (!l) return;
+    const s = loanState(l); if (s.repaid + t.amt > s.principal) return toast(L("Impossible de le rétablir : il dépasserait le reste dû."));
+    const n = {...t}; delete n.off; touch(...putTx(n, t.id)); render(); openLoanDetail(l.id); toast(L("Remboursement rétabli"));
+  }
+  else if (a === "settle") openSettle(el.dataset.p, el.dataset.c);
   else if (a === "statview") { statView = el.dataset.v; anaSel = ""; $("#view").scrollTop = 0; render(); }
   else if (a === "ana") { anaSel = el.dataset.v; render(); const h = $("#view .ana-t") || $("#view .seg.wide"); if (h) { h.setAttribute("tabindex", "-1"); h.scrollIntoView({block: "start"}); h.focus({preventScroll: true}); } }
   else if (a === "cat-all") { catAll = el.dataset.v === "1"; render(); }

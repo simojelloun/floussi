@@ -851,3 +851,4 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 .pp-a{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:end;flex:0 0 auto}
 .pp-v{font-size:12.5px;color:var(--ink-2)}.pp-v b{display:block;font-size:15px}
 .pp-v.pos b{color:var(--pos,#1a7f4b)}.pp-v.neg b{color:var(--crit,#c0392b)}
+.pp-a .btn.sm{margin:2px 0 6px;width:auto}.off-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 2px}.off-row .t{display:flex;flex-direction:column}.off-row b{color:var(--muted)}.off-row small{color:var(--muted);font-size:12px}.off-row .btn{width:auto;flex:none}

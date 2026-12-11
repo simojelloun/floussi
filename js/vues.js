@@ -716,16 +716,17 @@ function loanRow(l) {
 function loanPeople() {
   const m = new Map();
   for (const l of S.meta.loans) { const st = loanState(l); if (st.rest <= 0) continue;
-    const k = norm(l.person), p = m.get(k) || {name: l.person, lent: {}, bor: {}, n: 0}; m.set(k, p); p.n++;
+    const k = norm(l.person), p = m.get(k) || {key: k, name: l.person, lent: {}, bor: {}, n: 0}; m.set(k, p); p.n++;
     const side = l.kind === "lent" ? p.lent : p.bor; side[l.cur] = (side[l.cur] || 0) + st.rest; }
   return [...m.values()].map(p => { const net = {}; for (const [c, v] of Object.entries(p.lent)) net[c] = (net[c] || 0) + v; for (const [c, v] of Object.entries(p.bor)) net[c] = (net[c] || 0) - v; return {...p, net}; })
     .sort((a, b) => Math.abs(sumBase(b.net)) - Math.abs(sumBase(a.net)));
 }
 function loanPeopleBlock() {
   const ps = loanPeople(); if (!ps.length) return "";
+  const btn = (p, c, v) => `<button type="button" class="btn sm ghost" data-act="settle" data-p="${esc(p.key)}" data-c="${c}" aria-label="${esc((v > 0 ? L("Remboursement reçu") : v < 0 ? L("Rembourser") : L("Compenser")) + " : " + p.name + ", " + say(Math.abs(v), c))}">${v > 0 ? L("Remboursement reçu") : v < 0 ? L("Rembourser") : L("Compenser")}</button>`;
   const line = (c, v) => v > 0 ? `<span class="pp-v pos">${L("vous doit")} <b class="num">${fmt(v, c)}</b></span>` : v < 0 ? `<span class="pp-v neg">${L("vous lui devez")} <b class="num">${fmt(-v, c)}</b></span>` : `<span class="pp-v">${L("vous êtes quittes")} <b class="num">${fmt(0, c)}</b></span>`;
   return `<h2 class="sec-h">${L("Solde par personne")}</h2><ul class="card rows pp-list">${ps.map(p => { const both = Object.keys(p.lent).length && Object.keys(p.bor).length;
-    return `<li class="pp"><span class="pp-n"><b>${esc(p.name)}</b><small>${both ? `${L("Prêté")} ${listAmounts(p.lent)} − ${L("emprunté")} ${listAmounts(p.bor)}` : p.n > 1 ? `${p.n} ${Object.keys(p.lent).length ? L("prêts en cours") : L("emprunts en cours")}` : Object.keys(p.lent).length ? L("Prêt en cours") : L("Emprunt en cours")}</small></span><span class="pp-a">${Object.entries(p.net).map(([c, v]) => line(c, v)).join("")}</span></li>`; }).join("")}</ul>`;
+    return `<li class="pp"><span class="pp-n"><b>${esc(p.name)}</b><small>${both ? `${L("Prêté")} ${listAmounts(p.lent)} − ${L("emprunté")} ${listAmounts(p.bor)}` : p.n > 1 ? `${p.n} ${Object.keys(p.lent).length ? L("prêts en cours") : L("emprunts en cours")}` : Object.keys(p.lent).length ? L("Prêt en cours") : L("Emprunt en cours")}</small></span><span class="pp-a">${Object.entries(p.net).map(([c, v]) => line(c, v) + btn(p, c, v)).join("")}</span></li>`; }).join("")}</ul>`;
 }
 function vPrets() {
   const show = S.meta.loans.filter(l => loanFilter === "open" ? !loanState(l).done : loanState(l).done);
