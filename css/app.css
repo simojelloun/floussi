@@ -852,3 +852,11 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 .pp-v{font-size:12.5px;color:var(--ink-2)}.pp-v b{display:block;font-size:15px}
 .pp-v.pos b{color:var(--pos,#1a7f4b)}.pp-v.neg b{color:var(--crit,#c0392b)}
 .pp-a .btn.sm{margin:2px 0 6px;width:auto}.off-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 2px}.off-row .t{display:flex;flex-direction:column}.off-row b{color:var(--muted)}.off-row small{color:var(--muted);font-size:12px}.off-row .btn{width:auto;flex:none}
+
+/* opérations masquées dans « Par catégorie » */
+.hide-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--track);font-size:13px;color:var(--ink-2)}
+.hide-bar b{color:var(--ink)}
+.hide-acts{display:flex;gap:6px}
+.check.hide-op{gap:10px}.check.hide-op .chip{flex:none}
+.check.hide-op .t{flex:1;min-width:0;display:flex;flex-direction:column}.check.hide-op .t b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.check.hide-op .t small{color:var(--muted);font-size:12px}
+.check.hide-op .amt{flex:none;font-weight:600}

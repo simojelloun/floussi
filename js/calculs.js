@@ -42,10 +42,11 @@ function usedCurs() {
 /* un filtre = un ensemble de comptes + la devise d'affichage */
 function mkF(ids, out) { const set = new Set(ids); return {has: a => !!a && set.has(a.id), out, ids: [...set]}; }
 const curF = c => mkF(S.meta.accounts.filter(a => a.cur === c).map(a => a.id), c);
-function flowsBetween(from, to, F) {
+/* hide : opérations à laisser de côté (dépenses exceptionnelles masquées dans les statistiques) */
+function flowsBetween(from, to, F, hide) {
   let rev = 0, dep = 0; const byTop = {dep: {}, rev: {}}, byCat = {};
   for (const t of allTx()) {
-    if (t.date < from || t.date > to || (t.t !== "rev" && t.t !== "dep")) continue;
+    if (t.date < from || t.date > to || (t.t !== "rev" && t.t !== "dep") || (hide && hide.has(t.id))) continue;
     const a = acc(t.acc); if (!F.has(a)) continue;
     const v = conv(t.amt, a.cur, F.out), tp = topOf(t.cat);
     if (t.t === "rev") rev += v; else dep += v;
