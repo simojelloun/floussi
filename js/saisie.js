@@ -492,6 +492,18 @@ function openStatAccs() {
     statAccs = ids.length === S.meta.accounts.length ? null : ids; closeSheet(); render(); announce(L("Comptes : ") + statAccLabel(statF()));
   }, "#sheet-title");
 }
+/* masquer des opérations exceptionnelles dans « Par catégorie » (voir statHide) */
+function openStatHide() {
+  const F = statF(), dc = F.out, list = statOps(F).slice(0, 40), dep = statKind === "dep";
+  openSheet(head(dep ? L("Masquer des dépenses") : L("Masquer des revenus")) + `<p class="hint" style="margin-top:0">${dep ? L("Cochez les dépenses exceptionnelles à retirer du camembert et du classement, pour voir la répartition sans elles.") : L("Cochez les revenus exceptionnels à retirer du camembert et du classement, pour voir la répartition sans eux.")} ${L("Rien n'est supprimé : tout réapparaît en quittant l'appli.")}</p>
+    <form novalidate><fieldset><legend>${dep ? L("Plus grosses dépenses de la période") : L("Plus gros revenus de la période")}</legend>${list.map(t => { const i = txInfo(t); return `<label class="check hide-op"><input type="checkbox" name="sh" value="${esc(t.id)}" ${statHide.has(t.id) ? "checked" : ""}>${i.chip}<span class="t"><b>${esc(i.title)}</b><small>${dm(t.date)} · ${esc(catLabel(t.cat))}</small></span><span class="amt num">${fmt(conv(t.amt, acc(t.acc).cur, dc), dc)}</span></label>`; }).join("")}</fieldset>
+    <div class="actions"><button type="submit" class="btn">${L("Appliquer")}</button></div></form>`, () => {
+    document.querySelectorAll('input[name="sh"]').forEach(x => x.checked ? statHide.add(x.value) : statHide.delete(x.value));
+    closeSheet(); render();
+    const n = statOps(statF()).filter(t => statHide.has(t.id)).length;
+    announce(n ? n + " " + hideKindL(n === 1) : L("Tout est affiché"));
+  }, "#sheet-title");
+}
 function openCatDetail(id) {
   const F = statF(), dc = F.out, c = cat(id), ks = kids(id);
   const list = allTx().filter(t => t.t === statKind && topOf(t.cat) === id && t.date >= range.from && t.date <= range.to && F.has(acc(t.acc)));
