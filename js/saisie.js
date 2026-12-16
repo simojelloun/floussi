@@ -492,16 +492,20 @@ function openStatAccs() {
     statAccs = ids.length === S.meta.accounts.length ? null : ids; closeSheet(); render(); announce(L("Comptes : ") + statAccLabel(statF()));
   }, "#sheet-title");
 }
-/* masquer des opérations exceptionnelles dans « Par catégorie » (voir statHide) */
+/* masquer des catégories entières ou des opérations exceptionnelles dans « Par catégorie » (voir statHide et statHideCat) */
 function openStatHide() {
-  const F = statF(), dc = F.out, list = statOps(F).slice(0, 40), dep = statKind === "dep";
-  openSheet(head(dep ? L("Masquer des dépenses") : L("Masquer des revenus")) + `<p class="hint" style="margin-top:0">${dep ? L("Cochez les dépenses exceptionnelles à retirer du camembert et du classement, pour voir la répartition sans elles.") : L("Cochez les revenus exceptionnels à retirer du camembert et du classement, pour voir la répartition sans eux.")} ${L("Rien n'est supprimé : tout réapparaît en quittant l'appli.")}</p>
-    <form novalidate><fieldset><legend>${dep ? L("Plus grosses dépenses de la période") : L("Plus gros revenus de la période")}</legend>${list.map(t => { const i = txInfo(t); return `<label class="check hide-op"><input type="checkbox" name="sh" value="${esc(t.id)}" ${statHide.has(t.id) ? "checked" : ""}>${i.chip}<span class="t"><b>${esc(i.title)}</b><small>${dm(t.date)} · ${esc(catLabel(t.cat))}</small></span><span class="amt num">${fmt(conv(t.amt, acc(t.acc).cur, dc), dc)}</span></label>`; }).join("")}</fieldset>
+  const F = statF(), dc = F.out, ops = statOps(F), list = ops.slice(0, 40), dep = statKind === "dep";
+  const tots = {}; ops.forEach(t => { const c = topOf(t.cat); tots[c] = (tots[c] || 0) + conv(t.amt, acc(t.acc).cur, dc); });
+  const cats = Object.entries(tots).sort((a, b) => b[1] - a[1]);
+  openSheet(head(dep ? L("Masquer des dépenses") : L("Masquer des revenus")) + `<p class="hint" style="margin-top:0">${L("Cochez les catégories ou les opérations à retirer du camembert et du classement, pour voir la répartition sans elles.")} ${L("Rien n'est supprimé : tout réapparaît en quittant l'appli.")}</p>
+    <form novalidate><fieldset><legend>${L("Catégories")}</legend>${cats.map(([c, v]) => `<label class="check hide-op"><input type="checkbox" name="shc" value="${esc(c)}" ${statHideCat.has(c) ? "checked" : ""}>${chipHtml(cat(c))}<span class="t"><b>${esc(catName(c))}</b></span><span class="amt num">${fmt(v, dc)}</span></label>`).join("")}</fieldset>
+    <fieldset><legend>${dep ? L("Plus grosses dépenses de la période") : L("Plus gros revenus de la période")}</legend>${list.map(t => { const i = txInfo(t); return `<label class="check hide-op"><input type="checkbox" name="sh" value="${esc(t.id)}" ${statHide.has(t.id) ? "checked" : ""}>${i.chip}<span class="t"><b>${esc(i.title)}</b><small>${dm(t.date)} · ${esc(catLabel(t.cat))}</small></span><span class="amt num">${fmt(conv(t.amt, acc(t.acc).cur, dc), dc)}</span></label>`; }).join("")}</fieldset>
     <div class="actions"><button type="submit" class="btn">${L("Appliquer")}</button></div></form>`, () => {
+    document.querySelectorAll('input[name="shc"]').forEach(x => x.checked ? statHideCat.add(x.value) : statHideCat.delete(x.value));
     document.querySelectorAll('input[name="sh"]').forEach(x => x.checked ? statHide.add(x.value) : statHide.delete(x.value));
     closeSheet(); render();
-    const n = statOps(statF()).filter(t => statHide.has(t.id)).length;
-    announce(n ? n + " " + hideKindL(n === 1) : L("Tout est affiché"));
+    const b = document.querySelector("#view .hide-bar b");
+    announce(b ? b.textContent : L("Tout est affiché"));
   }, "#sheet-title");
 }
 function openCatDetail(id) {

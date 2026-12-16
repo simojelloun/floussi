@@ -149,7 +149,7 @@ function prevRange(r) {
 /* chiffres qui défilent jusqu'à leur valeur (une fois par changement de vue) */
 let animKey = "";
 function animNumbers(root) {
-  const key = tab + "|" + (tab === "stats" ? [statView, catView, statKind, range.from, range.to, JSON.stringify(statAccs), [...statHide].join(",")].join("|") : "");
+  const key = tab + "|" + (tab === "stats" ? [statView, catView, statKind, range.from, range.to, JSON.stringify(statAccs), [...statHide].join(","), [...statHideCat].join(",")].join("|") : "");
   const fresh = key !== animKey; animKey = key;
   root.classList.toggle("still", !fresh);
   const fsb = document.getElementById("fs"); if (fsb) fsb.classList.toggle("still", !fresh);
@@ -748,15 +748,21 @@ function barPath(x, y, w, h) { const r = Math.min(3, h, w / 2); return h <= 0 ? 
 let range = null, preset = "month", catView = "bars", statView = "cat", statKind = "dep", statAccs = null, bal = null, anaSel = "", catAll = false;
 /* opérations masquées dans « Par catégorie » (le temps de la visite, rien n'est enregistré) : pour voir la répartition sans une dépense exceptionnelle */
 const statHide = new Set();
+/* catégories principales masquées de la même façon (le temps de la visite) : pour voir la répartition sans le loyer, par exemple */
+const statHideCat = new Set();
 const hideKindL = (one, n) => statKind === "dep" ? (one ? L("dépense masquée") : L("dépenses masquées")) : (one ? L("revenu masqué") : L("revenus masqués"));
 /* opérations de la période, du type affiché et des comptes choisis, de la plus grosse à la plus petite */
 const statOps = F => allTx().filter(t => t.t === statKind && t.date >= range.from && t.date <= range.to && F.has(acc(t.acc))).sort((a, b) => conv(b.amt, acc(b.acc).cur, F.out) - conv(a.amt, acc(a.acc).cur, F.out));
+/* opérations retirées de « Par catégorie » : celles cochées une à une, plus toutes celles des catégories masquées */
+const statHidden = F => statOps(F).filter(t => statHide.has(t.id) || statHideCat.has(topOf(t.cat)));
 function hideBar(F, dc) {
   if (fsKey) return "";
-  const hid = statOps(F).filter(t => statHide.has(t.id));
-  if (!hid.length) return `<button type="button" class="btn ghost more-b" data-act="stat-hide">${statKind === "dep" ? L("Masquer une dépense exceptionnelle") : L("Masquer un revenu exceptionnel")}</button>`;
-  const v = hid.reduce((s, t) => s + conv(t.amt, acc(t.acc).cur, dc), 0), n = hid.length;
-  return `<div class="hide-bar" role="status"><span><b>${n} ${hideKindL(n === 1)}</b> · ${fmt(v, dc)} ${L("mis de côté")}</span><span class="hide-acts"><button type="button" class="pill-btn" data-act="stat-hide">${L("Modifier")}</button><button type="button" class="pill-btn" data-act="stat-unhide">${L("Tout réafficher")}</button></span></div>`;
+  const ops = statOps(F), hid = ops.filter(t => statHide.has(t.id) || statHideCat.has(topOf(t.cat)));
+  const nc = [...new Set(ops.map(t => topOf(t.cat)))].filter(c => statHideCat.has(c)).length, n = ops.filter(t => statHide.has(t.id) && !statHideCat.has(topOf(t.cat))).length;
+  if (!hid.length) return `<button type="button" class="btn ghost more-b" data-act="stat-hide">${statKind === "dep" ? L("Masquer une dépense ou une catégorie") : L("Masquer un revenu ou une catégorie")}</button>`;
+  const v = hid.reduce((s, t) => s + conv(t.amt, acc(t.acc).cur, dc), 0);
+  const what = [nc ? nc + " " + (nc === 1 ? L("catégorie masquée") : L("catégories masquées")) : "", n ? n + " " + hideKindL(n === 1) : ""].filter(Boolean).join(L(" et "));
+  return `<div class="hide-bar" role="status"><span><b>${what}</b> · ${fmt(v, dc)} ${L("mis de côté")}</span><span class="hide-acts"><button type="button" class="pill-btn" data-act="stat-hide">${L("Modifier")}</button><button type="button" class="pill-btn" data-act="stat-unhide">${L("Tout réafficher")}</button></span></div>`;
 }
 const PRESETS = [["month", L("Ce mois")], ["prev", L("Mois dernier")], ["q", L("3 derniers mois")], ["year", L("Cette année")], ["all", L("Tout l'historique")]];
 const presetLabel = () => (PRESETS.find(p => p[0] === preset) || [0, L("Période choisie")])[1];
@@ -880,7 +886,7 @@ function rankList(sp, tot, dc, lim) {
 }
 function vStats() {
   const F = statF(), dc = F.out, word = plural(dc), f = flowsBetween(range.from, range.to, F), net = f.rev - f.dep;
-  const fh = statHide.size ? flowsBetween(range.from, range.to, F, statHide) : f;
+  const fh = statHide.size || statHideCat.size ? flowsBetween(range.from, range.to, F, new Set(statHidden(F).map(t => t.id))) : f;
   const tot = statKind === "dep" ? fh.dep : fh.rev, sp = Object.entries(fh.byTop[statKind]).sort((a, b) => b[1] - a[1]), top = sp.length ? sp[0][1] : 1;
   const conv1 = F.ids.some(id => acc(id).cur !== dc);
   let ms = []; for (let m = range.from.slice(0, 7); m <= range.to.slice(0, 7) && ms.length < 600; m = shiftMonth(m, 1)) ms.push(m);
