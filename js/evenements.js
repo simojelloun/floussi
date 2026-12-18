@@ -216,8 +216,8 @@ document.addEventListener("change", async e => {
   if (id === "lock-delay") { P.lock.delay = +e.target.value; savePrefs(); announce(e.target.selectedOptions[0].textContent); return; }
   if (id === "lock-bio") { const nm = bioName(); if (e.target.checked) { const ok = await bioRegister(); if (!ok) { e.target.checked = false; toast(nm + " " + L("n'a pas pu être activé ici.")); } else toast(nm + " " + L("activé")); } else { delete P.lock.bio; savePrefs(); toast(nm + " " + L("désactivé")); } return; }
   if (nm === "plang") { P.lang = e.target.value; savePrefs(); location.reload(); return; }
-  if (nm === "pstyle") { P.style = e.target.value; savePrefs(); applyPrefs(); announce(L("Style ") + e.target.nextElementSibling.textContent.toLowerCase()); }
-  if (nm === "paccent") { P.accent = e.target.value; savePrefs(); applyPrefs(); announce(L("Couleurs ") + THEMES[P.accent].name); }
+  if (nm === "pstyle") { P.style = e.target.value; savePrefs(); applyPrefs(); const sw = document.getElementById("paccent-" + accentKey()); if (sw) sw.checked = true; announce(L("Style ") + e.target.nextElementSibling.textContent.toLowerCase()); }
+  if (nm === "paccent") { if (P.style === "fissa") P.fAccent = e.target.value; else P.accent = e.target.value; savePrefs(); applyPrefs(); announce(L("Couleurs ") + THEMES[accentKey()].name); }
   if (id === "pdaily") { P.daily = e.target.checked; savePrefs(); announce(P.daily ? L("Rappel quotidien activé") : L("Rappel quotidien désactivé")); return; }
   if (id === "pzoom") { P.zoom = e.target.checked; savePrefs(); applyPrefs(); announce(P.zoom ? L("Zoom de la page autorisé") : L("Zoom de la page désactivé, sauf graphiques")); }
   if (id === "c-img" && e.target.files[0] && catDraft) {
