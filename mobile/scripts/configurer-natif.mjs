@@ -1,6 +1,6 @@
 // Floussi : réglages natifs ajoutés après « npx cap add android » ou « npx cap add ios ».
 // Le script peut être relancé sans risque : il n'ajoute rien qui soit déjà présent.
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 
 let done = 0;
 
@@ -20,8 +20,23 @@ if (existsSync(manifest)) {
     if (!x.includes(`android:name="${name}"`)) x = x.replace(/(\s*)<\/manifest>/, `$1    ${p}$1</manifest>`);
   }
   if (!x.includes("requestLegacyExternalStorage")) x = x.replace("<application", '<application\n        android:requestLegacyExternalStorage="true"');
+  // Widget de l'écran d'accueil (solde + « + Dépense ») : voir WIDGET.md.
+  if (!x.includes('android:name=".FloussiWidget"')) x = x.replace(/(\s*)<\/application>/, `$1    <receiver android:name=".FloussiWidget" android:exported="false" android:label="Floussi">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/floussi_widget_info" />
+        </receiver>$1</application>`);
   writeFileSync(manifest, x); done++;
   console.log("Android : réglages ajoutés dans", manifest);
+  // Fichiers du widget : toujours recopiés (ce sont les nôtres), puis MainActivity, qui redessine le widget en quittant l'appli.
+  const java = "android/app/src/main/java/io/github/simojelloun/floussi";
+  if (existsSync(java)) {
+    cpSync("natif/android/res", "android/app/src/main/res", { recursive: true });
+    copyFileSync("natif/android/java/FloussiWidget.java", java + "/FloussiWidget.java");
+    const ma = java + "/MainActivity.java", cur = existsSync(ma) ? readFileSync(ma, "utf8") : "";
+    if (!cur || /extends BridgeActivity\s*\{\s*\}/.test(cur) || cur.includes("FloussiWidget.refresh")) copyFileSync("natif/android/java/MainActivity.java", ma);
+    else console.log("Android : MainActivity.java a été modifié à la main ; ajoutez-y vous-même FloussiWidget.refresh(this) dans onPause() (modèle : natif/android/java/MainActivity.java).");
+    console.log("Android : widget Floussi ajouté.");
+  } else console.log("Android : dossier " + java + " introuvable, widget non ajouté.");
   // Google Play refuse les nouvelles applis qui ne ciblent pas Android 16 (niveau d'API 36) ou plus.
   const vg = "android/variables.gradle", MIN = 36;
   if (existsSync(vg)) {
@@ -45,6 +60,8 @@ if (existsSync(plist)) {
     // Déverrouillage par Face ID (sans ce texte, l'appli se fermerait à la première demande).
     ["NSFaceIDUsageDescription", "<string>Floussi uses Face ID only to unlock the app instead of your passcode. / Floussi utilise Face ID uniquement pour déverrouiller l'appli à la place de votre code.</string>"],
     ["ITSAppUsesNonExemptEncryption", "<false/>"],
+    // Adresse floussi://… ouverte par le widget (« + Dépense »).
+    ["CFBundleURLTypes", "<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLName</key>\n\t\t\t<string>io.github.simojelloun.floussi</string>\n\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>floussi</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>"],
     // Langues de l'appli (affichées sur la fiche App Store).
     ["CFBundleLocalizations", "<array>\n\t\t<string>fr</string>\n\t\t<string>en</string>\n\t\t<string>es</string>\n\t\t<string>ar</string>\n\t</array>"]
   ];
@@ -56,6 +73,22 @@ if (existsSync(plist)) {
   // iPhone seulement : sans cela Apple teste aussi l'appli sur iPad et exige des captures d'écran iPad.
   const pbx = "ios/App/App.xcodeproj/project.pbxproj";
   if (existsSync(pbx)) { const y = readFileSync(pbx, "utf8"), z = y.replace(/TARGETED_DEVICE_FAMILY = "1,2";/g, 'TARGETED_DEVICE_FAMILY = "1";'); if (z !== y) { writeFileSync(pbx, z); console.log("iOS : appli limitée à l'iPhone (pas d'iPad)."); } }
+  // Widget : l'appli recopie son résumé dans le groupe d'applis partagé en passant en arrière-plan.
+  const ad = "ios/App/App/AppDelegate.swift";
+  if (existsSync(ad)) {
+    let a = readFileSync(ad, "utf8");
+    if (!a.includes("floussiPublierWidget")) {
+      const re = /(didFinishLaunchingWithOptions[^{]*\{)/;
+      if (re.test(a)) {
+        a = a.replace(/import UIKit\n/, "import UIKit\nimport WidgetKit\n").replace(re, "$1\n        AppDelegate.floussiSuivreWidget()");
+        a = a.trimEnd() + "\n\n" + readFileSync("natif/ios/AppDelegate-widget.swift", "utf8");
+        writeFileSync(ad, a); console.log("iOS : AppDelegate.swift met maintenant le widget à jour.");
+      } else console.log("iOS : didFinishLaunchingWithOptions introuvable dans AppDelegate.swift ; widget non branché (voir WIDGET.md).");
+    }
+  }
+  // Le code du widget est copié dès que la cible « FloussiWidget » existe dans Xcode (étape à faire une fois, voir WIDGET.md).
+  if (existsSync("ios/App/FloussiWidget")) { copyFileSync("natif/ios/FloussiWidget/FloussiWidget.swift", "ios/App/FloussiWidget/FloussiWidget.swift"); console.log("iOS : code du widget copié dans ios/App/FloussiWidget/."); }
+  else console.log("iOS : pour le widget, créez une fois la cible « FloussiWidget » dans Xcode (WIDGET.md), puis relancez « npm run mettre-a-jour ».");
   // Déclaration de confidentialité d'Apple (aucune donnée collectée, aucun suivi).
   const pm = "ios/App/App/PrivacyInfo.xcprivacy";
   if (!existsSync(pm) && existsSync("ios-extras/PrivacyInfo.xcprivacy")) { copyFileSync("ios-extras/PrivacyInfo.xcprivacy", pm); console.log("iOS : PrivacyInfo.xcprivacy copié. À FAIRE UNE FOIS dans Xcode : glissez ce fichier depuis le Finder sur le dossier « App » (cochez la cible App)."); }

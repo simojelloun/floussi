@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="floussi_widget_surface">#1B2530</color>
+    <color name="floussi_widget_ink">#F1F5F9</color>
+    <color name="floussi_widget_muted">#9AA8B5</color>
+    <color name="floussi_widget_accent">#3B82D0</color>
+</resources>

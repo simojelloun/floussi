@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="floussi_widget_surface">#FFFFFF</color>
+    <color name="floussi_widget_ink">#14202B</color>
+    <color name="floussi_widget_muted">#5E6B78</color>
+    <color name="floussi_widget_accent">#1D5FA6</color>
+    <string name="floussi_widget_description">Solde et ajout rapide d\'une dépense</string>
+</resources>

@@ -125,6 +125,7 @@ function nativeSave(now) {
       const ls = (await NFS.list("floussi/instantanes")).filter(n => /^\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
       while (ls.length > 10) await NFS.del("floussi/instantanes/" + ls.shift());
       if (P.autoDoc !== d && allTx().length) await nativeDailyCopy(d);
+      widgetSave(true);
     } finally { nBusy = false; }
   };
   if (now) go(); else nT = setTimeout(go, 600);
