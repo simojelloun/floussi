@@ -194,7 +194,7 @@ function saveTx() {
     const r = mkRec(d.id || "rc-" + uid(), d.date, 0);
     if (d.id) { const i = S.meta.recurring.findIndex(x => x.id === d.id), o = S.meta.recurring[i]; if (o.skip) r.skip = o.skip; if (o.open) r.open = o.open; S.meta.recurring[i] = r; } else S.meta.recurring.push(r);
     recAdvance(r);
-    touch("meta"); genie(closeSheet); const n = runAuto(true); render();
+    touch("meta"); closeSheet(); const n = runAuto(true); render();
     return toast((d.id ? L("Récurrence modifiée") : L("Récurrence créée")) + (n ? ". " + plur(n, L("échéance ajoutée"), L("échéances ajoutées")) : ""));
   }
   const ids = [], ph = d.photo ? {ph: 1} : {}; let sid;
@@ -211,7 +211,7 @@ function saveTx() {
     if (paid) { const t = {...recTx(r, d.date), ...ph, ...hm}; sid = t.id; ids.push("meta", ...putTx(t)); } else ids.push("meta");
   } else { sid = uid(); ids.push(...putTx({...base0, ...ph, ...hm, id: sid, date: d.date})); }
   if (sid) phSave(d, sid);
-  touch(...ids); genie(closeSheet); month = d.date.slice(0, 7); showInOps(d.date); const n = repOn ? runAuto(true) : 0; render();
+  touch(...ids); closeSheet(); month = d.date.slice(0, 7); showInOps(d.date); const n = repOn ? runAuto(true) : 0; render();
   const ba = budAlert(bud0, d.date.slice(0, 7));
   if (repOn && !sid) return toast(L("Récurrence créée : l'échéance du ") + longDate(d.date) + L(" est à marquer « Payée » le moment venu."));
   toast((d.id && !repOn ? L("Opération modifiée") : repOn ? L("Opération ajoutée et répétée ") + freqLabel({unit: d.rep[0], every: +d.rep.slice(1)}).toLowerCase() + (n ? ". " + plur(n, L("échéance passée ajoutée"), L("échéances passées ajoutées")) : "") : L("Opération ajoutée")) + ba);

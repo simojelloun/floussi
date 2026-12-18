@@ -585,7 +585,7 @@ function saveSplit(d) {
   const keep = !d.grp && d.id && d.rec ? {id: d.id, rec: d.rec} : null;
   parts.forEach((pt, i) => { const x = {id: i === 0 && keep ? keep.id : uid() + i, t: d.t, amt: pt.amt, acc: pt.acc, cat: pt.cat, date: d.date, note: d.note.trim()}; if (okHM(d.time)) x.time = d.time; if (i === 0 && keep) x.rec = keep.rec; if (grp) x.grp = grp; if (pt.pn) x.pn = pt.pn; if (tg.length) x.tags = tg; if (d.photo) x.ph = 1; if (!key) key = grp || x.id; putTx(x).forEach(k => ch.add(k)); });
   phSave(d, key);
-  touch(...ch); genie(closeSheet); month = d.date.slice(0, 7); showInOps(d.date); render();
+  touch(...ch); closeSheet(); month = d.date.slice(0, 7); showInOps(d.date); render();
   toast((parts.length > 1 ? L("Opération répartie en") + " " + parts.length + " " + L("lignes") : L("Opération ajoutée")) + budAlert(bud0, d.date.slice(0, 7)));
 }
 function showInOps(date) { if (opRange && (date < opRange.from || date > opRange.to)) { const m = date.slice(0, 7); opRange = {from: m + "-01", to: lastDay(m)}; opPreset = m === today().slice(0, 7) ? "month" : "custom"; } }
@@ -1032,8 +1032,8 @@ function vApparence() {
       <small class="hint">${L("Le changement de langue recharge l'appli. Les noms que vous avez saisis (comptes, catégories, notes) ne sont pas traduits.")}</small></fieldset>
     <fieldset><legend>${L("Thème")}</legend><div class="seg wide">${radio("pmode", "auto", L("Automatique"), P.mode)}${radio("pmode", "light", L("Clair"), P.mode)}${radio("pmode", "dark", L("Sombre"), P.mode)}</div>
       <small class="hint">${L("Automatique suit le réglage de votre téléphone ou de l'application Claude.")}</small></fieldset>
-    <fieldset ${lockA ? "disabled" : ""}><legend>${L("Style")}</legend><div class="seg wide">${radio("pstyle", "classic", L("Classique"), lockA ? "classic" : P.style || "classic")}${radio("pstyle", "glass", L("Verre liquide"), lockA ? "classic" : P.style || "classic")}</div>
-      <small class="hint">${L("Verre liquide : panneaux translucides et flous sur un fond coloré.")}</small></fieldset>
+    <fieldset ${lockA ? "disabled" : ""}><legend>${L("Style")}</legend><div class="seg wide">${radio("pstyle", "classic", L("Classique"), lockA ? "classic" : P.style || "classic")}${radio("pstyle", "glass", L("Verre liquide"), lockA ? "classic" : P.style || "classic")}${radio("pstyle", "fissa", L("Foussayfissa"), lockA ? "classic" : P.style || "classic")}</div>
+      <small class="hint">${L("Verre liquide : panneaux translucides et flous sur un fond coloré.")}</small><small class="hint">${L("Foussayfissa : bleu Majorelle, sable et motif zellige. Ce style a ses propres couleurs.")}</small></fieldset>
     ${lockA ? `<button type="button" class="pro-lock" data-act="pro" data-why="theme"><span class="pl-t">${L("Débloquer le style et les couleurs")}</span><span class="pro-badge">Pro</span></button>` : ""}<fieldset ${lockA ? "disabled" : ""}><legend>${L("Couleurs")}</legend><div class="swatches">${Object.entries(THEMES).map(([k, t]) => `<label><input type="radio" name="paccent" id="paccent-${k}" value="${k}" ${(lockA ? "sapin" : P.accent) === k ? "checked" : ""}><span class="dot" style="--c:${t.l[0]}" aria-hidden="true"></span><span>${t.name}</span></label>`).join("")}</div></fieldset>
     <fieldset><legend>${L("Zoom")}</legend><label class="check"><input type="checkbox" id="pzoom" ${P.zoom ? "checked" : ""} aria-describedby="zoom-hint"><span>${L("Autoriser le zoom de toute la page")}</span></label>
       <small class="hint" id="zoom-hint" style="margin-top:0">${L("Désactivé, seuls les graphiques s'agrandissent (pincer, ou boutons + et −). Activez-le si vous avez besoin d'agrandir le texte. Dans l'application Claude, c'est elle qui décide du zoom de la page.")}</small></fieldset>
