@@ -12,8 +12,8 @@ const THEMES = {
   ambre:   {name: L("Ambre"),   l: ["#8F5300", "#33271A", "#F5F1EA"], d: ["#F0B45C", "#30281E", "#15110C", "#211C15"]},
   ardoise: {name: L("Ardoise"), l: ["#3C4B59", "#1D252D", "#EEF0F2"], d: ["#A8B8C8", "#242C35", "#101317", "#191E24"]}
 };
-/* style « Foussayfissa » : palette fixe (bleu Majorelle, sable, safran), indépendante du jeu de couleurs */
-const FISSA = {l: ["#3B3FB6", "#3B3FB6", "#F4EFE6"], d: ["#9EA1FF", "#3236A8", "#12111C", "#1D1C2B"]};
+/* style « Majorelle » (valeur "fissa") : palette fixe (bleu Majorelle, sable, safran), indépendante du jeu de couleurs */
+const FISSA = {l: ["#3B3FB6", "#30336E", "#F4EFE6"], d: ["#9EA1FF", "#2A2D5E", "#12111C", "#1D1C2B"]};
 function applyPrefs() {
   const pro = typeof isPro !== "function" || isPro(), root = document.documentElement, fissa = pro && P.style === "fissa", t = fissa ? FISSA : (pro && THEMES[P.accent]) || THEMES.sapin;
   if (P.mode === "light" || P.mode === "dark") root.setAttribute("data-mode", P.mode); else root.removeAttribute("data-mode");

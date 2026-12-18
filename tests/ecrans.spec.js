@@ -34,7 +34,7 @@ test("les fenêtres s'ouvrent et se ferment au clavier", async ({ page }) => {
   sansErreur(page);
 });
 
-test("style Foussayfissa : se choisit dans Apparence et revient au classique", async ({ page }) => {
+test("style Majorelle : se choisit dans Apparence et revient au classique", async ({ page }) => {
   await ouvrir(page);
   await page.evaluate(() => { location.hash = "apparence"; });
   await page.locator('label:has(#pstyle-fissa)').click();
