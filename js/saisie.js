@@ -229,7 +229,7 @@ function saveTx() {
     const r = mkRec("rc-" + uid(), d.date, 1); S.meta.recurring.push(r);
     sid = d.id; ids.push("meta", ...putTx({...base0, ...ph, ...hm, id: d.id, date: d.date, rec: r.id}, d.id));
   }
-  else if (d.id) { const t = {...base0, ...ph, ...hm, id: d.id, date: d.date}; if (d.rec) t.rec = d.rec; sid = d.id; ids.push(...putTx(t, d.id)); }
+  else if (d.id) { const t = {...base0, ...ph, ...hm, id: d.id, date: d.date}; if (d.rec) t.rec = d.rec; if (d.goal && d.t === "vir") t.goal = d.goal; sid = d.id; ids.push(...putTx(t, d.id)); }
   else if (repOn) {
     const paid = d.paidNow ?? (d.date <= today()), r = mkRec("rc-" + uid(), d.date, paid ? 1 : 0); S.meta.recurring.push(r);
     if (paid) { const t = {...recTx(r, d.date), ...ph, ...hm}; sid = t.id; ids.push("meta", ...putTx(t)); } else ids.push("meta");

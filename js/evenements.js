@@ -36,6 +36,7 @@ document.addEventListener("click", e => {
   else if (a === "tpl-save") saveTemplate();
   else if (a === "zakat-pay") zakatPay();
   else if (a.startsWith("dar-")) darAction(a, el);
+  else if (a.startsWith("goal-")) goalAction(a, el);
   else if (a === "cat-open") { if (!draft) return; readTx(); const c = cat(draft.cat); openPick("f-cat", c && c.parent ? c.parent : ""); }
   else if (a === "cat-tile") { if (!draft) return; const c = el.dataset.id;
     if (kids(c).length) { readTx(); draft.catTile = c; openPick("f-cat", c); }
