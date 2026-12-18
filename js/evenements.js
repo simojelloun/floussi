@@ -105,6 +105,7 @@ document.addEventListener("click", e => {
   }
   else if (a === "settle") openSettle(el.dataset.p, el.dataset.c);
   else if (a === "person") openPersonDetail(el.dataset.p);
+  else if (a === "car-go") { const tr = el.closest(".car").querySelector(".car-t"); carGo(tr, +el.dataset.n, true); }
   else if (a === "statview") { statView = el.dataset.v; anaSel = ""; $("#view").scrollTop = 0; render(); }
   else if (a === "ana") { anaSel = el.dataset.v; render(); const h = $("#view .ana-t") || $("#view .seg.wide"); if (h) { h.setAttribute("tabindex", "-1"); h.scrollIntoView({block: "start"}); h.focus({preventScroll: true}); } }
   else if (a === "cat-all") { catAll = el.dataset.v === "1"; render(); }
