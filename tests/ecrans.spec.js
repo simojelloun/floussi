@@ -63,8 +63,8 @@ test("style Majorelle : ses couleurs se choisissent à part de celles du style c
   await ouvrir(page, "fr", { style: "fissa", accent: "ocean" });
   await page.evaluate(() => { location.hash = "apparence"; });
   await expect(page.locator("#paccent-majorelle")).toBeChecked();
-  await page.locator('label:has(#paccent-emeraude)').click();
-  expect(await page.evaluate(() => { const p = JSON.parse(localStorage.getItem("carnet-prefs")); return [p.fAccent, p.accent, getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()]; })).toEqual(["emeraude", "ocean", "#0B7A5B"]);
+  await page.locator('label:has(#paccent-jaune)').click();
+  expect(await page.evaluate(() => { const p = JSON.parse(localStorage.getItem("carnet-prefs")); return [p.fAccent, p.accent, getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()]; })).toEqual(["jaune", "ocean", "#8F6B00"]);
   await page.locator('label:has(#pstyle-classic)').click();
   await expect(page.locator("#paccent-ocean")).toBeChecked();
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim())).toBe("#1D5FA6");
