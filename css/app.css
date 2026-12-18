@@ -899,10 +899,13 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 :root[data-style="fissa"] .ledger.fis .big{display:block;font-size:clamp(19px,5.6vw,22px);font-weight:600;letter-spacing:-.01em;margin-top:6px}
 :root[data-style="fissa"] .ledger.fis .big > span:last-child{font-size:.62em;font-weight:500;color:var(--hero-muted)}
 :root[data-style="fissa"] .fis-cur{display:flex;margin-top:12px;padding:10px 0;border-block:1px solid rgba(255,255,255,.14)}
-:root[data-style="fissa"] .fis-cur li{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding-inline:14px;border-inline-start:1px solid rgba(255,255,255,.14)}
+:root[data-style="fissa"] .fis-cur li{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding-inline:12px;border-inline-start:1px solid rgba(255,255,255,.14)}
 :root[data-style="fissa"] .fis-cur li:first-child{padding-inline-start:0;border-inline-start:0}
+:root[data-style="fissa"] .fis-b{flex:none;min-width:32px;height:32px;padding:0 6px;box-sizing:border-box;border-radius:16px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#F3DDB0;background:rgba(243,221,176,.12);border:1px solid rgba(243,221,176,.4)}
+:root[data-style="fissa"] .fis-ct{display:flex;flex-direction:column;min-width:0}
 :root[data-style="fissa"] .fis-cur .lab{font-size:10.5px}
-:root[data-style="fissa"] .fis-cur b{font-size:14px;font-weight:600}
+:root[data-style="fissa"] .fis-cur b{font-family:var(--display);font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+:root[data-style="fissa"] .fis-cur b small{font-size:.68em;font-weight:500;color:var(--hero-muted)}
 :root[data-style="fissa"] .fis-meter{height:6px;border-radius:3px;background:rgba(255,255,255,.22);margin-top:12px;overflow:hidden;display:block}
 :root[data-style="fissa"] .fis-meter i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#E8A33D,#F2C46B)}
 :root[data-style="fissa"] .fis-flow{display:flex;justify-content:space-between;gap:12px;margin:8px 0 0;font-size:11.5px;color:var(--hero-muted)}

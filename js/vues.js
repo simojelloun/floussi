@@ -417,7 +417,8 @@ function fisHero(oc, list, nowYm) {
   const curTot = c => S.meta.accounts.filter(a => a.cur === c).reduce((s, a) => s + balance(a), 0);
   return `<section class="ledger fis" aria-label="${L("Soldes par devise")}"><div class="fis-top"><span class="lab">${L("Solde total")} · ${esc(plural(oc))}</span><span class="fis-m">${esc(monthName(nowYm, true))}</span></div>
     <span class="big"><span class="sr">${L("Solde total : ")}</span>${tot < 0 ? "−" : ""}${NF.format(Math.abs(tot) / 100)}<span> ${esc(sym(oc))}</span></span>
-    ${list.length > 1 ? `<ul class="fis-cur plain">${list.map(c => `<li><span class="lab">${esc(L(curOf(c).name))}</span><b class="num">${fmt(curTot(c), c)}</b></li>`).join("")}</ul>` : ""}
+    ${list.length > 1 ? `<ul class="fis-cur plain">${list.map(c => { const v = curTot(c), m = NF.format(Math.abs(v) / 100).match(/^(.*?)(\D\d{1,2})?$/);
+      return `<li><span class="fis-b" aria-hidden="true">${esc(sym(c))}</span><span class="fis-ct"><span class="lab">${esc(L(curOf(c).name))}</span><b class="num"><span class="sr">${esc(fmt(v, c))}</span><span aria-hidden="true">${v < 0 ? "−" : ""}${esc(m[1])}<small>${esc(m[2] || "")}</small></span></b></span></li>`; }).join("")}</ul>` : ""}
     <div class="fis-meter" aria-hidden="true"><i style="width:${rev > 0 ? Math.min(100, Math.round(dep / rev * 100)) : dep > 0 ? 100 : 0}%"></i></div>
     <p class="fis-flow"><span><small><i class="r" aria-hidden="true"></i>${L("Revenus du mois ")}</small><b class="num">+${fmt(rev, oc)}</b></span><span><small><i class="d" aria-hidden="true"></i>${L("Dépenses du mois ")}</small><b class="num">−${fmt(dep, oc)}</b></span></p></section>`;
 }
