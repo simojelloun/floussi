@@ -46,6 +46,11 @@ test("style Majorelle : se choisit dans Apparence et revient au classique", asyn
   await page.click('.fis-act [data-k="rev"]');
   await expect(page.locator("#f-amt")).toBeVisible();
   await page.keyboard.press("Escape");
+  // clic sur une devise du bandeau : opérations du compte (choix du compte s'il y en a plusieurs)
+  await page.locator(".fis-col").last().click();
+  if (await page.locator("#wrap").isVisible()) await page.locator('#sheet [data-act="acc-ops"]').first().click();
+  await expect(page).toHaveURL(/#operations/);
+  expect(await page.evaluate(() => !!opAcc && !!acc(opAcc))).toBe(true);
   await page.evaluate(() => { location.hash = "stats"; });
   await expect(page.locator(".fis-save")).toBeVisible();
   await page.evaluate(() => { location.hash = "apparence"; });
