@@ -475,12 +475,15 @@ function statCarousel(F, f, dc, first) {
     <div class="car-dots" role="group" aria-label="${esc(L("Choisir un graphique"))}">${S_.map(([t], i) => `<button type="button" data-act="car-go" data-n="${i}" aria-label="${esc(t)}"${i === carI ? ' aria-current="true"' : ""}></button>`).join("")}</div></div>`;
 }
 /* position du carrousel : suit le défilement, et revient au même graphique après chaque affichage */
+/* points seuls : rien qui change la mise en page pendant le geste (sinon le navigateur peut s'arrêter entre deux graphes) */
+function carDots(tr, idx) { tr.parentElement.querySelectorAll(".car-dots button").forEach((d, i) => i === idx ? d.setAttribute("aria-current", "true") : d.removeAttribute("aria-current")); }
 function carSync(tr, idx) {
-  const sl = tr.children, dots = tr.parentElement.querySelectorAll(".car-dots button");
+  const sl = tr.children;
   [...sl].forEach((s, i) => { if (i === idx) { s.removeAttribute("aria-hidden"); s.inert = false; } else { s.setAttribute("aria-hidden", "true"); s.inert = true; } });
-  dots.forEach((d, i) => i === idx ? d.setAttribute("aria-current", "true") : d.removeAttribute("aria-current"));
+  carDots(tr, idx);
   if (sl[idx]) tr.style.height = sl[idx].offsetHeight + "px";
 }
+const carIdx = tr => Math.max(0, Math.min(tr.children.length - 1, Math.round(Math.abs(tr.scrollLeft) / Math.max(1, tr.clientWidth))));
 function carGo(tr, idx, smooth) {
   const n = tr.children.length; idx = Math.max(0, Math.min(n - 1, idx)); carI = idx;
   const rtl = getComputedStyle(tr).direction === "rtl";
@@ -488,11 +491,23 @@ function carGo(tr, idx, smooth) {
   carSync(tr, idx);
 }
 function carRestore(root) { const tr = root.querySelector(".car-t"); if (tr) carGo(tr, carI, false); }
+/* fin du geste : on se cale toujours sur le graphique le plus proche, même si l'aimantation du navigateur a lâché en route */
+let carTouch = false, carT = 0;
+function carSettle(tr) {
+  clearTimeout(carT);
+  carT = setTimeout(() => {
+    if (carTouch || !tr.isConnected) return;
+    const idx = carIdx(tr), off = Math.abs(Math.abs(tr.scrollLeft) - idx * tr.clientWidth);
+    if (off > 1) carGo(tr, idx, true); else if (idx !== carI || tr.children[idx].inert) { carI = idx; carSync(tr, idx); }
+  }, 140);
+}
 document.addEventListener("scroll", e => {
   const tr = e.target; if (!tr.classList || !tr.classList.contains("car-t")) return;
-  const idx = Math.round(Math.abs(tr.scrollLeft) / Math.max(1, tr.clientWidth));
-  if (idx !== carI) { carI = idx; carSync(tr, idx); }
+  const idx = carIdx(tr); if (idx !== carI) { carI = idx; carDots(tr, idx); }
+  carSettle(tr);
 }, true);
+document.addEventListener("touchstart", e => { if (e.target.closest && e.target.closest(".car-t")) carTouch = true; }, {passive: true});
+["touchend", "touchcancel"].forEach(ev => document.addEventListener(ev, e => { if (!carTouch || (e.touches && e.touches.length)) return; carTouch = false; const tr = document.querySelector("#view .car-t"); if (tr) carSettle(tr); }, {passive: true}));
 addEventListener("resize", () => { const tr = document.querySelector("#view .car-t"); if (tr) carGo(tr, carI, false); });
 
 function vAccueil() {

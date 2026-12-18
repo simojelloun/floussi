@@ -19,6 +19,13 @@ for (const style of ["classic", "fissa"]) test(`carrousel des stats (style ${sty
   await page.evaluate(() => { const t = document.querySelector("#view .car-t"); t.scrollTo({left: t.clientWidth, behavior: "instant"}); });
   await expect(dots.nth(1)).toHaveAttribute("aria-current", "true");
   await expect(car.locator(".car-s").nth(1)).toContainText("Rythme des dépenses");
+  await expect(car.locator(".car-s").nth(1)).not.toHaveAttribute("aria-hidden", "true");
+  // un geste qui s'arrête entre deux graphiques se cale sur le plus proche (même sans l'aimantation du navigateur)
+  await page.evaluate(() => { const t = document.querySelector("#view .car-t"); t.style.scrollSnapType = "none"; t.scrollTo({left: t.clientWidth * 2.4, behavior: "instant"}); });
+  await expect.poll(() => page.evaluate(() => { const t = document.querySelector("#view .car-t"); return Math.abs(t.scrollLeft) / t.clientWidth; })).toBe(2);
+  await expect(dots.nth(2)).toHaveAttribute("aria-current", "true");
+  await page.evaluate(() => { const t = document.querySelector("#view .car-t"); t.scrollTo({left: t.clientWidth * 0.7, behavior: "instant"}); });
+  await expect.poll(() => page.evaluate(() => { const t = document.querySelector("#view .car-t"); return Math.abs(t.scrollLeft) / t.clientWidth; })).toBe(1);
   // le graphique choisi reste affiché après un nouvel affichage
   await page.evaluate(() => render());
   await expect(page.locator("#view .car-dots button").nth(1)).toHaveAttribute("aria-current", "true");
