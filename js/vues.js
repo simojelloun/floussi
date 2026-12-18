@@ -673,8 +673,19 @@ function accCards() {
   const pins = S.meta.accounts.filter(a => a.pin !== false);
   return `<div class="sec-h"><h2>${L("Comptes")}</h2><button type="button" class="link" data-act="pins">${L("Choisir les comptes")}</button></div>` +
     (pins.length ? `<ul class="acards plain">${pins.map(a => { const b = balance(a), s = accSpark(a, b);
-      return `<li><button type="button" class="acard" style="--ac:${esc(a.color || "var(--accent)")}" data-act="acc-ops" data-id="${esc(a.id)}" aria-label="${esc(a.name + L(", solde ") + say(b, a.cur) + ". " + L("Voir les opérations"))}"><span class="an">${esc(a.name)}</span><b class="num">${fmt(b, a.cur)}</b><span class="ad ${s.diff < 0 ? "neg" : "pos"}">${s.diff < 0 ? "−" : "+"}${fmt(Math.abs(s.diff), a.cur)} <small>${L("sur 30 jours")}</small></span>${s.svg}</button></li>`; }).join("")}</ul>`
+      return `<li><button type="button" class="acard" style="--ac:${esc(a.color || "var(--accent)")}" data-act="acc-ops" data-id="${esc(a.id)}" aria-label="${esc(a.name + L(", solde ") + say(b, a.cur) + ". " + L("Voir les opérations"))}"><span class="an">${esc(a.name)}</span><b class="num">${fmt(b, a.cur)}</b><span class="ad ${s.diff < 0 ? "neg" : "pos"}">${s.diff < 0 ? "−" : "+"}${fmt(Math.abs(s.diff), a.cur)} <small>${L("sur 30 jours")}</small></span></button><button type="button" class="aspark" style="--ac:${esc(a.color || "var(--accent)")}" data-act="fs" data-k="acc:${esc(a.id)}" aria-label="${esc(L("Agrandir le graphique") + " : " + a.name + ", " + L("Évolution du solde"))}">${s.svg}<span class="asx" aria-hidden="true">${FS_SVG}</span></button></li>`; }).join("")}</ul>${accBig(pins)}`
     : `<p class="hint">${L("Aucun compte en évidence.")}</p>`);
+}
+/* courbe d'un compte de l'Accueil, en grand (toucher sa petite courbe) : 30 jours, 90 jours ou 12 mois */
+let accBigN = 30;
+function accBig(pins) {
+  const a = fsKey.startsWith("acc:") && pins.find(x => "acc:" + x.id === fsKey); if (!a) return "";
+  const N = [[30, L("30 jours")], [90, L("90 jours")], [365, L("12 mois")]], cur = N.find(x => x[0] === accBigN) || N[0], t = today();
+  const F = {has: x => !!x && x.id === a.id, out: a.cur};
+  return `<div class="card fsw acc-big" data-fs="acc:${esc(a.id)}" data-fs-t="${esc(a.name)}" data-fs-s="${esc(L("Évolution du solde") + " · " + cur[1])}">
+    <div class="seg" role="group" aria-label="${esc(L("Période affichée"))}">${N.map(([n, l]) => `<button type="button" data-act="acc-big-n" data-v="${n}" aria-pressed="${n === cur[0]}">${l}</button>`).join("")}</div>
+    ${balanceChart(F, {fk: "acc:" + a.id, rg: {from: addDays(t, 1 - cur[0]), to: t}})}
+    <button type="button" class="btn ghost" data-act="acc-ops" data-id="${esc(a.id)}">${L("Voir les opérations")}</button></div>`;
 }
 function openPins() {
   openSheet(head(L("Comptes en évidence sur l'Accueil")) + `<form novalidate><fieldset><legend>${L("Cochez les comptes à afficher en haut de l'Accueil.")}</legend>${S.meta.accounts.map(a => `<label class="check"><input type="checkbox" name="pin" value="${esc(a.id)}" ${a.pin !== false ? "checked" : ""}>${accChip(a)}<span>${esc(a.name)}</span></label>`).join("")}</fieldset>
@@ -924,8 +935,8 @@ function zoomWrap(svg, fk, ft) {
 }
 /* nw : patrimoine net. Prêter ou emprunter ne change pas ce que l'on possède (l'argent sorti devient une créance, l'argent reçu une dette) :
    le patrimoine net, c'est donc le solde des comptes sans les mouvements de prêts, ce qui revient à ajouter ce qu'on vous doit et retirer ce que vous devez. */
-function balanceSeries(F, nw) {
-  const txs = nw ? allTx().filter(t => !(t.t === "pret" && t.loan)) : allTx(), last = allTx().reduce((m, t) => t.date > m ? t.date : m, today());
+function balanceSeries(F, nw, rg = range) {
+  const range = rg, txs = nw ? allTx().filter(t => !(t.t === "pret" && t.loan)) : allTx(), last = allTx().reduce((m, t) => t.date > m ? t.date : m, today());
   const end = range.to < last ? range.to : last;
   if (range.from > end) return [];
   let v = S.meta.accounts.reduce((s, a) => F.has(a) ? s + conv(a.initial, a.cur, F.out) : s, 0); const per = {};
@@ -934,14 +945,15 @@ function balanceSeries(F, nw) {
   for (let d = range.from, n = 0; d <= end && n < 3700; d = nextDay(d), n++) { v += per[d] || 0; out.push({d, v}); }
   return out;
 }
-function balanceChart(F) {
-  const nw = balMode === "nw" && S.meta.loans.length > 0, dc = F.out, ser = balanceSeries(F, nw), T = nw ? L("Patrimoine net") : L("Évolution du solde"), atL = nw ? L("Patrimoine au ") : L("Solde au ");
-  const modeSeg = S.meta.loans.length ? `<div class="seg bal-mode" role="group" aria-label="${esc(L("Courbe affichée"))}"><button type="button" data-act="balmode" data-v="acc" aria-pressed="${!nw}">${L("Solde des comptes")}</button><button type="button" data-act="balmode" data-v="nw" aria-pressed="${nw}">${L("Patrimoine net")}</button></div>` : "";
+/* o (facultatif) : courbe d'un seul compte, sur la période o.rg, en plein écran sous la clé o.fk (Accueil) */
+function balanceChart(F, o = {}) {
+  const fk = o.fk || "bal", nw = !o.fk && balMode === "nw" && S.meta.loans.length > 0, dc = F.out, ser = balanceSeries(F, nw, o.rg), T = nw ? L("Patrimoine net") : L("Évolution du solde"), atL = nw ? L("Patrimoine au ") : L("Solde au ");
+  const modeSeg = S.meta.loans.length && !o.fk ? `<div class="seg bal-mode" role="group" aria-label="${esc(L("Courbe affichée"))}"><button type="button" data-act="balmode" data-v="acc" aria-pressed="${!nw}">${L("Solde des comptes")}</button><button type="button" data-act="balmode" data-v="nw" aria-pressed="${nw}">${L("Patrimoine net")}</button></div>` : "";
   if (!ser.length) { bal = null; return modeSeg + `<p class="empty">${L("Cette période commence après la dernière opération.")}</p>`; }
   let lo = Math.min(...ser.map(p => p.v)), hi = Math.max(...ser.map(p => p.v));
   const minP = ser.find(p => p.v === lo), maxP = ser.find(p => p.v === hi);
   if (hi === lo) { hi += 10000; lo -= 10000; } const padv = (hi - lo) * .1; lo -= padv; hi += padv;
-  const X0 = 42, W = 288, Y0 = 10, H = fsH("bal", 104), n = ser.length;
+  const X0 = 42, W = 288, Y0 = 10, H = fsH(fk, 104), n = ser.length;
   const x = i => n === 1 ? X0 + W / 2 : X0 + i / (n - 1) * W, y = v => Y0 + H - (v - lo) / (hi - lo) * H;
   const pts = ser.map((p, i) => x(i).toFixed(1) + "," + y(p.v).toFixed(1)).join(" ");
   const e = ser[n - 1], diff = e.v - ser.start;
@@ -960,7 +972,7 @@ function balanceChart(F) {
     <circle id="bal-dot" cx="${x(n - 1)}" cy="${y(e.v)}" r="4.5" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"/>
     <text x="${X0}" y="${Y0 + H + 16}">${dm(ser[0].d)}</text><text x="${X0 + W}" y="${Y0 + H + 16}" text-anchor="end">${dm(e.d)}</text>
     <rect x="${X0}" y="${Y0}" width="${W}" height="${H}" fill="transparent"/>
-  </svg>`, "bal", T)}
+  </svg>`, fk, T)}
   ${nw ? `<dl class="kv nw-kv"><div><dt>${L("Comptes")}</dt><dd>${fmt(e.v - sumBase(lentM, dc) + sumBase(borM, dc), dc)}</dd></div><div><dt>${L("On vous doit")}</dt><dd class="pos">+${fmt(sumBase(lentM, dc), dc)}</dd></div><div><dt>${L("Vous devez")}</dt><dd class="neg">−${fmt(sumBase(borM, dc), dc)}</dd></div></dl>` : ""}
   <div class="f inline"><span id="bal-date-lab">${nw ? L("Lire le patrimoine au") : L("Lire le solde au")}</span>${dateInput("bal-date", e.d, {min: ser[0].d, max: e.d})}</div>
   <small class="hint" aria-hidden="true">${L("Variation sur la période : ")}<b class="num">${diff < 0 ? "−" : "+"}${fmt(Math.abs(diff), dc)}${ser.start ? ` (${diff < 0 ? "−" : "+"}${Math.abs(Math.round(diff / Math.abs(ser.start) * 1000) / 10).toString().replace(".", DEC)} %)` : ""}</b>${nw ? L(". Le patrimoine net ajoute aux comptes l'argent qu'on vous doit et retire celui que vous devez.") : L(". Touchez la courbe pour lire le solde à une date, pincez pour zoomer.")}</small>`;
