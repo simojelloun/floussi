@@ -16,7 +16,24 @@ const GRP = LANG === "es" ? "always" : true;
 const NF = new Intl.NumberFormat(LOCALE, {minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: GRP});
 const NF4 = new Intl.NumberFormat(LOCALE, {minimumFractionDigits: 2, maximumFractionDigits: 4, useGrouping: GRP});
 function parseNum(s) { const v = parseFloat(String(s).replace(/[\s  ]/g, "").replace(",", ".")); return isFinite(v) ? v : NaN; }
-const parseAmt = s => parseLoose(s);
+/* calculette : un montant peut s'écrire « 12,50 + 8 × 3 » ; renvoie des centimes (NaN si le calcul est impossible).
+   Sans opération (ou avec un simple signe devant), c'est la lecture habituelle d'un montant. */
+const CALC_OPS = /[+\-−*×xX\/÷:]/;
+function calcExpr(s) {
+  const raw = String(s || "").replace(/[\s  ]/g, "");
+  if (!CALC_OPS.test(raw.replace(/^[+\-−]/, ""))) return parseLoose(raw);
+  const toks = (raw.replace(/−/g, "-").replace(/[×xX]/g, "*").replace(/[÷:]/g, "/").match(/\d[\d.,]*|[.,]\d+|[+\-*\/]/g) || []);
+  while (toks.length && /^[+\-*\/]$/.test(toks[toks.length - 1])) toks.pop(); /* « 12 + » : on calcule « 12 » */
+  let i = 0;
+  const num = () => { const t = toks[i]; if (t == null) return NaN;
+    if (t === "-" || t === "+") { i++; const v = num(); return t === "-" ? -v : v; }
+    if (/[*\/]/.test(t)) return NaN; i++; return parseLoose(t) / 100; };
+  const term = () => { let v = num(); while (toks[i] === "*" || toks[i] === "/") { const o = toks[i++], w = num(); v = o === "*" ? v * w : w === 0 ? NaN : v / w; } return v; };
+  let v = term(); while (toks[i] === "+" || toks[i] === "-") { const o = toks[i++], w = term(); v = o === "+" ? v + w : v - w; }
+  return i === toks.length && isFinite(v) ? Math.round(v * 100) : NaN;
+}
+const isCalc = s => CALC_OPS.test(String(s || "").trim().replace(/^[+\-−]/, ""));
+const parseAmt = s => calcExpr(s);
 const plain = c => (c / 100).toFixed(2).replace(".", DEC);
 const shiftMonth = (ym, n) => { const [y, m] = ym.split("-").map(Number); const d = new Date(y, m - 1 + n, 1); return d.getFullYear() + "-" + pad(d.getMonth() + 1); };
 const monthName = (ym, short) => { const [y, m] = ym.split("-").map(Number); return new Intl.DateTimeFormat(LOCALE, short ? {month: "short"} : {month: "long", year: "numeric"}).format(new Date(y, m - 1, 1)); };
