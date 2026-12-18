@@ -12,6 +12,7 @@ Ce dossier `mobile/` transforme l'application web Floussi (le dossier parent) en
 | « Enregistrer la sauvegarde » et « Exporter CSV » | téléchargement | feuille de partage du téléphone (Drive, iCloud, e-mail, WhatsApp…) |
 | Photos des tickets | mémoire du navigateur | mémoire de l'appli + fichiers privés, et incluses dans les sauvegardes |
 | Fonctionnement hors connexion | oui | oui, aucune connexion Internet utilisée |
+| Widget sur l'écran d'accueil (solde + « + Dépense ») | non | **oui** : Android automatique ; iPhone après une étape unique dans Xcode, voir `WIDGET.md` |
 
 Si la mémoire de l'appli est perdue, Floussi relit automatiquement son fichier privé au démarrage. « Tout effacer » (code oublié) supprime aussi ce fichier.
 
@@ -175,5 +176,6 @@ Lisez `PUBLICATION.md` (même dossier) : liste de contrôle, réponses aux formu
 - `assets/` : icône et écran de démarrage, déclinés automatiquement dans toutes les tailles.
 - `scripts/configurer-natif.mjs` : réglages Android et iPhone ajoutés après la création des projets.
 - `scripts/copier-web.mjs` : copie de l'appli web dans `www/`.
+- `natif/` et `WIDGET.md` : widget de l'écran d'accueil (code Android et iPhone, mis en place par `configurer-natif.mjs`).
 - `capacitor.config.json`, `package.json` : configuration.
 - Les dossiers `android/`, `ios/` et `node_modules/` sont créés sur votre ordinateur par les commandes ci-dessus.

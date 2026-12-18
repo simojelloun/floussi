@@ -47,6 +47,7 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 | `routes.js` | table des écrans (`#accueil` → `vAccueil`) |
 | `evenements.js` | clics, saisies, clavier (`data-act="…"`) |
 | `gestes.js` | balayer pour supprimer, glisser pour trier |
+| `widget.js` | widget de l'écran d'accueil (appli installée) : résumé du solde, ouverture par floussi://depense |
 | `demarrage.js` | lancement de l'appli |
 
 ## 2. Les règles d'or

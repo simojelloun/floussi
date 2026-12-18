@@ -17,7 +17,7 @@ document.addEventListener("click", e => {
   if (a === "pin") return pinPress(el.dataset.k);
   if (a === "pin-forgot") return renderLock("forgot");
   if (a === "lock-back") { renderLock(); return $("#lock-t").focus(); }
-  if (a === "lock-erase") { try { localStorage.removeItem(LS); delete P.lock; savePrefs(); indexedDB.deleteDatabase("flousi"); } catch (x) {} return (NATIVE ? NFS.del("floussi/donnees.json").then(() => NFS.list("floussi/instantanes")).then(ls => Promise.all(ls.map(n => NFS.del("floussi/instantanes/" + n)))).then(() => NFS.list("floussi/photos")).then(ls => Promise.all(ls.map(n => NFS.del("floussi/photos/" + n)))) : Promise.resolve()).finally(() => location.reload()); }
+  if (a === "lock-erase") { try { localStorage.removeItem(LS); delete P.lock; savePrefs(); indexedDB.deleteDatabase("flousi"); } catch (x) {} return (NATIVE ? NFS.del("floussi/donnees.json").then(() => NFS.del(WIDGET_FILE)).then(() => NFS.list("floussi/instantanes")).then(ls => Promise.all(ls.map(n => NFS.del("floussi/instantanes/" + n)))).then(() => NFS.list("floussi/photos")).then(ls => Promise.all(ls.map(n => NFS.del("floussi/photos/" + n)))) : Promise.resolve()).finally(() => location.reload()); }
   if (a === "pin-on" || a === "pin-change" || a === "pin-off") return openPin(a.slice(4));
   if (a === "lock-now") return showLock();
   if (a === "fc") { fcH = el.dataset.v; return render(); }
