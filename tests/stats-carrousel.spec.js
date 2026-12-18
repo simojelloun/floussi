@@ -15,6 +15,7 @@ for (const style of ["classic", "fissa"]) test(`carrousel des stats (style ${sty
   await expect(dots.nth(2)).toHaveAttribute("aria-current", "true");
   await expect(car.locator(".car-s").nth(2)).not.toHaveAttribute("aria-hidden", "true");
   await expect(car.locator(".car-s").nth(0)).toHaveAttribute("aria-hidden", "true");
+  await expect.poll(() => page.evaluate(() => carTo)).toBe(-1);
   // défilement horizontal (comme un balayage) : on arrive au graphique 2
   await page.evaluate(() => { const t = document.querySelector("#view .car-t"); t.scrollTo({left: t.clientWidth, behavior: "instant"}); });
   await expect(dots.nth(1)).toHaveAttribute("aria-current", "true");
@@ -24,6 +25,7 @@ for (const style of ["classic", "fissa"]) test(`carrousel des stats (style ${sty
   await page.evaluate(() => { const t = document.querySelector("#view .car-t"); t.style.scrollSnapType = "none"; t.scrollTo({left: t.clientWidth * 2.4, behavior: "instant"}); });
   await expect.poll(() => page.evaluate(() => { const t = document.querySelector("#view .car-t"); return Math.abs(t.scrollLeft) / t.clientWidth; })).toBe(2);
   await expect(dots.nth(2)).toHaveAttribute("aria-current", "true");
+  await expect.poll(() => page.evaluate(() => carTo)).toBe(-1);
   await page.evaluate(() => { const t = document.querySelector("#view .car-t"); t.scrollTo({left: t.clientWidth * 0.7, behavior: "instant"}); });
   await expect.poll(() => page.evaluate(() => { const t = document.querySelector("#view .car-t"); return Math.abs(t.scrollLeft) / t.clientWidth; })).toBe(1);
   // le graphique choisi reste affiché après un nouvel affichage

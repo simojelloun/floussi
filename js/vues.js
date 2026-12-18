@@ -485,28 +485,29 @@ function carSync(tr, idx) {
 }
 const carIdx = tr => Math.max(0, Math.min(tr.children.length - 1, Math.round(Math.abs(tr.scrollLeft) / Math.max(1, tr.clientWidth))));
 function carGo(tr, idx, smooth) {
-  const n = tr.children.length; idx = Math.max(0, Math.min(n - 1, idx)); carI = idx;
+  const n = tr.children.length; idx = Math.max(0, Math.min(n - 1, idx)); carI = idx; carTo = smooth ? idx : -1;
   const rtl = getComputedStyle(tr).direction === "rtl";
   tr.scrollTo({left: idx * tr.clientWidth * (rtl ? -1 : 1), behavior: smooth && matchMedia("(prefers-reduced-motion: no-preference)").matches ? "smooth" : "instant"});
-  carSync(tr, idx);
+  carSync(tr, idx); if (smooth) carSettle(tr);
 }
 function carRestore(root) { const tr = root.querySelector(".car-t"); if (tr) carGo(tr, carI, false); }
 /* fin du geste : on se cale toujours sur le graphique le plus proche, même si l'aimantation du navigateur a lâché en route */
-let carTouch = false, carT = 0;
+let carTouch = false, carT = 0, carTo = -1;
 function carSettle(tr) {
   clearTimeout(carT);
   carT = setTimeout(() => {
     if (carTouch || !tr.isConnected) return;
-    const idx = carIdx(tr), off = Math.abs(Math.abs(tr.scrollLeft) - idx * tr.clientWidth);
-    if (off > 1) carGo(tr, idx, true); else if (idx !== carI || tr.children[idx].inert) { carI = idx; carSync(tr, idx); }
+    const idx = carTo >= 0 ? carTo : carIdx(tr), off = Math.abs(Math.abs(tr.scrollLeft) - idx * tr.clientWidth);
+    if (off > 1) carGo(tr, idx, true); else { carTo = -1; if (idx !== carI || tr.children[idx].inert) { carI = idx; carSync(tr, idx); } }
   }, 140);
 }
 document.addEventListener("scroll", e => {
   const tr = e.target; if (!tr.classList || !tr.classList.contains("car-t")) return;
-  const idx = carIdx(tr); if (idx !== carI) { carI = idx; carDots(tr, idx); }
+  const idx = carIdx(tr); if (carTo < 0 && idx !== carI) { carI = idx; carDots(tr, idx); }
   carSettle(tr);
 }, true);
-document.addEventListener("touchstart", e => { if (e.target.closest && e.target.closest(".car-t")) carTouch = true; }, {passive: true});
+document.addEventListener("wheel", e => { if (e.target.closest && e.target.closest(".car-t")) carTo = -1; }, {passive: true});
+document.addEventListener("touchstart", e => { if (e.target.closest && e.target.closest(".car-t")) { carTouch = true; carTo = -1; } }, {passive: true});
 ["touchend", "touchcancel"].forEach(ev => document.addEventListener(ev, e => { if (!carTouch || (e.touches && e.touches.length)) return; carTouch = false; const tr = document.querySelector("#view .car-t"); if (tr) carSettle(tr); }, {passive: true}));
 addEventListener("resize", () => { const tr = document.querySelector("#view .car-t"); if (tr) carGo(tr, carI, false); });
 
