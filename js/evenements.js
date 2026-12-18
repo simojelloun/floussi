@@ -221,6 +221,9 @@ document.addEventListener("change", async e => {
   if (nm === "pstyle") { P.style = e.target.value; savePrefs(); applyPrefs(); const sw = document.getElementById("paccent-" + accentKey()); if (sw) sw.checked = true; announce(L("Style ") + e.target.nextElementSibling.textContent.toLowerCase()); }
   if (nm === "paccent") { if (P.style === "fissa") P.fAccent = e.target.value; else P.accent = e.target.value; savePrefs(); applyPrefs(); announce(L("Couleurs ") + THEMES[accentKey()].name); }
   if (id === "pdaily") { P.daily = e.target.checked; savePrefs(); announce(P.daily ? L("Rappel quotidien activé") : L("Rappel quotidien désactivé")); return; }
+  if (id === "pnotif") { notifEnable(e.target.checked); return; }
+  if (id === "notif-h") { P.notifH = +e.target.value; savePrefs(); notifSync(); render(); announce(L("Heure des rappels : ") + hourLabel(notifH())); return; }
+  if (id === "notif-when") { P.notifWhen = e.target.value; savePrefs(); notifSync(); render(); return; }
   if (id === "pzoom") { P.zoom = e.target.checked; savePrefs(); applyPrefs(); announce(P.zoom ? L("Zoom de la page autorisé") : L("Zoom de la page désactivé, sauf graphiques")); }
   if (id === "c-img" && e.target.files[0] && catDraft) {
     try { catDraft.img = await toThumb(e.target.files[0]); const r = $("#cicon-img"); r.disabled = false; r.checked = true; $("#img-prev").innerHTML = `<img src="${catDraft.img}" alt="">`; announce(L("Image choisie comme icône")); }

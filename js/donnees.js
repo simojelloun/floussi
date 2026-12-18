@@ -187,7 +187,7 @@ async function pump(id) {
   }
   busy.delete(id);
 }
-function touch(...ids) { if (demo) return; ids.forEach(id => { const d = getDoc(id); if (d) d.updatedAt = Date.now(); }); localSave(); ids.forEach(push); }
+function touch(...ids) { if (demo) return; ids.forEach(id => { const d = getDoc(id); if (d) d.updatedAt = Date.now(); }); localSave(); ids.forEach(push); if (typeof notifSync === "function" && P.notif) notifSync(); }
 function setSync(s) {
   syncState = s;
   $("#sync").textContent = demo ? L("Exemple") : s === "cloud" ? L("Enregistré") : s === "error" || s === "toolarge" ? L("Non synchronisé") : s === "loading" ? L("Chargement…") : L("Sur cet appareil");

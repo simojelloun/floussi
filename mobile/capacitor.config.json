@@ -8,5 +8,11 @@
   },
   "ios": {
     "contentInset": "never"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_floussi",
+      "iconColor": "#1D5FA6"
+    }
   }
 }
