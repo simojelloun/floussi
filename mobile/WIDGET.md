@@ -31,7 +31,7 @@ npm run widget-ios
 npm run ouvrir-ios
 ```
 
-`npm run widget-ios` (script `scripts/ajouter-widget-ios.rb`) ajoute au projet Xcode la cible **FloussiWidgetExtension**, le groupe d'applis `group.io.github.simojelloun.floussi` sur l'appli et sur le widget, et intègre le widget dans l'appli. On peut le relancer sans risque.
+`npm run widget-ios` (script `scripts/ajouter-widget-ios.rb`) ajoute au projet Xcode la cible **FloussiWidgetExtension**, le groupe d'applis `group.io.github.simojelloun.floussi` sur l'appli et sur le widget, et intègre le widget dans l'appli. On peut le relancer sans risque. Il ajoute aussi `PrivacyInfo.xcprivacy` à l'appli. Avec `FLOUSSI_TEAM=<Team ID> npm run widget-ios`, il règle en plus la Team des deux cibles (sinon, choisissez-la dans Xcode). Un compte développeur payant est nécessaire pour le groupe d'applis.
 
 Il reste à faire dans Xcode : **Signing & Capabilities** › choisir votre **Team** pour la cible **App**, puis pour **FloussiWidgetExtension** ; puis ▶ sur votre iPhone. Quittez l'appli une fois, puis appui long sur l'écran d'accueil › **+** › **Floussi**.
 
