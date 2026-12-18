@@ -100,9 +100,11 @@ function renderTx(focusId) {
   openSheet(head(title) + `<form novalidate class="txf">${tplRow}
     ${rr ? `<div class="paid-box"><span><b>✓ ${paidW(rr)}</b> · ${L("échéance du ")}${esc(dm(rd))} (${esc(freqLabel(rr).toLowerCase())})</span><button type="button" class="btn sm ghost" data-act="rec-unpay" data-id="${esc(rr.id)}" data-d="${rd}" data-tx="${esc(d.id)}">${rr.t === "rev" ? L("Marquer non reçue") : L("Marquer impayée")}</button></div>` : ""}
     <fieldset class="f tsel"><legend class="sr">${L("Type d'opération")}</legend><div class="seg big">${[["dep", L("Dépense")], ["rev", L("Revenu")], ["vir", L("Virement")]].map(([k, l]) => `<label><input type="radio" name="t" id="f-t-${k}" value="${k}" ${d.t === k ? "checked" : ""}><span>${l}</span></label>`).join("")}</div></fieldset>
-    ${SPL ? splitHtml(d) : `<div class="amt-hero t-${d.t}"><label for="f-amt" class="sr">${L("Montant")}${a ? " (" + esc(L(curOf(a.cur).name)) + ")" : ""}</label><span class="sgn" aria-hidden="true">${d.t === "rev" ? "+" : d.t === "dep" ? "−" : ""}</span><input class="amount-in" type="text" inputmode="decimal" id="f-amt" placeholder="0,00" value="${esc(d.amtS)}" autocomplete="off" enterkeyhint="done"><span class="amt-cur" aria-hidden="true">${a ? esc(sym(a.cur)) : ""}</span></div>
+    ${SPL ? splitHtml(d) : `<div class="amt-hero t-${d.t}"><label for="f-amt" class="sr">${L("Montant")}${a ? " (" + esc(L(curOf(a.cur).name)) + ")" : ""}</label><span class="sgn" aria-hidden="true">${d.t === "rev" ? "+" : d.t === "dep" ? "−" : ""}</span><input class="amount-in" type="text" inputmode="${d.calc ? "none" : "decimal"}" id="f-amt" placeholder="0,00" value="${esc(d.amtS)}" autocomplete="off" enterkeyhint="done" aria-describedby="f-amt-res"><span class="amt-cur" aria-hidden="true">${a ? esc(sym(a.cur)) : ""}</span></div>
+      <p class="calc-res num" id="f-amt-res" aria-live="polite">${calcRes(d.amtS, a)}</p>
       ${d.t === "vir" ? `<p class="amt-cap">${L("Montant envoyé")}</p>` : ""}
-      ${!isRec && d.t !== "vir" ? `<div class="amt-tools">${signBtn("f-amt")}<small>${L("Montant négatif pour un remboursement")}</small></div>` : ""}`}
+      <div class="amt-tools"><button type="button" class="signb calc-tg" id="f-calc" data-act="calc" aria-expanded="${d.calc ? "true" : "false"}" aria-controls="f-calc-pad" aria-label="${esc(L("Calculette"))}">${CALC_ICON}</button>${!isRec && d.t !== "vir" ? `${signBtn("f-amt")}<small>${L("Montant négatif pour un remboursement")}</small>` : ""}</div>
+      ${d.calc ? calcPad() : ""}`}
     <div class="fgrp">
       ${SPL ? "" : d.t !== "vir" ? `<div class="frow"><span class="fl" id="f-cat-lab">${L("Catégorie")}</span>${catBtn(d)}<select id="f-cat" hidden data-nopk aria-hidden="true" tabindex="-1">${catOpts(d.t, d.cat)}</select></div>
       <label class="frow"><span class="fl">${L("Compte")}</span><select id="f-acc">${accOpts(d.acc)}</select></label>`
@@ -128,6 +130,28 @@ function renderTx(focusId) {
     <div class="err" id="f-err" role="alert"></div>
     <div class="actions sticky">${d.id ? `<button type="button" class="btn danger" data-act="${isRec ? "del-rec" : "del-tx"}">${L("Supprimer")}</button>` : ""}<button type="submit" class="btn">${L("Enregistrer")}</button></div></form>`, saveTx, focusId ? (focusId.startsWith("[") || focusId.startsWith(".") ? focusId : "#" + focusId) : null);
   if (!isRec && d.t !== "vir" && d.note && !d.id) updateSugs();
+}
+/* ---- calculette de la saisie : un pavé + − × ÷ qui écrit dans le montant ; le calcul est fait à l'enregistrement (parseAmt) ---- */
+const CALC_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7.5h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5v.01M8.5 18h.01M12 18h.01M15.5 18h.01"/></svg>`;
+const calcRes = (s, a) => { if (!isCalc(s)) return ""; const v = parseAmt(s); return isFinite(v) ? "= " + (a ? fmt(v, a.cur) : NF.format(v / 100)) : L("Calcul impossible"); };
+function calcPad() {
+  const k = (v, t, lab, cl) => `<button type="button" class="ck${cl ? " " + cl : ""}" data-act="calc-k" data-k="${v}"${lab ? ` aria-label="${esc(lab)}"` : ""}>${t}</button>`;
+  const ks = [k("7", "7"), k("8", "8"), k("9", "9"), k("÷", "÷", L("Divisé par"), "op"),
+    k("4", "4"), k("5", "5"), k("6", "6"), k("×", "×", L("Multiplié par"), "op"),
+    k("1", "1"), k("2", "2"), k("3", "3"), k("−", "−", L("Moins"), "op"),
+    k(DEC, DEC, L("Virgule décimale")), k("0", "0"), k("back", "⌫", L("Effacer le dernier caractère")), k("+", "+", L("Plus"), "op"),
+    k("clr", "C", L("Tout effacer"), "wide"), k("eq", "=", L("Calculer le résultat"), "wide eq")];
+  return `<div class="calc" id="f-calc-pad" role="group" aria-label="${esc(L("Calculette"))}">${ks.join("")}</div>`;
+}
+function calcKey(key) {
+  const inp = $("#f-amt"); if (!inp) return; let v = inp.value;
+  if (key === "clr") v = "";
+  else if (key === "back") v = v.replace(/\s+$/, "").slice(0, -1).replace(/\s+$/, "");
+  else if (key === "eq") { const r = parseAmt(v); if (!isFinite(r)) { announce(L("Calcul impossible")); return; } v = plain(r); }
+  else if (/^[+−×÷]$/.test(key)) { v = v.replace(/\s*[+−×÷\-*\/]\s*$/, ""); if (!v && key !== "−") return; v = v ? v + " " + key + " " : "−"; }
+  else v = v + key;
+  inp.value = v; inp.dispatchEvent(new Event("input", {bubbles: true}));
+  if (key === "eq") { const a = acc(draft.acc), r = parseAmt(v); announce(L("Résultat : ") + (a ? say(r, a.cur) : NF.format(r / 100))); }
 }
 function readTx() {
   const d = draft, g = id => { const e = document.getElementById(id); return e ? e.value : undefined; };
@@ -157,13 +181,13 @@ function openTx(t, kind) {
   if (t && t.ph) { const k = phKeyOf(t); draft.phKey = k; if (PHOTOS[k]) draft.photo = draft.photoOld = PHOTOS[k];
     else IDB.get("ph-" + k).then(v => { if (v && draft && draft.phKey === k && !draft.photo) { PHOTOS[k] = v; draft.photo = draft.photoOld = v; const b = $("#ph-box"); if (b) b.innerHTML = phBox(draft); } }); }
   if (t && t.grp) { const g = allTx().filter(x => x.grp === t.grp); if (g.length > 1) { draft.split = true; draft.parts = g.map(x => ({amtS: plain(x.amt), cat: x.cat, acc: x.acc, pn: x.pn || ""})); } }
-  renderTx();
+  draft.calc = !!P.calc; renderTx();
 }
 function openRec(r) {
   if (!S.meta.accounts.length) { toast(L("Créez d'abord un compte dans l'onglet Comptes.")); return; }
   draft = r ? {kind: "rec", id: r.id, t: r.t, amtS: plain(r.amt), acc: r.acc, to: r.to || "", cat: r.cat, date: nextOcc(r) || occ(r, r.k), note: r.note, amtToS: r.amtTo != null ? plain(r.amtTo) : "", autoTo: r.amtTo != null ? false : undefined, rep: freqKey(r), mode: r.mode, end: r.end || "", paused: !!r.paused, tagsS: tagsOf(r).join(", "), catTouched: true}
     : {kind: "rec", t: "dep", amtS: "", acc: accSorted()[0].id, to: "", cat: (cats("dep")[0] || {}).id || "", date: today(), note: "", amtToS: "", rep: "m1", mode: "manual", end: "", tagsS: ""};
-  renderTx();
+  draft.calc = !!P.calc; renderTx();
 }
 function removeTx(id) { for (const m of Object.keys(S.months)) { const i = S.months[m].items.findIndex(x => x.id === id); if (i >= 0) { S.months[m].items.splice(i, 1); return m; } } return null; }
 function putTx(t, oldId) {

@@ -118,6 +118,8 @@ document.addEventListener("click", e => {
   else if (a === "cur-ops") curOps(el.dataset.c);
   else if (a === "pins") openPins();
   else if (a === "neg") { const inp = document.getElementById(el.dataset.for); if (inp) { const x = inp.value.trim().replace(/^−/, "-"); inp.value = x.startsWith("-") ? x.slice(1) : "-" + x; inp.dispatchEvent(new Event("input", {bubbles: true})); inp.focus(); announce(inp.value.startsWith("-") ? L("Montant négatif") : L("Montant positif")); } }
+  else if (a === "calc") { readTx(); draft.calc = P.calc = !draft.calc; savePrefs(); renderTx("f-calc"); announce(draft.calc ? L("Calculette ouverte") : L("Calculette fermée")); }
+  else if (a === "calc-k") calcKey(el.dataset.k);
   else if (a === "part-add") { readTx(); const l = draft.parts[draft.parts.length - 1]; draft.parts.push({amtS: "", cat: l.cat, acc: l.acc}); renderTx("p-amt-" + (draft.parts.length - 1)); }
   else if (a === "part-del") { readTx(); draft.parts.splice(+el.dataset.i, 1); renderTx("p-amt-0"); }
   else if (a === "preset") { const pp = el.dataset.p; if (periodTarget === "ops") { opPreset = pp; opRange = presetRange(pp); } else setPreset(pp); closeSheet(); render(); announce(L("Période : ") + (PRESETS.find(x => x[0] === pp) || [0, ""])[1]); }
@@ -245,6 +247,7 @@ document.addEventListener("mouseup", e => { if (selOnUp && e.target.matches && e
 document.addEventListener("touchend", e => { if (selOnUp && e.target.matches && e.target.matches('input[inputmode="decimal"]')) { setTimeout(() => { try { e.target.setSelectionRange(0, e.target.value.length); } catch (x) {} }, 30); } selOnUp = false; });
 let searchT;
 document.addEventListener("input", e => {
+  if (draft && e.target.id === "f-amt") { const r = $("#f-amt-res"); if (r) r.textContent = calcRes(e.target.value, acc(draft.acc)); }
   if (draft && e.target.id === "f-amt") { const to = $("#f-amt-to"), a = acc(draft.acc), b = acc(draft.to); if (to && a && b && draft.autoTo !== false) to.value = autoTo(e.target.value, a, b); }
   if (draft && e.target.id === "f-amt-to") draft.autoTo = false;
   if (draft && draft.parts && /^p-amt-/.test(e.target.id)) { readTx(); const pt = $("#p-total"); if (pt) pt.textContent = splitTotal(draft); return; }
