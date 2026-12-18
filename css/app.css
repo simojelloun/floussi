@@ -1025,3 +1025,29 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 .gl-ics{max-height:none}
 .fold[data-fold="goals"]{--fc:#1baf7a}
 .goal small{flex-wrap:wrap}
+/* « Votre année en résumé » (js/annee.js) : carte aux couleurs du bandeau, dans tous les styles */
+.yr-card{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--accent),color-mix(in srgb,var(--hero) 88%,var(--accent)) 58%,var(--hero));color:var(--hero-ink);border-radius:24px;padding:20px 20px 16px;box-shadow:0 12px 28px color-mix(in srgb,var(--hero) 30%,transparent);display:flex;flex-direction:column;gap:12px}
+.yr-card::before{content:"";position:absolute;width:240px;height:240px;border-radius:50%;background:currentColor;opacity:.07;top:-90px;inset-inline-end:-80px;pointer-events:none}
+.yr-card > *{position:relative}
+.yr-h{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--display);font-weight:700;font-size:20px}
+.yr-y{color:var(--rule)}
+.yr-k{margin:-6px 0 0;color:var(--hero-muted);font-size:13px;padding-bottom:8px;border-bottom:3px solid var(--rule);width:max-content;max-width:100%}
+.yr-big{display:flex;flex-direction:column;gap:2px}
+.yr-big small{color:var(--hero-muted);font-size:13px}
+.yr-big b{font-family:var(--display);font-size:40px;font-weight:700;line-height:1.1;letter-spacing:-.01em}
+.yr-big b span{font-size:.45em;font-weight:500;color:var(--hero-muted)}
+.yr-big.neg b{color:#FFB4A8}
+.yr-io{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+.yr-io div{background:rgba(255,255,255,.1);border-radius:12px;padding:8px 10px}
+.yr-io dt{font-size:11px;color:var(--hero-muted);text-transform:uppercase;letter-spacing:.06em}
+.yr-io dd{margin:0;font-weight:600}
+.yr-facts{list-style:none;margin:0;padding:6px 0 0;border-top:1px solid rgba(255,255,255,.2);display:flex;flex-direction:column}
+.yr-facts li{display:flex;align-items:center;gap:12px;padding:8px 0}
+.yr-e{font-size:24px;width:32px;text-align:center;flex:none}
+.yr-t{display:flex;flex-direction:column;min-width:0}
+.yr-t small{color:var(--hero-muted);font-size:12px}
+.yr-t b{font-family:var(--display);font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yr-t em{font-style:normal;font-size:12px;color:var(--hero-muted)}
+.yr-foot{margin:0;font-size:12px;color:var(--hero-muted)}.yr-foot b{color:var(--hero-ink)}
+:root[data-style="glass"] .yr-card{-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid var(--glass-brd)}
+:root[data-style="fissa"] .yr-card{border-radius:28px;background:radial-gradient(120% 80% at 100% 0,color-mix(in srgb,var(--accent) 70%,#fff 8%),transparent 60%),var(--hero)}

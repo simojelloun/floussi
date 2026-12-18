@@ -130,6 +130,10 @@ document.addEventListener("click", e => {
   else if (a === "catview") { catView = el.dataset.v; render(); }
   else if (a === "balmode") { balMode = el.dataset.v; render(); }
   else if (a === "bilmode") { bilMode = el.dataset.v; render(); }
+  else if (a === "yr-year") { const ny = yrY + (+el.dataset.n); if (ny > +today().slice(0, 4)) return; yrY = ny; render(); announce(String(yrY)); }
+  else if (a === "yr-share") yrShare();
+  else if (a === "yr-open") { yrY = el.dataset.y ? +el.dataset.y : yrDefault(); location.hash = "annee"; }
+  else if (a === "yr-later") { P.yrSeen = yrDefault(); savePrefs(); render(); $("#title").focus(); }
   else if (a === "bil-year") { const ny = bilY + (+el.dataset.n); if (ny > +today().slice(0, 4)) return; bilY = ny; render(); announce(String(bilY)); }
   else if (a === "catkind") { catKind = el.dataset.v; render(); }
   else if (a === "grip") { if (!dgBlock) openCatOrder(id); }
@@ -205,6 +209,7 @@ document.addEventListener("change", async e => {
   if (id === "base-cur") { setBase(e.target.value); return; }
   if (draft && id === "f-cat") { draft.catTouched = true; draft.cat = e.target.value; markTiles(); const tb = $("#f-cat-btn"); if (tb) tb.focus(); announce(L("Catégorie : ") + catLabel(draft.cat)); return; }
   if (draft && id === "f-date") { setDateField("f-date", e.target.value); draft.date = e.target.value; const tm = document.getElementById("f-date-tm"); if (tm) draft.time = tm.value; }
+  if (id === "yr-hide") { yrHide = e.target.checked; render(); const b = $("#yr-hide"); if (b) b.focus(); announce(yrHide ? L("Montants cachés") : L("Montants affichés")); return; }
   if (id === "q-all") { searchAll = e.target.checked; render(); announce(plur(opsList().length, L("résultat"), L("résultats"))); return; }
   if (id === "f-photo" && e.target.files[0] && draft) {
     try { readTx(); draft.photo = await toPhoto(e.target.files[0]); $("#ph-box").innerHTML = phBox(draft); const b = $("#sheet").querySelector(".ph-thumb"); if (b) b.focus(); announce(L("Photo ajoutée")); }
