@@ -395,13 +395,22 @@ nav.tabs a[aria-current] .ti{background:color-mix(in srgb,var(--tc) 20%,transpar
 /* cartes de comptes en haut de l'accueil */
 .acards{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -16px;padding:4px 16px 8px;scrollbar-width:none}
 .acards::-webkit-scrollbar{display:none}
-.acards li{flex:none;scroll-snap-align:start}
+.acards li{flex:none;scroll-snap-align:start;position:relative}
 .acard{width:172px;display:flex;flex-direction:column;gap:2px;text-align:start;padding:12px 12px 0;border-radius:18px;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--ac) 16%,var(--surface)),var(--surface) 75%);border:1px solid color-mix(in srgb,var(--ac) 30%,var(--line));box-shadow:var(--shadow)}
 .acard .an{font-size:13px;font-weight:600;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acard b{font-family:var(--display);font-size:19px;letter-spacing:-.01em}
 .acard .ad{font-size:11.5px;font-weight:600}.acard .ad small{color:var(--muted);font-weight:400}
 .pos{color:var(--accent)}.neg{color:var(--crit)}
-.spark{width:calc(100% + 24px);margin:4px -12px 0;height:34px;display:block}
+.acard{padding-bottom:38px}
+/* petite courbe du compte : bouton à part, qui ouvre la courbe en grand */
+.aspark{position:absolute;inset:auto 1px 1px 1px;height:38px;padding:0;border:0;background:none;border-radius:0 0 17px 17px;overflow:hidden;display:block;cursor:zoom-in}
+.aspark:focus-visible{outline-offset:-2px}
+.spark{width:100%;margin:4px 0 0;height:34px;display:block}
+.asx{position:absolute;top:2px;inset-inline-end:6px;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;color:var(--ac);background:color-mix(in srgb,var(--surface) 70%,transparent);opacity:.85}
+.asx svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media (hover:hover){.aspark:hover .asx{opacity:1}}
+.acc-big > .seg{align-self:flex-start}
+.acc-big > .btn{align-self:center}
 .acc-head{border-color:color-mix(in srgb,var(--ac) 35%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--ac) 12%,var(--surface)),var(--surface) 70%);display:flex;flex-direction:column;gap:10px}
 .ah-top{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}.ah-top .t b{display:block}.ah-top small{color:var(--muted);font-size:12px}
 .ah-bal{font-family:var(--display);font-size:20px}
@@ -436,7 +445,7 @@ li.grp > .row{border-bottom:0}
 .wkc span{font-size:10px;color:var(--muted)}.wkc small{font-size:11px;color:var(--ink-2);font-weight:600}
 .wkc i{display:block;width:26px;max-width:80%;border-radius:7px 7px 3px 3px;background:color-mix(in srgb,var(--s2) 45%,var(--track))}
 .wkc.top i{background:var(--s2)}.wkc.top small{color:var(--ink)}
-@media (prefers-reduced-motion:no-preference){.wkc i{transform-origin:50% 100%;animation:barup .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 60ms)}.acard{animation:tilein .4s cubic-bezier(.2,.8,.2,1) both}}
+@media (prefers-reduced-motion:no-preference){.wkc i{transform-origin:50% 100%;animation:barup .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 60ms)}.acard,.aspark{animation:tilein .4s cubic-bezier(.2,.8,.2,1) both}}
 div.rank{display:grid}
 :root[data-style="glass"] .acard,:root[data-style="glass"] .navb{background:var(--glass-bg);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);border:1px solid var(--glass-brd);box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-sh)}
 /* sections repliables de l'accueil */
@@ -988,7 +997,7 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 :root[data-style="fissa"] .sec-h h2,:root[data-style="fissa"] h2.sec-h{font-size:15px}
 :root[data-style="fissa"] .late-h h2{font-size:15px}:root[data-style="fissa"] .late-h small{font-size:12px}
 :root[data-style="fissa"] .late-box .pend .top-l .amt{font-size:16px}
-:root[data-style="fissa"] .acard b{font-size:16px}:root[data-style="fissa"] .acard .an{font-size:12px}:root[data-style="fissa"] .acard .ad{font-size:11px}
+:root[data-style="fissa"] .aspark{border-radius:0 0 21px 21px}:root[data-style="fissa"] .acard b{font-size:16px}:root[data-style="fissa"] .acard .an{font-size:12px}:root[data-style="fissa"] .acard .ad{font-size:11px}
 :root[data-style="fissa"] .fis-act .fa{font-size:11.5px}
 :root[data-style="fissa"] .fold .ft{font-size:14.5px}
 :root[data-style="fissa"] .fis-sh b{font-size:24px}
