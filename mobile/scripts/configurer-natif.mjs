@@ -1,6 +1,6 @@
 // Floussi : réglages natifs ajoutés après « npx cap add android » ou « npx cap add ios ».
 // Le script peut être relancé sans risque : il n'ajoute rien qui soit déjà présent.
-import { copyFileSync, cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 let done = 0;
 
@@ -18,6 +18,22 @@ if (existsSync(manifest)) {
   for (const p of perms) {
     const name = p.match(/android:name="([^"]+)"/)[1];
     if (!x.includes(`android:name="${name}"`)) x = x.replace(/(\s*)<\/manifest>/, `$1    ${p}$1</manifest>`);
+  }
+  // Rappels en notification : programmés sans heure exacte, donc sans la permission « Alarmes et rappels »
+  // (Google Play la réserve aux réveils et agendas). On retire celle que le module de notifications ajoute.
+  if (!x.includes("xmlns:tools=")) x = x.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ');
+  if (!x.includes('android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove"')) x = x.replace(/(\s*)<\/manifest>/, '$1    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />$1</manifest>');
+  // Petite icône blanche de la barre d'état pour les notifications (portefeuille de l'icône Floussi).
+  const ic = "android/app/src/main/res/drawable/ic_stat_floussi.xml";
+  if (!existsSync(ic)) {
+    mkdirSync("android/app/src/main/res/drawable", { recursive: true });
+    writeFileSync(ic, `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="512" android:viewportHeight="512">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M112,130h288a40,40 0,0 1,40 40v172a40,40 0,0 1,-40 40h-288a40,40 0,0 1,-40 -40v-172a40,40 0,0 1,40 -40z M300,226h112v100h-112a26,26 0,0 1,-26 -26v-48a26,26 0,0 1,26 -26z M108,178v16h296v-16z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M330,276m-16,0a16,16 0,1 1,32 0a16,16 0,1 1,-32 0" />
+</vector>
+`);
+    console.log("Android : icône des notifications ajoutée.");
   }
   if (!x.includes("requestLegacyExternalStorage")) x = x.replace("<application", '<application\n        android:requestLegacyExternalStorage="true"');
   // Widget de l'écran d'accueil (solde + « + Dépense ») : voir WIDGET.md.

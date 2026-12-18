@@ -142,6 +142,19 @@ Prix conseillés : **4,99 € par an**, et **14,99 € à vie** ; Apple et Googl
 
 Points vérifiés par Apple à la relecture, déjà présents dans l'écran Pro : bouton **Restaurer mes achats**, prix et durée affichés, renouvellement automatique expliqué, liens vers les **Conditions d'utilisation** (contrat standard d'Apple) et la **politique de confidentialité**.
 
+## 7 bis. Rappels en notification
+
+Réglages › **Rappels** : l'utilisateur active des notifications pour ses échéances (récurrentes, daret, prêts), le jour même et/ou la veille, à l'heure choisie. Elles sont programmées sur le téléphone (module `@capacitor/local-notifications`) : aucun serveur, aucun compte Firebase ou Apple Push à créer.
+
+**Après la mise à jour du code, une seule fois sur le Mac** (dans `mobile`) :
+```
+npm install
+npm run mettre-a-jour
+```
+`mettre-a-jour` ajoute aussi, sur Android, la petite icône blanche des notifications et retire la permission « Alarmes et rappels » (inutile ici, et que Google Play réserve aux réveils et agendas). Ensuite ▶ dans Xcode et Android Studio. Rien à cocher dans Xcode : les notifications locales n'ont pas besoin de la capacité « Push Notifications ».
+
+Pour essayer : activez les rappels, choisissez l'heure qui suit, et créez une échéance pour aujourd'hui. La première fois, le téléphone demande l'autorisation d'afficher des notifications.
+
 ## 8. Quand un utilisateur change de téléphone
 
 **Ce que l'utilisateur fait (expliqué dans l'appli : Réglages › Changer de téléphone, en 4 langues)**

@@ -88,11 +88,11 @@ function updateSugs() {
   if (exact && !d.catTouched && exact.cat) { const sel = $("#f-cat"); if (sel && sel.value !== exact.cat && [...sel.options].some(o => o.value === exact.cat)) { sel.value = exact.cat; d.cat = exact.cat; syncPk(sel); markTiles(); announce(L("Catégorie proposée : ") + catLabel(exact.cat)); } }
 }
 /* rappels : échéances de demain (les retards sont dans overdue()) */
-function upcoming(days) {
+function upcoming(days, withToday) {
   const t0 = today(), lim = addDays(t0, days), out = [];
   for (const r of S.meta.recurring) {
     if (r.paused || !acc(r.acc)) continue;
-    for (let k = r.k, n = 0; n < 60; k++, n++) { const d = occ(r, k); if (d > lim || (r.end && d > r.end)) break; if (d > t0 && recState(r, d) === "due") out.push({date: d, kind: "rec", id: r.id, title: recTitle(r), amt: recSign(r), cls: r.t, chip: r.t === "vir" ? chipHtml(null, "⇄") : chipHtml(cat(r.cat))}); }
+    for (let k = r.k, n = 0; n < 60; k++, n++) { const d = occ(r, k); if (d > lim || (r.end && d > r.end)) break; if ((d > t0 || (withToday && d === t0)) && recState(r, d) === "due") out.push({date: d, kind: "rec", id: r.id, title: recTitle(r), amt: recSign(r), cls: r.t, chip: r.t === "vir" ? chipHtml(null, "⇄") : chipHtml(cat(r.cat))}); }
   }
   for (const l of S.meta.loans) {
     if (!l.due || l.due > lim || l.due < t0) continue; const st = loanState(l); if (st.done || st.rest <= 0) continue;
@@ -328,9 +328,9 @@ function vModeles() {
 let opTag = "", searchAll = true;
 let tab = "accueil", month = today().slice(0, 7), cur = "MAD", filter = "all", query = "", loanFilter = "open", catKind = "dep";
 const TITLES = {daret: L("Daret"), zakat: L("Zakat"), accueil: "Floussi", operations: L("Opérations"), recurrentes: L("Opérations récurrentes"), prets: L("Prêts et emprunts"), budgets: L("Budgets"),
-  transfert: L("Changer de téléphone"), stats: L("Statistiques"), verrouillage: L("Verrouillage"), comptes: L("Comptes"), reglages: L("Réglages"), devises: L("Devises et cours"), categories: L("Catégories"), apparence: L("Apparence"), donnees: L("Sauvegarde et import"), bilan: L("Bilan imprimable"), modeles: L("Modèles d'opérations")};
+  transfert: L("Changer de téléphone"), stats: L("Statistiques"), verrouillage: L("Verrouillage"), comptes: L("Comptes"), reglages: L("Réglages"), devises: L("Devises et cours"), categories: L("Catégories"), apparence: L("Apparence"), donnees: L("Sauvegarde et import"), rappels: L("Rappels"), bilan: L("Bilan imprimable"), modeles: L("Modèles d'opérations")};
 const PARENT = {recurrentes: "operations", bilan: "stats", daret: "prets"};
-const IN_SETTINGS = ["reglages", "devises", "categories", "apparence", "donnees", "transfert", "verrouillage", "modeles", "zakat"];
+const IN_SETTINGS = ["reglages", "devises", "categories", "apparence", "donnees", "transfert", "verrouillage", "rappels", "modeles", "zakat"];
 const backLink = to => `<a class="back" href="#${to}"><span aria-hidden="true">‹</span> ${esc(TITLES[to])}</a>`;
 
 function txInfo(t) {
@@ -1131,7 +1131,7 @@ function vComptes() {
 }
 function vReglages() {
   const nc = S.meta.categories.length, nr = S.meta.recurring.length, ncur = S.meta.currencies.length;
-  const SC = {"s:pro": "#b8860b", "s:cur": "#1c8a6a", "s:cat": "#c2571a", "s:rec": "#2a78d6", "s:zak": "#6a4fc4", "s:tpl": "#c79100", "s:app": "#c0398a", "s:lock": "#44566c", "s:data": "#1b7fa3", "s:move": "#3d7a2e"};
+  const SC = {"s:pro": "#b8860b", "s:cur": "#1c8a6a", "s:cat": "#c2571a", "s:rec": "#2a78d6", "s:zak": "#6a4fc4", "s:tpl": "#c79100", "s:app": "#c0398a", "s:lock": "#44566c", "s:bell": "#d4572a", "s:data": "#1b7fa3", "s:move": "#3d7a2e"};
   const ico = k => `<span class="chip ic set-ic" style="--cc:${SC[k]}" aria-hidden="true">${svgIcon(k)}</span>`;
   const item = (h, e, t, d) => `<li><a href="#${h}">${ico(e)}<span><b>${t}</b><small>${d}</small></span><span class="chev" aria-hidden="true">›</span></a></li>`;
   const proItem = NATIVE ? `<li><button type="button" class="menu-b" data-act="pro" data-why="menu">${ico("s:pro")}<span><b>Floussi Pro</b><small>${isPro() ? L("Actif") : L("Outils avancés et personnalisation")}</small></span><span class="chev" aria-hidden="true">›</span></button></li>` : "";
@@ -1143,6 +1143,7 @@ function vReglages() {
     ${item("modeles", "s:tpl", L("Modèles d'opérations"), plur(TPL().length, L("modèle"), L("modèles")) + L(" pour la saisie rapide"))}
     ${item("apparence", "s:app", L("Apparence"), `${L("Thème ")}${P.mode === "auto" ? L("automatique") : P.mode === "dark" ? L("sombre") : L("clair")}${L(", couleurs ")}${esc(THEMES[accentKey()].name)}`)}
     ${item("verrouillage", "s:lock", L("Verrouillage"), LOCK() ? L("Code activé") + (P.lock.bio ? " · Face ID" : "") : L("Désactivé"))}
+    ${item("rappels", "s:bell", L("Rappels"), notifSummary())}
     ${item("donnees", "s:data", L("Sauvegarde et import"), L("Fichier de sauvegarde, import et export CSV"))}
     ${item("transfert", "s:move", L("Changer de téléphone"), NATIVE ? L("Transférer vos données et retrouver Floussi Pro") : L("Transférer vos données sur un autre appareil"))}
   </ul>`;
