@@ -892,28 +892,22 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 :root[data-style="fissa"] .ledger.fis::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("../zellige.jpg") 100% 0/230px;mix-blend-mode:soft-light;opacity:.55;-webkit-mask-image:radial-gradient(circle at 100% 0,#000 0,rgba(0,0,0,.6) 28%,transparent 62%);mask-image:radial-gradient(circle at 100% 0,#000 0,rgba(0,0,0,.6) 28%,transparent 62%)}
 [dir="rtl"][data-style="fissa"] .ledger.fis::before{background-position:0 0;-webkit-mask-image:radial-gradient(circle at 0 0,#000 0,rgba(0,0,0,.6) 28%,transparent 62%);mask-image:radial-gradient(circle at 0 0,#000 0,rgba(0,0,0,.6) 28%,transparent 62%)}
 :root[data-style="fissa"] .ledger.fis > *{position:relative}
-:root[data-style="fissa"] .ledger.fis > div{padding:0;border:0}
-:root[data-style="fissa"] .ledger.fis .fis-top{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:8px}
+:root[data-style="fissa"] .ledger.fis .fis-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.14)}
 :root[data-style="fissa"] .ledger.fis .fis-top .lab{letter-spacing:.1em}
-:root[data-style="fissa"] .ledger.fis .fis-m{font-size:11px;font-weight:600;letter-spacing:.04em;color:#F3DDB0;border:1px solid rgba(243,221,176,.45);padding:3px 10px;border-radius:12px;text-transform:capitalize;background:rgba(35,38,92,.45)}
-:root[data-style="fissa"] .ledger.fis .big{display:block;font-size:clamp(19px,5.6vw,22px);font-weight:600;letter-spacing:-.01em;margin-top:6px}
-:root[data-style="fissa"] .ledger.fis .big > span:last-child{font-size:.62em;font-weight:500;color:var(--hero-muted)}
-:root[data-style="fissa"] .fis-cur{display:flex;margin-top:12px;padding:10px 0;border-block:1px solid rgba(255,255,255,.14)}
-:root[data-style="fissa"] .fis-cur li{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding-inline:12px;border-inline-start:1px solid rgba(255,255,255,.14)}
-:root[data-style="fissa"] .fis-cur li:first-child{padding-inline-start:0;border-inline-start:0}
-:root[data-style="fissa"] .fis-b{flex:none;min-width:32px;height:32px;padding:0 6px;box-sizing:border-box;border-radius:16px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#F3DDB0;background:rgba(243,221,176,.12);border:1px solid rgba(243,221,176,.4)}
-:root[data-style="fissa"] .fis-ct{display:flex;flex-direction:column;min-width:0}
-:root[data-style="fissa"] .fis-cur .lab{font-size:10.5px}
-:root[data-style="fissa"] .fis-cur b{font-family:var(--display);font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
-:root[data-style="fissa"] .fis-cur b small{font-size:.68em;font-weight:500;color:var(--hero-muted)}
-:root[data-style="fissa"] .fis-meter{height:6px;border-radius:3px;background:rgba(255,255,255,.22);margin-top:12px;overflow:hidden;display:block}
-:root[data-style="fissa"] .fis-meter i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#E8A33D,#F2C46B)}
-:root[data-style="fissa"] .fis-flow{display:flex;justify-content:space-between;gap:12px;margin:8px 0 0;font-size:11.5px;color:var(--hero-muted)}
-:root[data-style="fissa"] .fis-flow > span{display:flex;flex-direction:column;gap:1px;min-width:0}
-:root[data-style="fissa"] .fis-flow > span:last-child{text-align:end;align-items:flex-end}
-:root[data-style="fissa"] .fis-flow small{font-size:inherit;display:flex;align-items:center;gap:6px}
-:root[data-style="fissa"] .fis-flow i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.6)}:root[data-style="fissa"] .fis-flow i.d{background:#E8A33D}
-:root[data-style="fissa"] .fis-flow b{font-size:13px;font-weight:600;color:var(--hero-ink)}
+:root[data-style="fissa"] .ledger.fis .fis-top b{font-size:14px;font-weight:600;color:var(--hero-ink)}
+:root[data-style="fissa"] .fis-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+:root[data-style="fissa"] .fis-cols.one{grid-template-columns:1fr}
+:root[data-style="fissa"] .fis-cols li{display:flex;flex-direction:column;gap:2px;min-width:0;padding-inline:14px}
+:root[data-style="fissa"] .fis-cols li:nth-child(odd){padding-inline-start:0}
+:root[data-style="fissa"] .fis-cols li:nth-child(even){padding-inline-end:0;border-inline-start:2px solid var(--rule)}
+:root[data-style="fissa"] .fis-cols li:nth-child(n+3){margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}
+:root[data-style="fissa"] .ledger.fis .big{display:block;font-size:clamp(18px,5.4vw,21px);font-weight:700;letter-spacing:-.01em;margin-bottom:6px}
+:root[data-style="fissa"] .ledger.fis .big > span{font-size:1em;font-weight:inherit;color:inherit}
+:root[data-style="fissa"] .ledger.fis .big small{font-size:.66em;font-weight:500;color:var(--hero-muted)}
+:root[data-style="fissa"] .fis-fl{display:flex;flex-direction:column;font-size:11.5px;color:var(--hero-muted);margin-top:3px}
+:root[data-style="fissa"] .fis-fl > span{display:flex;align-items:center;gap:6px}
+:root[data-style="fissa"] .fis-fl i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.6)}:root[data-style="fissa"] .fis-fl i.d{background:#E8A33D}
+:root[data-style="fissa"] .fis-fl b{font-size:13px;font-weight:600;color:var(--hero-ink)}
 :root[data-style="fissa"] .fis-act{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 :root[data-style="fissa"] .fis-act .fa{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink);text-decoration:none;min-height:44px}
 :root[data-style="fissa"] .fa-i{width:52px;height:52px;border-radius:18px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center}

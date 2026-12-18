@@ -413,14 +413,11 @@ const isFissa = () => document.documentElement.getAttribute("data-style") === "f
 const fisIc = d => `<span class="fa-i" aria-hidden="true"><svg viewBox="0 0 24 24">${d}</svg></span>`;
 function fisHero(oc, list, nowYm) {
   const tot = S.meta.accounts.reduce((s, a) => s + conv(balance(a), a.cur, oc), 0);
-  let rev = 0, dep = 0; for (const c of list) { const f = monthFlows(nowYm, curF(c)); rev += conv(f.rev, c, oc); dep += conv(f.dep, c, oc); }
-  const curTot = c => S.meta.accounts.filter(a => a.cur === c).reduce((s, a) => s + balance(a), 0);
-  return `<section class="ledger fis" aria-label="${L("Soldes par devise")}"><div class="fis-top"><span class="lab">${L("Solde total")} · ${esc(plural(oc))}</span><span class="fis-m">${esc(monthName(nowYm, true))}</span></div>
-    <span class="big"><span class="sr">${L("Solde total : ")}</span>${tot < 0 ? "−" : ""}${NF.format(Math.abs(tot) / 100)}<span> ${esc(sym(oc))}</span></span>
-    ${list.length > 1 ? `<ul class="fis-cur plain">${list.map(c => { const v = curTot(c), m = NF.format(Math.abs(v) / 100).match(/^(.*?)(\D\d{1,2})?$/);
-      return `<li><span class="fis-b" aria-hidden="true">${esc(sym(c))}</span><span class="fis-ct"><span class="lab">${esc(L(curOf(c).name))}</span><b class="num"><span class="sr">${esc(fmt(v, c))}</span><span aria-hidden="true">${v < 0 ? "−" : ""}${esc(m[1])}<small>${esc(m[2] || "")}</small></span></b></span></li>`; }).join("")}</ul>` : ""}
-    <div class="fis-meter" aria-hidden="true"><i style="width:${rev > 0 ? Math.min(100, Math.round(dep / rev * 100)) : dep > 0 ? 100 : 0}%"></i></div>
-    <p class="fis-flow"><span><small><i class="r" aria-hidden="true"></i>${L("Revenus du mois ")}</small><b class="num">+${fmt(rev, oc)}</b></span><span><small><i class="d" aria-hidden="true"></i>${L("Dépenses du mois ")}</small><b class="num">−${fmt(dep, oc)}</b></span></p></section>`;
+  const col = c => { const v = S.meta.accounts.filter(a => a.cur === c).reduce((s, a) => s + balance(a), 0), f = monthFlows(nowYm, curF(c)), m = NF.format(Math.abs(v) / 100).match(/^(.*?)(\D\d{1,2})?$/);
+    return `<li role="group" aria-label="${esc(L(curOf(c).name))}"><span class="lab" aria-hidden="true">${esc(L(curOf(c).name))}</span><span class="big num"><span class="sr">${L("Solde total : ")}${esc(fmt(v, c))}</span><span aria-hidden="true">${v < 0 ? "−" : ""}${esc(m[1])}<small>${esc(m[2] || "")} ${esc(sym(c))}</small></span></span>
+      <span class="fis-fl"><span><i class="r" aria-hidden="true"></i>${L("Revenus du mois ")}</span><b class="num">+${fmt(f.rev, c)}</b></span><span class="fis-fl"><span><i class="d" aria-hidden="true"></i>${L("Dépenses du mois ")}</span><b class="num">−${fmt(f.dep, c)}</b></span></li>`; };
+  return `<section class="ledger fis" aria-label="${L("Soldes par devise")}">${list.length > 1 ? `<p class="fis-top"><span class="lab">${L("Solde total")} · ${esc(plural(oc))}</span><b class="num">${fmt(tot, oc)}</b></p>` : ""}
+    <ul class="fis-cols plain ${list.length === 1 ? "one" : ""}">${list.map(col).join("")}</ul></section>`;
 }
 function fisActions() {
   const b = (k, cls, icon, label) => `<button type="button" class="fa ${cls}" data-act="new-tx" data-k="${k}">${fisIc(icon)}<span>${label}</span></button>`;

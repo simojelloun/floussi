@@ -42,7 +42,7 @@ test("style Majorelle : se choisit dans Apparence et revient au classique", asyn
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("carnet-prefs")).style)).toBe("fissa");
   for (const e of ["accueil", "operations", "stats"]) { await page.evaluate(e => { location.hash = e; }, e); await expect(page.locator("#view")).not.toBeEmpty(); }
   await page.evaluate(() => { location.hash = "accueil"; });
-  await expect(page.locator(".ledger.fis .big")).toBeVisible();
+  await expect(page.locator(".ledger.fis .big").first()).toBeVisible();
   await page.click('.fis-act [data-k="rev"]');
   await expect(page.locator("#f-amt")).toBeVisible();
   await page.keyboard.press("Escape");
