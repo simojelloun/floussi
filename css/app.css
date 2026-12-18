@@ -78,6 +78,14 @@ nav.tabs a[aria-current] .ti{background:color-mix(in srgb,var(--accent) 16%,tran
 .ledger .big span{font-size:.55em;font-weight:500;color:var(--hero-muted)}
 .ledger .flow{font-size:12px;color:var(--hero-muted);display:flex;flex-direction:column;margin-top:6px}
 .ledger .flow b{color:var(--hero-ink);font-weight:500}
+/* œil : cacher les soldes de l'Accueil */
+.ledger{position:relative}
+.ledger .eye-b{position:absolute;top:8px;inset-inline-end:8px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:var(--hero-muted);background:rgba(255,255,255,.08);transition:background .15s,color .15s}
+.ledger .eye-b:hover,.ledger .eye-b[aria-pressed="true"]{color:var(--hero-ink);background:rgba(255,255,255,.16)}
+.ledger .eye-b:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.ledger .eye-b svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ledger:not(.fis) > div:nth-child(2) .lab,.ledger.one > div .lab{padding-inline-end:40px}
+.ledger .big span.bn{font-size:1em;font-weight:inherit;color:inherit}
 
 .card{background:var(--surface);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow)}
 .sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 2px -6px}
@@ -939,11 +947,13 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 :root[data-style="fissa"] .ledger.fis::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("../zellige.jpg") 100% 0/230px;mix-blend-mode:soft-light;opacity:.55;-webkit-mask-image:radial-gradient(circle at 100% 0,#000 0,rgba(0,0,0,.6) 28%,transparent 62%);mask-image:radial-gradient(circle at 100% 0,#000 0,rgba(0,0,0,.6) 28%,transparent 62%)}
 [dir="rtl"][data-style="fissa"] .ledger.fis::before{background-position:0 0;-webkit-mask-image:radial-gradient(circle at 0 0,#000 0,rgba(0,0,0,.6) 28%,transparent 62%);mask-image:radial-gradient(circle at 0 0,#000 0,rgba(0,0,0,.6) 28%,transparent 62%)}
 :root[data-style="fissa"] .ledger.fis > *{position:relative}
+:root[data-style="fissa"] .ledger.fis > .eye-b{position:absolute;top:12px;inset-inline-end:12px}
 /* solde total toutes devises : grand chiffre en tête, filet doré avec un losange au centre */
 :root[data-style="fissa"] .ledger.fis .fis-top{display:block;margin:0 0 14px;padding:0 0 16px}
 :root[data-style="fissa"] .ledger.fis .fis-top::before{content:"";position:absolute;inset-inline:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--rule) 70%,transparent) 30%,color-mix(in srgb,var(--rule) 70%,transparent) 70%,transparent)}
 :root[data-style="fissa"] .ledger.fis .fis-top::after{content:"";position:absolute;left:50%;bottom:-3.5px;width:7px;height:7px;margin-left:-3.5px;background:var(--rule);transform:rotate(45deg);border-radius:1px;box-shadow:0 0 0 3px color-mix(in srgb,var(--hero) 85%,#000)}
-:root[data-style="fissa"] .ledger.fis .fis-tl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}
+:root[data-style="fissa"] .ledger.fis .fis-tl{display:flex;align-items:center;gap:10px;margin:0;padding-inline-end:44px;min-height:30px}
+:root[data-style="fissa"] .fis-cols.one .lab{display:block;padding-inline-end:44px;min-height:24px}
 :root[data-style="fissa"] .ledger.fis .fis-tl .lab{letter-spacing:.12em}
 :root[data-style="fissa"] .ledger.fis .fis-in{font-size:11px;font-weight:600;letter-spacing:.04em;padding:3px 10px;border-radius:999px;color:var(--rule);background:color-mix(in srgb,var(--rule) 14%,transparent);border:1px solid color-mix(in srgb,var(--rule) 40%,transparent);white-space:nowrap}
 :root[data-style="fissa"] .ledger.fis .fis-sum{margin:4px 0 0;text-align:start;font-family:var(--display);font-size:clamp(30px,9vw,38px);font-weight:700;line-height:1.1;letter-spacing:-.02em;color:var(--hero-ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-shadow:0 2px 14px rgba(0,0,0,.18)}
