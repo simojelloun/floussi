@@ -864,9 +864,9 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 /* ================= style « Majorelle » : bleu Majorelle, sable, safran, motif zellige =================
    Les couleurs principales (--accent, --hero, --bg) viennent de FISSA dans js/preferences.js.
    Fond : photo de zellige (zellige.jpg) sous un voile de la couleur du fond. */
-:root[data-style="fissa"]{--surface:#FFFDF8;--ink:#1C1B2E;--ink-2:#4E4860;--muted:#6B6577;--line:#E6DDCD;--track:#EDE5D6;--rule:#E8A33D;--hero-ink:#FFFFFF;--hero-muted:#D9DAFF;--other:#A39CAF;--fissa-nav:#1C1B2E;--fissa-on:#F4EFE6;--fissa-veil:rgba(244,239,230,.82);--shadow:none}
-:root[data-style="fissa"][data-mode="dark"],:root[data-style="fissa"][data-theme="dark"]:not([data-mode="light"]){--ink:#F1EDE4;--ink-2:#CBC5D6;--muted:#A9A3B8;--line:#2E2C42;--track:#28263A;--other:#6F6982;--fissa-nav:#2A2940;--fissa-on:#F1EDE4;--fissa-veil:rgba(18,17,28,.85)}
-@media (prefers-color-scheme:dark){:root[data-style="fissa"]:not([data-theme="light"]):not([data-mode="light"]){--ink:#F1EDE4;--ink-2:#CBC5D6;--muted:#A9A3B8;--line:#2E2C42;--track:#28263A;--other:#6F6982;--fissa-nav:#2A2940;--fissa-on:#F1EDE4;--fissa-veil:rgba(18,17,28,.85)}}
+:root[data-style="fissa"]{--surface:#FFFDF8;--ink:#1C1B2E;--ink-2:#4E4860;--muted:#6B6577;--line:#E6DDCD;--track:#EDE5D6;--rule:#E8A33D;--hero-ink:#FFFFFF;--hero-muted:#D9DAFF;--other:#A39CAF;--fissa-nav:#1C1B2E;--fissa-on:#F4EFE6;--fissa-veil:rgba(244,239,230,.92);--shadow:none}
+:root[data-style="fissa"][data-mode="dark"],:root[data-style="fissa"][data-theme="dark"]:not([data-mode="light"]){--ink:#F1EDE4;--ink-2:#CBC5D6;--muted:#A9A3B8;--line:#2E2C42;--track:#28263A;--other:#6F6982;--fissa-nav:#2A2940;--fissa-on:#F1EDE4;--fissa-veil:rgba(18,17,28,.92)}
+@media (prefers-color-scheme:dark){:root[data-style="fissa"]:not([data-theme="light"]):not([data-mode="light"]){--ink:#F1EDE4;--ink-2:#CBC5D6;--muted:#A9A3B8;--line:#2E2C42;--track:#28263A;--other:#6F6982;--fissa-nav:#2A2940;--fissa-on:#F1EDE4;--fissa-veil:rgba(18,17,28,.92)}}
 :root[data-style="fissa"] .card,:root[data-style="fissa"] .tile,:root[data-style="fissa"] .acard,:root[data-style="fissa"] .navb{border-radius:22px;border:1px solid var(--line);box-shadow:none}
 :root[data-style="fissa"] .gear{border-radius:22px;border:1px solid var(--line);box-shadow:none}
 :root[data-style="fissa"] .ledger{position:relative;background:var(--hero);border-radius:28px;box-shadow:0 14px 30px color-mix(in srgb,var(--hero) 30%,transparent)}
