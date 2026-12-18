@@ -906,11 +906,11 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 .car-dots button[aria-current]::before{width:20px;background:var(--accent)}
 .car-dots button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
 /* ================= style « Majorelle » : bleu Majorelle, sable, safran, motif zellige =================
-   Les couleurs principales (--accent, --hero, --bg) viennent de FISSA dans js/preferences.js.
+   Les couleurs principales (--accent, --hero, --bg) viennent du jeu de couleurs choisi (P.fAccent, js/preferences.js).
    Fond : photo de zellige (zellige.jpg) sous un voile de la couleur du fond. */
-:root[data-style="fissa"]{--surface:#FFFDF8;--ink:#1C1B2E;--ink-2:#4E4860;--muted:#6B6577;--line:#E6DDCD;--track:#EDE5D6;--rule:#E8A33D;--hero-ink:#FFFFFF;--hero-muted:#D9DAFF;--other:#A39CAF;--fissa-nav:#1C1B2E;--fissa-on:#F4EFE6;--fissa-veil:rgba(244,239,230,.92);--shadow:none}
-:root[data-style="fissa"][data-mode="dark"],:root[data-style="fissa"][data-theme="dark"]:not([data-mode="light"]){--ink:#F1EDE4;--ink-2:#CBC5D6;--muted:#A9A3B8;--line:#2E2C42;--track:#28263A;--other:#6F6982;--fissa-nav:#2A2940;--fissa-on:#F1EDE4;--fissa-veil:rgba(18,17,28,.92)}
-@media (prefers-color-scheme:dark){:root[data-style="fissa"]:not([data-theme="light"]):not([data-mode="light"]){--ink:#F1EDE4;--ink-2:#CBC5D6;--muted:#A9A3B8;--line:#2E2C42;--track:#28263A;--other:#6F6982;--fissa-nav:#2A2940;--fissa-on:#F1EDE4;--fissa-veil:rgba(18,17,28,.92)}}
+:root[data-style="fissa"]{--surface:#FFFDF8;--ink:#1C1B2E;--ink-2:#4E4860;--muted:#6B6577;--line:#E6DDCD;--track:#EDE5D6;--rule:#E8A33D;--hero-ink:#FFFFFF;--hero-muted:#D9DAFF;--other:#A39CAF;--fis-lift:var(--accent);--fissa-nav:#1C1B2E;--fissa-on:#F4EFE6;--fissa-veil:color-mix(in srgb,var(--bg) 92%,transparent);--shadow:none}
+:root[data-style="fissa"][data-mode="dark"],:root[data-style="fissa"][data-theme="dark"]:not([data-mode="light"]){--ink:#F1EDE4;--ink-2:#CBC5D6;--muted:#A9A3B8;--line:#2E2C42;--track:#28263A;--other:#6F6982;--fis-lift:#FFFFFF;--fissa-nav:#2A2940;--fissa-on:#F1EDE4;--fissa-veil:color-mix(in srgb,var(--bg) 92%,transparent)}
+@media (prefers-color-scheme:dark){:root[data-style="fissa"]:not([data-theme="light"]):not([data-mode="light"]){--ink:#F1EDE4;--ink-2:#CBC5D6;--muted:#A9A3B8;--line:#2E2C42;--track:#28263A;--other:#6F6982;--fis-lift:#FFFFFF;--fissa-nav:#2A2940;--fissa-on:#F1EDE4;--fissa-veil:color-mix(in srgb,var(--bg) 92%,transparent)}}
 :root[data-style="fissa"] .card,:root[data-style="fissa"] .tile,:root[data-style="fissa"] .acard,:root[data-style="fissa"] .navb{border-radius:22px;border:1px solid var(--line);box-shadow:none}
 :root[data-style="fissa"] .gear{border-radius:22px;border:1px solid var(--line);box-shadow:none}
 :root[data-style="fissa"] .ledger{position:relative;background:var(--hero);border-radius:28px;box-shadow:0 14px 30px color-mix(in srgb,var(--hero) 30%,transparent)}
@@ -932,7 +932,7 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 :root[data-style="fissa"] .pend .btn.sm:not(.ghost){background:var(--accent);color:var(--accent-ink)}
 
 /* Majorelle : accueil (solde total, raccourcis, échéances en cartes) */
-:root[data-style="fissa"] .ledger.fis{display:block;padding:16px 18px 14px;border-radius:24px;background:radial-gradient(130% 100% at 100% 0,rgba(232,163,61,.20),transparent 52%),linear-gradient(155deg,#23265C,#34389C 70%,#3B3FB6);border:1px solid rgba(255,255,255,.10);box-shadow:0 10px 26px rgba(35,38,92,.28),inset 0 1px 0 rgba(255,255,255,.14)}
+:root[data-style="fissa"] .ledger.fis{display:block;padding:16px 18px 14px;border-radius:24px;background:radial-gradient(130% 100% at 100% 0,rgba(232,163,61,.20),transparent 52%),linear-gradient(155deg,color-mix(in srgb,var(--hero) 82%,#000),var(--hero) 45%,color-mix(in srgb,var(--hero) 72%,var(--fis-lift)));border:1px solid rgba(255,255,255,.10);box-shadow:0 10px 26px color-mix(in srgb,var(--hero) 30%,transparent),inset 0 1px 0 rgba(255,255,255,.14)}
 :root[data-style="fissa"] .ledger.fis::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("../zellige.jpg") 100% 0/230px;mix-blend-mode:soft-light;opacity:.55;-webkit-mask-image:radial-gradient(circle at 100% 0,#000 0,rgba(0,0,0,.6) 28%,transparent 62%);mask-image:radial-gradient(circle at 100% 0,#000 0,rgba(0,0,0,.6) 28%,transparent 62%)}
 [dir="rtl"][data-style="fissa"] .ledger.fis::before{background-position:0 0;-webkit-mask-image:radial-gradient(circle at 0 0,#000 0,rgba(0,0,0,.6) 28%,transparent 62%);mask-image:radial-gradient(circle at 0 0,#000 0,rgba(0,0,0,.6) 28%,transparent 62%)}
 :root[data-style="fissa"] .ledger.fis > *{position:relative}
