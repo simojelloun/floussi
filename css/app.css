@@ -950,3 +950,16 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 /* listes de choix : bouton retour visible dans l'en-tête des sous-catégories (tous les styles) */
 .pk h2 .pk-tt{flex:1;min-width:0}
 .pk h2 button.pk-hback{color:var(--accent);margin-inline-start:-10px;display:grid;place-items:center}.pk h2 .pk-hback svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}[dir="rtl"] .pk h2 .pk-hback svg{transform:scaleX(-1)}
+/* Majorelle : textes un peu plus petits en dehors du bandeau des soldes */
+:root[data-style="fissa"] body{font-size:14px}
+:root[data-style="fissa"] .top h1{font-size:21px}
+:root[data-style="fissa"] .sec-h h2,:root[data-style="fissa"] h2.sec-h{font-size:15px}
+:root[data-style="fissa"] .late-h h2{font-size:15px}:root[data-style="fissa"] .late-h small{font-size:12px}
+:root[data-style="fissa"] .late-box .pend .top-l .amt{font-size:16px}
+:root[data-style="fissa"] .acard b{font-size:16px}:root[data-style="fissa"] .acard .an{font-size:12px}:root[data-style="fissa"] .acard .ad{font-size:11px}
+:root[data-style="fissa"] .fis-act .fa{font-size:11.5px}
+:root[data-style="fissa"] .fold .ft{font-size:14.5px}
+:root[data-style="fissa"] .fis-sh b{font-size:24px}
+:root[data-style="fissa"] .rank{font-size:13.5px}
+:root[data-style="fissa"] .btn.sm{font-size:13px}
+:root[data-style="fissa"] nav.tabs a{font-size:11.5px}
