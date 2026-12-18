@@ -408,6 +408,31 @@ function pendingBlock(limit, todayOnly) {
     }).join("")}</ul>`;
 }
 
+/* ================= style « Foussayfissa » : accueil et statistiques redessinés ================= */
+const isFissa = () => document.documentElement.getAttribute("data-style") === "fissa";
+const fisIc = d => `<span class="fa-i" aria-hidden="true"><svg viewBox="0 0 24 24">${d}</svg></span>`;
+function fisHero(oc, list, nowYm) {
+  const tot = S.meta.accounts.reduce((s, a) => s + conv(balance(a), a.cur, oc), 0);
+  let rev = 0, dep = 0; for (const c of list) { const f = monthFlows(nowYm, curF(c)); rev += conv(f.rev, c, oc); dep += conv(f.dep, c, oc); }
+  const curTot = c => S.meta.accounts.filter(a => a.cur === c).reduce((s, a) => s + balance(a), 0);
+  return `<section class="ledger fis" aria-label="${L("Soldes par devise")}"><div class="fis-top"><span class="lab">${L("Solde total")} · ${esc(plural(oc))}</span><span class="fis-m">${esc(monthName(nowYm, true))}</span></div>
+    <span class="big"><span class="sr">${L("Solde total : ")}</span>${tot < 0 ? "−" : ""}${NF.format(Math.abs(tot) / 100)}<span> ${esc(sym(oc))}</span></span>
+    ${list.length > 1 ? `<ul class="fis-cur plain">${list.map(c => `<li><span class="lab">${esc(L(curOf(c).name))}</span><b class="num">${fmt(curTot(c), c)}</b></li>`).join("")}</ul>` : ""}
+    <p class="fis-flow"><span><small>${L("Revenus du mois ")}</small><b class="num up"><span aria-hidden="true">↑ </span>+${fmt(rev, oc)}</b></span><span><small>${L("Dépenses du mois ")}</small><b class="num"><span aria-hidden="true">↓ </span>−${fmt(dep, oc)}</b></span></p></section>`;
+}
+function fisActions() {
+  const b = (k, cls, icon, label) => `<button type="button" class="fa ${cls}" data-act="new-tx" data-k="${k}">${fisIc(icon)}<span>${label}</span></button>`;
+  const a = (href, cls, icon, label) => `<a class="fa ${cls}" href="#${href}">${fisIc(icon)}<span>${label}</span></a>`;
+  return `<nav class="fis-act" aria-label="${L("Actions rapides")}">${b("dep", "dep", '<path d="M12 5v14M6 13l6 6 6-6"/>', L("Dépense"))}${b("rev", "rev", '<path d="M12 19V5M6 11l6-6 6 6"/>', L("Revenu"))}${b("vir", "vir", '<path d="M4 8h15l-3.5-3.5M20 16H5l3.5 3.5"/>', L("Virement"))}${a("prets", "pret", '<path d="M7 11.5V8a5 5 0 0 1 10 0v3.5"/><rect x="4.5" y="11.5" width="15" height="9" rx="2.5"/>', L("Prêts"))}${a("daret", "dar", '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="4.5" r="1.7"/><circle cx="18.5" cy="15.8" r="1.7"/><circle cx="5.5" cy="15.8" r="1.7"/>', L("Daret"))}</nav>`;
+}
+function fisSave(F, f, dc, rate) {
+  const net = f.rev - f.dep, end = range.to.slice(0, 7); let ms = []; for (let i = 5; i >= 0; i--) ms.push(shiftMonth(end, -i));
+  const data = ms.map(m => monthFlows(m, F)), max = Math.max(1, ...data.map(d => Math.max(d.rev, d.dep))), h = v => Math.round(v / max * 100);
+  return `<section class="card fis-save" aria-labelledby="fis-save-t"><div class="fis-sh"><div><small id="fis-save-t">${L("Épargné sur la période")}</small><b class="num ${net < 0 ? "neg" : ""}">${net < 0 ? "−" : "+"}${fmt(Math.abs(net), dc)}</b></div>${rate !== null ? `<span class="fis-rate">${rate} %${L(" des revenus")}</span>` : ""}</div>
+    <div class="fis-bars" aria-hidden="true">${data.map((d, i) => `<div><span><i class="r" style="height:${h(d.rev)}%"></i><i class="d" style="height:${h(d.dep)}%"></i></span><small>${esc(monthName(ms[i], true).replace(".", ""))}</small></div>`).join("")}</div>
+    <div class="fis-tot"><span><i class="r" aria-hidden="true"></i>${L("Revenus")} <b class="num">${fmt(f.rev, dc)}</b></span><span><i class="d" aria-hidden="true"></i>${L("Dépenses")} <b class="num">${fmt(f.dep, dc)}</b></span></div></section>`;
+}
+
 function vAccueil() {
   const nowYm = today().slice(0, 7), list = usedCurs();
   const colH = c => {
@@ -428,7 +453,7 @@ function vAccueil() {
   const recent = allTx().sort(txCmp).slice(0, 6);
   const fold = (key, title, extra, body, defOpen) => { const o = P.fold && key in P.fold ? P.fold[key] : defOpen; return `<details class="fold" data-fold="${key}" ${o ? "open" : ""}><summary><span class="ft">${title}</span>${extra ? `<span class="fx">${extra}</span>` : ""}<span class="chev" aria-hidden="true">›</span></summary><div class="fold-b">${body}</div></details>`; };
   const overviewBody = overview ? overview.slice(overview.indexOf('<div class="card">')) : "";
-  return `<section class="ledger ${list.length === 1 ? "one" : ""}" aria-label="${L("Soldes par devise")}">${list.map(colH).join("")}</section>` + overdueBlock() + accCards() + quickBlock() + banner() + dailyBlock() + (overviewBody ? fold("overview", L("Vue d'ensemble en ") + esc(plural(oc)), `<span class="num">${fmt(net, oc)}</span>`, overviewBody, false) : "") + pendingBlock(3, true) + upcomingBlock() +
+  return (isFissa() ? fisHero(oc, list, nowYm) + fisActions() : `<section class="ledger ${list.length === 1 ? "one" : ""}" aria-label="${L("Soldes par devise")}">${list.map(colH).join("")}</section>`) + overdueBlock() + accCards() + quickBlock() + banner() + dailyBlock() + (overviewBody ? fold("overview", L("Vue d'ensemble en ") + esc(plural(oc)), `<span class="num">${fmt(net, oc)}</span>`, overviewBody, false) : "") + pendingBlock(3, true) + upcomingBlock() +
     `<div class="sec-h"><h2>${L("Dernières opérations")}</h2><a class="link" href="#operations">${L("Toutes les opérations")}</a></div><div class="card">${recent.length ? `<ul class="rows">${recent.slice(0, 5).map(t => txRow(t, true)).join("")}</ul>` : `<p class="empty">${L("Aucune opération. Utilisez le bouton Ajouter une opération pour saisir la première.")}</p>`}</div>` +
     (al.length ? fold("budgets", L("Budgets à surveiller"), `<span class="state ${al.some(x => x.s.cls === "crit") ? "crit" : "warn"}">${al.length}</span>`, `<ul class="card rows">${al.map(x => `<li class="alert"><span>${esc(catLabel(x.b.cat))} <small class="num" style="color:var(--muted)">${fmt(x.s.spent, x.b.cur)}${L(" sur ")}${fmt(x.b.limit, x.b.cur)}</small></span><span class="state ${x.s.cls}">${x.s.label}</span></li>`).join("")}</ul><a class="link" href="#budgets">${L("Voir les budgets")}</a>`, true) : "") +
     fold("accounts", L("Tous les comptes"), plur(S.meta.accounts.length, L("compte"), L("comptes")), `<ul class="card rows">${accSorted().map(a => `<li><button type="button" class="row" data-act="acc-ops" data-id="${esc(a.id)}" aria-label="${esc(a.name + L(", solde ") + say(balance(a), a.cur) + ". " + L("Voir les opérations"))}">${accChip(a)}<span class="t"><b>${esc(a.name)}</b></span><span class="amt">${fmt(balance(a), a.cur)}</span></button></li>`).join("")}</ul><a class="link" href="#comptes">${L("Gérer les comptes")}</a>`, false) +
@@ -920,7 +945,7 @@ function vStats() {
   const al = statAccLabel(F);
   return `<div class="bar-line"><button type="button" class="period" data-act="period" aria-label="${esc(L("Période : ") + presetLabel() + L(", du ") + longDate(range.from) + L(" au ") + longDate(range.to) + L(". Changer"))}"><b>${esc(presetLabel())}</b><small>${dm(range.from)} – ${dm(range.to)}</small><span aria-hidden="true">▾</span></button>
       <button type="button" class="period" data-act="stat-accs" aria-label="${esc(L("Comptes : ") + al + L(". Changer"))}"><b>${esc(al)}</b><small>${plur(F.ids.length, L("compte"), L("comptes"))} · ${esc(sym(dc))}</small><span aria-hidden="true">▾</span></button></div>
-    <h2 class="sr">${L("Résumé de la période, en ")}${esc(word)}</h2>${tiles}
+    <h2 class="sr">${L("Résumé de la période, en ")}${esc(word)}</h2>${isFissa() ? fisSave(F, f, dc, rate) : tiles}
     <div class="seg wide" role="group" aria-label="${L("Vue")}">${V.map(([k, l]) => `<button type="button" data-act="statview" data-v="${k}" aria-pressed="${statView === k}">${l}</button>`).join("")}</div>
     ${body}
     ${conv1 ? `<p class="hint">${L("Montants convertis en")} ${esc(word)} ${L("au cours saisi dans les Réglages.")}</p>` : ""}`;
