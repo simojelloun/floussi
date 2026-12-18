@@ -327,9 +327,9 @@ function vModeles() {
 
 let opTag = "", searchAll = true;
 let tab = "accueil", month = today().slice(0, 7), cur = "MAD", filter = "all", query = "", loanFilter = "open", catKind = "dep";
-const TITLES = {daret: L("Daret"), zakat: L("Zakat"), accueil: "Floussi", operations: L("Opérations"), recurrentes: L("Opérations récurrentes"), prets: L("Prêts et emprunts"), budgets: L("Budgets"),
+const TITLES = {daret: L("Daret"), objectif: L("Objectif d'épargne"), zakat: L("Zakat"), accueil: "Floussi", operations: L("Opérations"), recurrentes: L("Opérations récurrentes"), prets: L("Prêts et emprunts"), budgets: L("Budgets"),
   transfert: L("Changer de téléphone"), stats: L("Statistiques"), verrouillage: L("Verrouillage"), comptes: L("Comptes"), reglages: L("Réglages"), devises: L("Devises et cours"), categories: L("Catégories"), apparence: L("Apparence"), donnees: L("Sauvegarde et import"), rappels: L("Rappels"), bilan: L("Bilan imprimable"), modeles: L("Modèles d'opérations")};
-const PARENT = {recurrentes: "operations", bilan: "stats", daret: "prets"};
+const PARENT = {recurrentes: "operations", bilan: "stats", daret: "prets", objectif: "budgets"};
 const IN_SETTINGS = ["reglages", "devises", "categories", "apparence", "donnees", "transfert", "verrouillage", "rappels", "modeles", "zakat"];
 const backLink = to => `<a class="back" href="#${to}"><span aria-hidden="true">‹</span> ${esc(TITLES[to])}</a>`;
 
@@ -337,8 +337,9 @@ function txInfo(t) {
   const a = acc(t.acc), ca = a ? a.cur : base(), an = a ? a.name : L("compte supprimé"), rec = t.rec ? L(", opération récurrente") : "";
   if (t.t === "vir") {
     const b = acc(t.to), bn = b ? b.name : L("compte supprimé"), cross = b && t.amtTo != null && (b.cur !== ca || t.amtTo !== t.amt);
-    return {title: t.note || L("Virement"), sub: an + " → " + bn, amt: fmt(t.amt, ca) + (cross ? " → " + fmt(t.amtTo, b.cur) : ""), cls: "vir", chip: chipHtml(null, "⇄"),
-      sr: `${t.note ? t.note + ", " : ""}${L("virement de ")}${say(t.amt, ca)}${cross ? L(", reçu ") + say(t.amtTo, b.cur) : ""}${L(", de ")}${an}${L(" vers ")}${bn}${rec}`};
+    const g = t.goal && goal(t.goal), gt = g ? L("Objectif : ") + g.name : "";
+    return {title: t.note || gt || L("Virement"), sub: an + " → " + bn, amt: fmt(t.amt, ca) + (cross ? " → " + fmt(t.amtTo, b.cur) : ""), cls: "vir", chip: g ? goalChip(g) : chipHtml(null, "⇄"),
+      sr: `${t.note || gt ? (t.note || gt) + ", " : ""}${L("virement de ")}${say(t.amt, ca)}${cross ? L(", reçu ") + say(t.amtTo, b.cur) : ""}${L(", de ")}${an}${L(" vers ")}${bn}${rec}`};
   }
   if (t.t === "pret" && t.dar) {
     const d = daret(t.dar), name = d ? d.name : L("Daret"), k = +t.id.split("-").pop(), title = (t.dir === "in" ? L("Cagnotte reçue · ") : L("Cotisation · ")) + name;
@@ -556,6 +557,7 @@ function vAccueil() {
   return (isFissa() ? fisHero(oc, list, nowYm) + fisActions() : `<section class="ledger ${list.length === 1 ? "one" : ""}" aria-label="${L("Soldes par devise")}">${list.map(colH).join("")}</section>`) + overdueBlock() + accCards() + quickBlock() + banner() + dailyBlock() + (overviewBody ? fold("overview", L("Vue d'ensemble en ") + esc(plural(oc)), `<span class="num">${fmt(net, oc)}</span>`, overviewBody, false) : "") + pendingBlock(3, true) + upcomingBlock() +
     `<div class="sec-h"><h2>${L("Dernières opérations")}</h2><a class="link" href="#operations">${L("Toutes les opérations")}</a></div><div class="card">${recent.length ? `<ul class="rows">${recent.slice(0, 5).map(t => txRow(t, true)).join("")}</ul>` : `<p class="empty">${L("Aucune opération. Utilisez le bouton Ajouter une opération pour saisir la première.")}</p>`}</div>` +
     (al.length ? fold("budgets", L("Budgets à surveiller"), `<span class="state ${al.some(x => x.s.cls === "crit") ? "crit" : "warn"}">${al.length}</span>`, `<ul class="card rows">${al.map(x => `<li class="alert"><span>${esc(budName(x.b))} <small class="num" style="color:var(--muted)">${fmt(x.s.spent, x.b.cur)}${L(" sur ")}${fmt(x.s.lim, x.b.cur)}</small></span><span class="state ${x.s.cls}">${x.s.label}</span></li>`).join("")}</ul><a class="link" href="#budgets">${L("Voir les budgets")}</a>`, true) : "") +
+    (GOALS().length ? fold("goals", L("Objectifs d'épargne"), plur(GOALS().length, L("objectif"), L("objectifs")), `<ul class="card rows">${GOALS().map(goalRow).join("")}</ul><a class="link" href="#budgets">${L("Voir les objectifs")}</a>`, true) : "") +
     fold("accounts", L("Tous les comptes"), plur(S.meta.accounts.length, L("compte"), L("comptes")), `<ul class="card rows">${accSorted().map(a => `<li><button type="button" class="row" data-act="acc-ops" data-id="${esc(a.id)}" aria-label="${esc(a.name + L(", solde ") + say(balance(a), a.cur) + ". " + L("Voir les opérations"))}">${accChip(a)}<span class="t"><b>${esc(a.name)}</b></span><span class="amt">${fmt(balance(a), a.cur)}</span></button></li>`).join("")}</ul><a class="link" href="#comptes">${L("Gérer les comptes")}</a>`, false) +
     fcBlock();
 }
@@ -844,7 +846,7 @@ function vBudgets() {
     (list.length || !pers.length ? `<h2 class="sr">${L("Budgets par catégorie")}</h2><ul class="card rows">${list.length ? list.map((b, i) => budRow(b, st[i])).join("") : `<li class="empty">${L("Aucun budget en ")}${esc(plural(cur))}${L(". Fixez un plafond mensuel par catégorie pour être averti avant de le dépasser.")}</li>`}</ul>` : "") +
     (pers.length ? `<h2 class="sec-h">${L("Budgets sur une période")}</h2><ul class="card rows">${pers.map(b => budRow(b, budgetState(b, month))).join("")}</ul>` : "") +
     `${proLimit(`<button type="button" class="btn ghost" data-act="new-budget">${L("Ajouter un budget")}</button>`, L("Ajouter un budget"), "bud", S.meta.budgets.length, FREE.bud, L("budget"), L("budgets"))}
-    <p class="hint">${L("Le budget d'une catégorie principale compte aussi les dépenses de ses sous-catégories.")} ${L("Un budget peut reporter au mois suivant ce qui n'a pas été dépensé, ou couvrir une période précise : Ramadan, vacances, rentrée.")}</p>`;
+    <p class="hint">${L("Le budget d'une catégorie principale compte aussi les dépenses de ses sous-catégories.")} ${L("Un budget peut reporter au mois suivant ce qui n'a pas été dépensé, ou couvrir une période précise : Ramadan, vacances, rentrée.")}</p>` + goalSection();
 }
 
 /* ---------- prêts ---------- */

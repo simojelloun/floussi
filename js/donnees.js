@@ -23,6 +23,7 @@ function migrate(m) {
   if (!Array.isArray(m.templates)) m.templates = [];
   if (!m.zakat || typeof m.zakat !== "object") m.zakat = {};
   if (!Array.isArray(m.darets)) m.darets = [];
+  if (!Array.isArray(m.goals)) m.goals = [];
   if (!m.ratesDate) m.ratesDate = today();
   m.accounts.forEach((a, i) => { if (!a.color) a.color = COLORS[(i * 3) % COLORS.length][0]; });
   m.categories.forEach((c, i) => {
@@ -64,7 +65,7 @@ function demoStore() {
       if (off === 0 && r[0] > now.getDate()) return;
       const f = r[1] === "dep" && r[4] !== "c-log" ? 1 + ((i * 7 + k * 5) % 9 - 4) / 40 : 1;
       const t = {id: "d" + k + "-" + i, t: r[1], amt: Math.round(r[2] * f / 10) * 10, acc: r[3], cat: r[4], note: r[5], date: ym + "-" + pad(r[0])};
-      if (r[6]) t.to = r[6];
+      if (r[6]) { t.to = r[6]; if (r[6] === "a-ep") t.goal = "goal-demo"; }
       add(ym, t);
     });
     if (off === -1) add(ym, {id: "d" + k + "-x", t: "vir", amt: 220000, amtTo: 20000, acc: "a-mad", to: "a-eur", cat: "", note: L("Virement vers la France"), date: ym + "-08"});
@@ -82,6 +83,7 @@ function demoStore() {
     {id: "rc-sport", t: "dep", amt: 30000, acc: "a-mad", cat: "c-lois-sport", note: L("Abonnement salle de sport"), unit: "m", every: 1, start: p2 + "-02", end: "", k: 0, mode: "auto", paused: false},
     {id: "rc-cours", t: "rev", amt: 120000, acc: "a-esp", cat: "r-cours", note: L("Cours particuliers"), unit: "m", every: 1, start: p1 + "-" + pad(Math.max(1, Math.min(15, now.getDate()))), end: "", k: 1, mode: "manual", paused: false}
   ];
+  meta.goals = [{id: "goal-demo", name: L("Voyage d'été"), icon: "✈️", color: COLORS[2][0], target: 2500000, date: shiftMonth(cm, 6) + "-01", acc: "a-ep", start: 500000, created: p1 + "-01"}];
   meta.darets = [{id: "dar-demo", name: L("Daret de la famille"), acc: "a-mad", amt: 100000, freq: "m1", start: p2 + "-05", track: false, got: {},
     members: [L("Fatima"), L("Salma"), L("Moi"), L("Nadia"), L("Khadija"), L("Amina")].map((name, i) => ({name, me: i === 2}))}];
   add(p2, {id: "dp-dar-demo-0", t: "pret", dar: "dar-demo", dir: "out", amt: 100000, acc: "a-mad", cat: "", note: "", date: p2 + "-05"});
