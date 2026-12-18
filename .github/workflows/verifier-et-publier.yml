@@ -50,7 +50,7 @@ jobs:
       - name: Préparer uniquement les fichiers de l'appli
         run: |
           mkdir _site
-          cp -r index.html sw.js manifest.webmanifest confidentialite.html icon.svg *.png css js fonts _site/
+          cp -r index.html sw.js manifest.webmanifest confidentialite.html icon.svg *.png *.jpg css js fonts _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

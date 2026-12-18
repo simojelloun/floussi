@@ -45,7 +45,7 @@ function renderPickTree(focus) {
   let addB = ""; if (pkCanAdd()) { const sp = c.sub && cat(c.sub);
     addB = `<button type="button" class="pk-add" data-act="pick-add" data-par="${esc(c.q ? "" : c.sub)}" data-name="${esc(c.q.trim())}"><span class="pk-plus" aria-hidden="true">+</span><span>${c.q.trim() ? L("Créer la catégorie") + " « " + esc(c.q.trim()) + " »" : sp ? L("Nouvelle sous-catégorie de ") + esc(sp.name) : L("Nouvelle catégorie")}</span></button>`; }
   const keepQ = document.activeElement && document.activeElement.id === "pk-q";
-  $("#pick").innerHTML = `<div class="pk" role="dialog" aria-modal="true" aria-labelledby="pk-t"><h2 id="pk-t" tabindex="-1">${esc(title)}<button type="button" data-act="pick-close" aria-label="${esc(L("Fermer"))}">×</button></h2>
+  $("#pick").innerHTML = `<div class="pk" role="dialog" aria-modal="true" aria-labelledby="pk-t"><h2 id="pk-t" tabindex="-1">${c.sub && !c.q ? `<button type="button" class="pk-hback" data-act="pick-back" aria-label="${esc(L("Retour"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>` : ""}<span class="pk-tt">${esc(title)}</span><button type="button" data-act="pick-close" aria-label="${esc(L("Fermer"))}">×</button></h2>
     ${opts.length > 10 ? `<input type="search" id="pk-q" placeholder="${esc(L("Rechercher"))}" aria-label="${esc(L("Rechercher une catégorie"))}" autocomplete="off" value="${esc(c.q)}">` : ""}
     <ul class="pk-l plain" role="listbox" aria-labelledby="pk-t">${body}</ul>${addB}</div>`;
   if (keepQ) { const q = $("#pk-q"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); return; }
