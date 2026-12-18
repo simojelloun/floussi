@@ -115,6 +115,7 @@ document.addEventListener("click", e => {
   else if (a === "period") openPeriod(el.dataset.t);
   else if (a === "op-month") { const m = shiftMonth(opRange.from.slice(0, 7), +el.dataset.n); opRange = {from: m + "-01", to: lastDay(m)}; opPreset = m === today().slice(0, 7) ? "month" : "custom"; render(); announce(cap1(monthName(m)) + ", " + plur(opsList().length, L("opération"), L("opérations"))); }
   else if (a === "acc-ops") accOps(id);
+  else if (a === "acc-big-n") { accBigN = +el.dataset.v || 30; render(); }
   else if (a === "cur-ops") curOps(el.dataset.c);
   else if (a === "pins") openPins();
   else if (a === "neg") { const inp = document.getElementById(el.dataset.for); if (inp) { const x = inp.value.trim().replace(/^−/, "-"); inp.value = x.startsWith("-") ? x.slice(1) : "-" + x; inp.dispatchEvent(new Event("input", {bubbles: true})); inp.focus(); announce(inp.value.startsWith("-") ? L("Montant négatif") : L("Montant positif")); } }
