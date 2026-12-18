@@ -104,6 +104,7 @@ document.addEventListener("click", e => {
     const n = {...t}; delete n.off; touch(...putTx(n, t.id)); render(); openLoanDetail(l.id); toast(L("Remboursement rétabli"));
   }
   else if (a === "settle") openSettle(el.dataset.p, el.dataset.c);
+  else if (a === "person") openPersonDetail(el.dataset.p);
   else if (a === "statview") { statView = el.dataset.v; anaSel = ""; $("#view").scrollTop = 0; render(); }
   else if (a === "ana") { anaSel = el.dataset.v; render(); const h = $("#view .ana-t") || $("#view .seg.wide"); if (h) { h.setAttribute("tabindex", "-1"); h.scrollIntoView({block: "start"}); h.focus({preventScroll: true}); } }
   else if (a === "cat-all") { catAll = el.dataset.v === "1"; render(); }

@@ -319,6 +319,25 @@ function openSettle(key, c) {
     toast(!open ? L("Tout est réglé avec ") + p.name : L("Enregistré. Reste ") + say(Math.abs(nv), c) + L(" à rembourser"));
   }, even ? "#f-acc" : "#f-amt");
 }
+/* détail d'une personne : tous ses prêts et emprunts (en cours et remboursés), totaux par devise et historique des mouvements */
+function openPersonDetail(key) {
+  const ls = S.meta.loans.filter(l => norm(l.person) === key); if (!ls.length) return;
+  const name = ls[0].person, by = {};
+  for (const l of ls) { const s = loanState(l), m = by[l.cur] || (by[l.cur] = {lent: 0, lentBack: 0, bor: 0, borBack: 0}), lent = l.kind === "lent";
+    m[lent ? "lent" : "bor"] += s.principal; m[lent ? "lentBack" : "borBack"] += s.repaid; }
+  const items = ls.flatMap(l => loanState(l).items).sort((a, b) => b.date.localeCompare(a.date) || (b.time || "").localeCompare(a.time || ""));
+  const open = ls.filter(l => !loanState(l).done), done = ls.filter(l => loanState(l).done);
+  const card = ([c, m]) => { const net = (m.lent - m.lentBack) - (m.bor - m.borBack);
+    return `<div class="card"><dl class="kv">
+      ${m.lent ? `<div><dt>${L("Montant prêté")}</dt><dd>${fmt(m.lent, c)}</dd></div><div><dt>${L("Remboursements reçus")}</dt><dd>${fmt(m.lentBack, c)}</dd></div>` : ""}
+      ${m.bor ? `<div><dt>${L("Montant emprunté")}</dt><dd>${fmt(m.bor, c)}</dd></div><div><dt>${L("Remboursements versés")}</dt><dd>${fmt(m.borBack, c)}</dd></div>` : ""}
+      <div class="strong"><dt>${net > 0 ? L("Solde : cette personne vous doit") : net < 0 ? L("Solde : vous devez à cette personne") : cap1(L("vous êtes quittes"))}</dt><dd>${fmt(Math.abs(net), c)}</dd></div></dl>
+      ${open.some(l => l.cur === c) ? `<div class="actions" style="margin-top:12px"><button type="button" class="btn" data-act="settle" data-p="${esc(key)}" data-c="${c}">${net > 0 ? L("Remboursement reçu") : net < 0 ? L("Rembourser") : L("Compenser")}</button></div>` : ""}</div>`; };
+  const sec = (t, arr) => arr.length ? `<h3 class="day" style="padding-top:2px"><span>${t}</span></h3><ul class="card rows">${arr.map(l => loanRow(l, true)).join("")}</ul>` : "";
+  openSheet(head(esc(name)) + Object.entries(by).map(card).join("")
+    + sec(L("En cours"), open) + sec(L("Remboursés"), done)
+    + `<h3 class="day" style="padding-top:2px"><span>${L("Historique")}</span></h3><div class="card"><ul class="rows">${items.map(t => txRow(t, true)).join("")}</ul></div>`, null, "#sheet-title");
+}
 function openLoanEdit(l) {
   openSheet(head(l.kind === "lent" ? L("Modifier le prêt") : L("Modifier l'emprunt")) + `<form novalidate>
     <label class="f"><span>${L("Personne ou organisme")}</span><input type="text" id="f-person" maxlength="40" value="${esc(l.person)}"></label>

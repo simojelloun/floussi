@@ -730,12 +730,12 @@ function vBudgets() {
 }
 
 /* ---------- prêts ---------- */
-function loanRow(l) {
+function loanRow(l, byKind) { /* byKind === true : dans le détail d'une personne, le titre dit « Prêt accordé » ou « Emprunt » au lieu du nom */
   const s = loanState(l), lent = l.kind === "lent", late = l.due && !s.done && l.due < today();
   const st = s.done ? ["", L("Remboursé")] : late ? ["crit", L("En retard")] : ["warn", L("En cours")];
   const pct = s.principal ? Math.min(100, s.repaid / s.principal * 100) : 0;
   const sr = `${l.person}, ${lent ? L("prêt accordé de") : L("emprunt de")} ${say(s.principal, l.cur)}. ${s.done ? L("Entièrement remboursé") : L("Reste ") + say(s.rest, l.cur) + L(" à rembourser")}${l.due && !s.done ? L(", échéance le ") + longDate(l.due) : ""}${late ? L(", en retard") : ""}${L(". Ouvrir")}`;
-  return `<li><button type="button" class="budget" data-act="loan" data-id="${esc(l.id)}" aria-label="${esc(sr)}"><span class="h"><b>${esc(l.person)}</b><span class="state ${st[0]}">${st[1]}</span></span>
+  return `<li><button type="button" class="budget" data-act="loan" data-id="${esc(l.id)}" aria-label="${esc(sr)}"><span class="h"><b>${byKind === true ? (lent ? L("Prêt accordé") : L("Emprunt")) : esc(l.person)}</b><span class="state ${st[0]}">${st[1]}</span></span>
     <span class="track"><i style="width:${pct}%;background:var(--accent)"></i></span>
     <small><span class="num">${s.done ? L("Remboursé ") + fmt(s.principal, l.cur) : L("Reste ") + fmt(s.rest, l.cur) + L(" sur ") + fmt(s.principal, l.cur)}</span><span>${l.due && !s.done ? L("Échéance ") + dm(l.due) : esc(l.note)}</span></small></button></li>`;
 }
@@ -753,7 +753,8 @@ function loanPeopleBlock() {
   const btn = (p, c, v) => `<button type="button" class="btn sm ghost" data-act="settle" data-p="${esc(p.key)}" data-c="${c}" aria-label="${esc((v > 0 ? L("Remboursement reçu") : v < 0 ? L("Rembourser") : L("Compenser")) + " : " + p.name + ", " + say(Math.abs(v), c))}">${v > 0 ? L("Remboursement reçu") : v < 0 ? L("Rembourser") : L("Compenser")}</button>`;
   const line = (c, v) => v > 0 ? `<span class="pp-v pos">${L("vous doit")} <b class="num">${fmt(v, c)}</b></span>` : v < 0 ? `<span class="pp-v neg">${L("vous lui devez")} <b class="num">${fmt(-v, c)}</b></span>` : `<span class="pp-v">${L("vous êtes quittes")} <b class="num">${fmt(0, c)}</b></span>`;
   return `<h2 class="sec-h">${L("Solde par personne")}</h2><ul class="card rows pp-list">${ps.map(p => { const both = Object.keys(p.lent).length && Object.keys(p.bor).length;
-    return `<li class="pp"><span class="pp-n"><b>${esc(p.name)}</b><small>${both ? `${L("Prêté")} ${listAmounts(p.lent)} − ${L("emprunté")} ${listAmounts(p.bor)}` : p.n > 1 ? `${p.n} ${Object.keys(p.lent).length ? L("prêts en cours") : L("emprunts en cours")}` : Object.keys(p.lent).length ? L("Prêt en cours") : L("Emprunt en cours")}</small></span><span class="pp-a">${Object.entries(p.net).map(([c, v]) => line(c, v) + btn(p, c, v)).join("")}</span></li>`; }).join("")}</ul>`;
+    const sr = p.name + ", " + Object.entries(p.net).map(([c, v]) => v > 0 ? L("vous doit") + " " + say(v, c) : v < 0 ? L("vous lui devez") + " " + say(-v, c) : L("vous êtes quittes")).join(", ") + L(". Voir le détail");
+    return `<li class="pp"><button type="button" class="pp-n" data-act="person" data-p="${esc(p.key)}" aria-label="${esc(sr)}" style="text-align:start;flex:1 1 auto;align-self:stretch;justify-content:center"><b>${esc(p.name)} <span class="chev" aria-hidden="true">›</span></b><small>${both ? `${L("Prêté")} ${listAmounts(p.lent)} − ${L("emprunté")} ${listAmounts(p.bor)}` : p.n > 1 ? `${p.n} ${Object.keys(p.lent).length ? L("prêts en cours") : L("emprunts en cours")}` : Object.keys(p.lent).length ? L("Prêt en cours") : L("Emprunt en cours")}</small></button><span class="pp-a">${Object.entries(p.net).map(([c, v]) => line(c, v) + btn(p, c, v)).join("")}</span></li>`; }).join("")}</ul>`;
 }
 function vPrets() {
   const show = S.meta.loans.filter(l => loanFilter === "open" ? !loanState(l).done : loanState(l).done);

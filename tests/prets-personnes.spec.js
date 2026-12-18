@@ -82,3 +82,23 @@ test("annuler un remboursement sans le supprimer, puis le rétablir", async ({ p
   await expect(page.locator("#sheet .off-row")).toHaveCount(0);
   sansErreur(page);
 });
+
+test("toucher une personne ouvre le détail de ses prêts, emprunts et remboursements", async ({ page }) => {
+  await ouvrir(page); await jeu(page);
+  await page.evaluate(() => { const a = S.meta.accounts.find(x => x.cur === "MAD").id;
+    const i = mk("Karim", "lent", 200000, addDays(today(), -20)); mk("karim", "borrowed", 60000, addDays(today(), -10));
+    putTx({id: "rk1", t: "pret", loan: i, mv: "remb", dir: "in", amt: 50000, acc: a, cat: "", date: addDays(today(), -2), note: ""});
+    const j = mk("Karim", "lent", 10000, addDays(today(), -40)); putTx({id: "rk2", t: "pret", loan: j, mv: "remb", dir: "in", amt: 10000, acc: a, cat: "", date: addDays(today(), -30), note: ""});
+    location.hash = "prets"; render(); });
+  await page.click('#view [data-act="person"]');
+  const sh = page.locator("#sheet");
+  await expect(sh.locator("#sheet-title")).toContainText("Karim");
+  await expect(sh.locator(".kv")).toContainText("2 100,00");      // prêté : 2 000 + 100
+  await expect(sh.locator(".kv")).toContainText("600,00");        // reçu : 500 + 100, emprunté : 600
+  await expect(sh.locator(".kv .strong")).toContainText("900,00"); // 1 500 − 600
+  await expect(sh.locator('[data-act="loan"]')).toHaveCount(3);    // 2 en cours, 1 remboursé
+  await expect(sh.locator(".rows .row, .rows li").filter({ hasText: "Remboursement" })).not.toHaveCount(0);
+  await sh.locator('[data-act="settle"]').click();
+  await expect(page.locator("#f-amt")).toHaveValue("900,00");
+  sansErreur(page);
+});
