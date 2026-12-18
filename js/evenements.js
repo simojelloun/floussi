@@ -29,7 +29,7 @@ document.addEventListener("click", e => {
   else if (a === "day-clear") { dayFilter = ""; render(); announce(L("Tout le mois")); }
   else if (a === "close") closeSheet();
   else if (a === "skip") { e.preventDefault(); const t = $("#view").querySelector("h2, button, a, input") || $("#title"); if (!t.matches("button,a,input")) t.setAttribute("tabindex", "-1"); t.focus(); }
-  else if (a === "new-tx") openTx();
+  else if (a === "new-tx") openTx(null, el.dataset.k);
   else if (a === "edit-tx") openTx(allTx().find(t => t.id === id));
   else if (a === "tpl-new") { const tp = TPL().find(x => x.id === id); if (!tp) return; openTx(null, tp.t); tplApply(tp); renderTx("f-amt"); announce(L("Modèle « ") + tplLabel(tp) + L(" » repris. Vérifiez puis enregistrez.")); }
   else if (a === "tpl-use") { const tp = TPL().find(x => x.id === id); if (!tp || !draft) return; readTx(); tplApply(tp); renderTx("f-amt"); announce(L("Modèle « ") + tplLabel(tp) + L(" » repris. Vérifiez puis enregistrez.")); }
