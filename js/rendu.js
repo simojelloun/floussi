@@ -38,23 +38,3 @@ function applyStatic() {
   $("#gear").setAttribute("aria-label", L("Réglages")); $("#fs-close").setAttribute("aria-label", L("Quitter le plein écran")); $("#sync").setAttribute("aria-label", L("État de la sauvegarde"));
 }
 
-/* ================= effet « génie » (comme la réduction d'une fenêtre sur Mac) ================= */
-function genie(done) {
-  const sh = $("#sheet"), wrap = $("#wrap"), tgt = document.querySelector('nav.tabs a[href="#operations"] .ti');
-  if (!sh.animate || !tgt || matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
-  const r = sh.getBoundingClientRect(), t = tgt.getBoundingClientRect();
-  const tx = Math.max(4, Math.min(96, (t.left + t.width / 2 - r.left) / r.width * 100)), dy = (t.top + t.height / 2) - r.bottom;
-  const P = (a, b, c, d) => `polygon(${a}% 0%, ${b}% 0%, ${c}% 100%, ${d}% 100%)`;
-  sh.style.pointerEvents = "none"; sh.style.transformOrigin = `${tx}% 100%`;
-  const an = sh.animate([
-    {clipPath: P(0, 100, 100, 0), transform: "translateY(0) scale(1, 1)", opacity: 1, offset: 0},
-    {clipPath: P(0, 100, tx + 14, tx - 14), transform: "translateY(0) scale(1, .94)", opacity: 1, offset: .32},
-    {clipPath: P(tx - 22, tx + 22, tx + 5, tx - 5), transform: `translateY(${dy * .4}px) scale(1, .55)`, opacity: .95, offset: .68},
-    {clipPath: P(tx - 2, tx + 2, tx + 1, tx - 1), transform: `translateY(${dy}px) scale(1, .03)`, opacity: .2, offset: 1}
-  ], {duration: 620, easing: "cubic-bezier(.5,0,.75,.45)", fill: "forwards"});
-  const fade = wrap.animate([{backgroundColor: getComputedStyle(wrap).backgroundColor}, {backgroundColor: "rgba(0,0,0,0)"}], {duration: 620, easing: "ease-in", fill: "forwards"});
-  an.onfinish = () => {
-    done(); an.cancel(); fade.cancel(); sh.style.pointerEvents = ""; sh.style.transformOrigin = "";
-    tgt.animate([{transform: "scale(1)"}, {transform: "scale(1.28)"}, {transform: "scale(.94)"}, {transform: "scale(1)"}], {duration: 420, easing: "ease-out"});
-  };
-}
