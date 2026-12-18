@@ -894,7 +894,7 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 :root[data-style="fissa"] .ledger.fis > div{padding:0;border:0}
 :root[data-style="fissa"] .ledger.fis .fis-top{display:flex;flex-direction:row;padding-inline-end:52px;justify-content:space-between;align-items:center;gap:8px}
 :root[data-style="fissa"] .ledger.fis .fis-m{font-size:12px;font-weight:600;background:rgba(232,163,61,.22);color:#F6DDAE;padding:4px 10px;border-radius:12px;text-transform:capitalize}
-:root[data-style="fissa"] .ledger.fis .big{display:block;font-size:clamp(26px,8vw,32px);font-weight:700;letter-spacing:-.02em;margin-top:2px}
+:root[data-style="fissa"] .ledger.fis .big{display:block;font-size:clamp(19px,5.6vw,22px);font-weight:600;letter-spacing:-.01em;margin-top:2px}
 :root[data-style="fissa"] .ledger.fis .big > span:last-child{font-size:.5em;color:var(--hero-muted)}
 :root[data-style="fissa"] .fis-cur{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 :root[data-style="fissa"] .fis-cur li{flex:1 1 120px;display:flex;flex-direction:column;gap:0;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:6px 10px}
