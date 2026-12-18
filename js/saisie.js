@@ -402,17 +402,37 @@ function openAcc(a) {
   });
 }
 function openBudget(b) {
-  const bc = b ? b.cur : cur;
+  const bc = b ? b.cur : cur, per = b && b.per, k0 = per ? "p" : "m", t0 = today();
   openSheet(head(b ? L("Modifier le budget") : L("Nouveau budget")) + `<form novalidate>
-    <label class="f"><span>${L("Catégorie")}</span><select id="f-cat">${catOpts("dep", b ? b.cat : "")}</select></label>
-    <div class="f2"><label class="f"><span>${L("Plafond par mois")}</span><input type="text" inputmode="decimal" id="f-lim" value="${b ? plain(b.limit) : ""}" placeholder="0,00"></label>
+    ${radios("bk", L("Type de budget"), [["m", L("Chaque mois")], ["p", L("Sur une période")]], k0, false)}
+    <div id="bk-p" ${per ? "" : "hidden"}>
+      <label class="f"><span>${L("Nom (facultatif)")}</span><input type="text" id="f-bname" maxlength="30" value="${esc(per ? per.name : "")}" placeholder="${esc(L("Ex. : Ramadan, vacances, rentrée"))}"></label>
+      <div class="f2"><div class="f"><span id="f-from-lab">${L("Du")}</span>${dateInput("f-from", per ? per.from : t0)}</div>
+      <div class="f"><span id="f-to-lab">${L("Au")}</span>${dateInput("f-to", per ? per.to : addDays(t0, 29))}</div></div>
+    </div>
+    <label class="f"><span>${L("Catégorie")}</span><select id="f-cat"><option value="" ${b && !b.cat ? "selected" : ""}>${L("Toutes les dépenses")}</option>${catOpts("dep", b ? b.cat : (cats("dep")[0] || {}).id)}</select></label>
+    <div class="f2"><label class="f"><span id="f-lim-lab">${per ? L("Plafond pour la période") : L("Plafond par mois")}</span><input type="text" inputmode="decimal" id="f-lim" value="${b ? plain(b.limit) : ""}" placeholder="0,00"></label>
     <label class="f"><span>${L("Devise")}</span><select id="f-cur">${curOpts(bc)}</select></label></div>
+    <div id="bk-m" ${per ? "hidden" : ""}><label class="check switch"><input type="checkbox" id="f-carry" ${b && b.carry ? "checked" : ""}><span>${L("Reporter le reste au mois suivant")}</span></label>
+      <p class="hint">${L("Ce qui n'est pas dépensé dans le mois s'ajoute au plafond du mois suivant.")}</p></div>
     <div class="err" id="f-err" role="alert"></div>
     <div class="actions">${b ? `<button type="button" class="btn danger" data-act="del-budget" data-id="${esc(b.id)}">${L("Supprimer")}</button>` : ""}<button type="submit" class="btn">${L("Enregistrer")}</button></div></form>`, () => {
-    const lim = parseAmt($("#f-lim").value), c = $("#f-cat").value, k = $("#f-cur").value;
+    const lim = parseAmt($("#f-lim").value), c = $("#f-cat").value, k = $("#f-cur").value, isP = $("#f-bk-p").checked;
+    let p = null;
+    if (isP) {
+      const from = $("#f-from").value, to = $("#f-to").value;
+      if (!from) return err(L("Choisissez la date de début."), "f-from-btn");
+      if (!to) return err(L("Choisissez la date de fin."), "f-to-btn");
+      if (to < from) return err(L("La date de fin doit venir après la date de début."), "f-to-btn");
+      p = {name: $("#f-bname").value.trim(), from, to};
+    }
     if (!(lim > 0)) return err(L("Saisissez un plafond supérieur à zéro."), "f-lim");
-    if (S.meta.budgets.some(x => x !== b && x.cat === c && x.cur === k)) return err(L("Un budget existe déjà pour cette catégorie dans cette devise. Modifiez-le plutôt."), "f-cat");
-    if (b) Object.assign(b, {cat: c, cur: k, limit: lim}); else S.meta.budgets.push({id: "b-" + uid(), cat: c, cur: k, limit: lim});
+    if (!isP && S.meta.budgets.some(x => x !== b && !x.per && x.cat === c && x.cur === k)) return err(L("Un budget existe déjà pour cette catégorie dans cette devise. Modifiez-le plutôt."), "f-cat");
+    const carry = !isP && $("#f-carry").checked, o = b || {id: "b-" + uid()};
+    Object.assign(o, {cat: c, cur: k, limit: lim});
+    if (p) o.per = p; else delete o.per;
+    if (carry) { if (!o.carry || !o.since) o.since = t0.slice(0, 7); o.carry = true; } else { delete o.carry; delete o.since; }
+    if (!b) S.meta.budgets.push(o);
     cur = k; touch("meta"); closeSheet(); render(); toast(b ? L("Budget modifié") : L("Budget ajouté"));
   });
 }

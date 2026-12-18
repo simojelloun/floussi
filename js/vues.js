@@ -167,8 +167,8 @@ const budSnap = ym => S.meta.budgets.map(b => budgetState(b, ym).r);
 function budAlert(prev, ym) {
   const msgs = [];
   S.meta.budgets.forEach((b, i) => { const r = budgetState(b, ym).r, p0 = prev[i] || 0, pc = Math.round(r * 100);
-    if (p0 <= 1 && r > 1) msgs.push(L("Budget ") + catLabel(b.cat) + L(" dépassé") + " (" + pc + " %)");
-    else if (p0 < .8 && r >= .8) msgs.push(L("Budget ") + catLabel(b.cat) + L(" atteint à ") + pc + " %"); });
+    if (p0 <= 1 && r > 1) msgs.push(L("Budget ") + budName(b) + L(" dépassé") + " (" + pc + " %)");
+    else if (p0 < .8 && r >= .8) msgs.push(L("Budget ") + budName(b) + L(" atteint à ") + pc + " %"); });
   return msgs.length ? " ⚠ " + msgs.join(" · ") : "";
 }
 /* bilan mensuel */
@@ -194,7 +194,7 @@ function vBilan() {
   const net = f.rev - f.dep, rate = f.rev > 0 ? Math.round(net / f.rev * 100) : null;
   const pct = (a, b) => b ? Math.round((a - b) / b * 100) : null, dDep = pct(f.dep, pf.dep), dRev = pct(f.rev, pf.rev);
   const sp = Object.entries(f.byTop.dep).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), top = sp.length ? sp[0][1] : 1, tot = Math.max(1, f.dep);
-  const buds = S.meta.budgets.map(b => ({b, s: budgetState(b, ym)}));
+  const buds = S.meta.budgets.filter(b => budLive(b, ym)).map(b => ({b, s: budgetState(b, ym)}));
   const tags = tagTotals(from, to, F);
   const big = bigDeps(allTx().filter(t => t.t === "dep" && t.date >= from && t.date <= to && F.has(acc(t.acc))), dc);
   const accs = accSorted().filter(a => F.has(a));
@@ -211,7 +211,7 @@ function vBilan() {
     ${isCur ? `<p class="hint">${L("Mois en cours : le bilan sera complet à la fin du mois.")}</p>` : ""}
     <h2 class="sec-h">${L("Dépenses par catégorie")}</h2>
     <div class="card">${sp.length ? `<ul class="rows">${sp.slice(0, 8).map(([c, v]) => `<li><div class="rank" style="--cc:${esc(cat(c)?.color || "var(--s2)")}">${chipHtml(cat(c))}<span>${esc(catName(c))} <small class="num">${Math.round(v / tot * 100)} %</small></span><span class="amt">${fmt(v, dc)}</span><span class="track"><i style="width:${Math.max(2, v / top * 100)}%"></i></span></div></li>`).join("")}</ul>` : `<p class="empty">${L("Aucune dépense ce mois-ci.")}</p>`}</div>
-    ${buds.length ? `<h2 class="sec-h">${L("Budgets")}</h2><div class="card"><ul class="rows">${buds.map(({b, s: st}) => `<li class="alert"><span>${esc(catLabel(b.cat))} <small class="num" style="color:var(--muted)">${fmt(st.spent, b.cur)}${L(" sur ")}${fmt(b.limit, b.cur)}</small></span><span class="state ${st.cls}">${Math.round(st.r * 100)} %</span></li>`).join("")}</ul></div>` : ""}
+    ${buds.length ? `<h2 class="sec-h">${L("Budgets")}</h2><div class="card"><ul class="rows">${buds.map(({b, s: st}) => `<li class="alert"><span>${esc(budName(b))} <small class="num" style="color:var(--muted)">${fmt(st.spent, b.cur)}${L(" sur ")}${fmt(st.lim, b.cur)}</small></span><span class="state ${st.cls}">${Math.round(st.r * 100)} %</span></li>`).join("")}</ul></div>` : ""}
     ${tags.length ? `<h2 class="sec-h">${L("Étiquettes")}</h2><div class="card"><dl class="kv">${tags.map(([g, x]) => `<div><dt>#${esc(g)} <small class="num">(${plur(x.n, L("opération"), L("opérations"))})</small></dt><dd>${fmt(x.dep, dc)}</dd></div>`).join("")}</dl></div>` : ""}
     ${big.length ? `<h2 class="sec-h">${L("Les 5 plus grosses dépenses")}</h2><div class="card"><ul class="rows">${big.map(x => bigRow(x, dc)).join("")}</ul></div>` : ""}
     <h2 class="sec-h">${L("Soldes des comptes au ")}${dm(isCur ? today() : to)}</h2>
@@ -549,13 +549,13 @@ function vAccueil() {
       ${hasLoans ? `<div><dt>${L("On vous doit")}</dt><dd>${listAmounts(lentM)}</dd></div><div><dt>${L("Vous devez")}</dt><dd>${listAmounts(borM)}</dd></div>` : ""}
       <div class="strong"><dt>${L("Patrimoine net")}${hasLoans ? L(", prêts compris") : ""}</dt><dd>${fmt(net, oc)}</dd></div></dl>
       ${list.some(c => c !== oc) ? `<small class="hint">${L("Conversion au cours saisi le ")}${dm(S.meta.ratesDate)}. <a class="link" href="#devises">${L("Modifier les cours")}</a></small>` : ""}</div>` : "";
-  const al = S.meta.budgets.map(b => ({b, s: budgetState(b, nowYm)})).filter(x => x.s.r >= .8);
+  const al = S.meta.budgets.filter(b => budLive(b)).map(b => ({b, s: budgetState(b, nowYm)})).filter(x => x.s.r >= .8);
   const recent = allTx().sort(txCmp).slice(0, 6);
   const fold = (key, title, extra, body, defOpen) => { const o = P.fold && key in P.fold ? P.fold[key] : defOpen; return `<details class="fold" data-fold="${key}" ${o ? "open" : ""}><summary><span class="ft">${title}</span>${extra ? `<span class="fx">${extra}</span>` : ""}<span class="chev" aria-hidden="true">›</span></summary><div class="fold-b">${body}</div></details>`; };
   const overviewBody = overview ? overview.slice(overview.indexOf('<div class="card">')) : "";
   return (isFissa() ? fisHero(oc, list, nowYm) + fisActions() : `<section class="ledger ${list.length === 1 ? "one" : ""}" aria-label="${L("Soldes par devise")}">${list.map(colH).join("")}</section>`) + overdueBlock() + accCards() + quickBlock() + banner() + dailyBlock() + (overviewBody ? fold("overview", L("Vue d'ensemble en ") + esc(plural(oc)), `<span class="num">${fmt(net, oc)}</span>`, overviewBody, false) : "") + pendingBlock(3, true) + upcomingBlock() +
     `<div class="sec-h"><h2>${L("Dernières opérations")}</h2><a class="link" href="#operations">${L("Toutes les opérations")}</a></div><div class="card">${recent.length ? `<ul class="rows">${recent.slice(0, 5).map(t => txRow(t, true)).join("")}</ul>` : `<p class="empty">${L("Aucune opération. Utilisez le bouton Ajouter une opération pour saisir la première.")}</p>`}</div>` +
-    (al.length ? fold("budgets", L("Budgets à surveiller"), `<span class="state ${al.some(x => x.s.cls === "crit") ? "crit" : "warn"}">${al.length}</span>`, `<ul class="card rows">${al.map(x => `<li class="alert"><span>${esc(catLabel(x.b.cat))} <small class="num" style="color:var(--muted)">${fmt(x.s.spent, x.b.cur)}${L(" sur ")}${fmt(x.b.limit, x.b.cur)}</small></span><span class="state ${x.s.cls}">${x.s.label}</span></li>`).join("")}</ul><a class="link" href="#budgets">${L("Voir les budgets")}</a>`, true) : "") +
+    (al.length ? fold("budgets", L("Budgets à surveiller"), `<span class="state ${al.some(x => x.s.cls === "crit") ? "crit" : "warn"}">${al.length}</span>`, `<ul class="card rows">${al.map(x => `<li class="alert"><span>${esc(budName(x.b))} <small class="num" style="color:var(--muted)">${fmt(x.s.spent, x.b.cur)}${L(" sur ")}${fmt(x.s.lim, x.b.cur)}</small></span><span class="state ${x.s.cls}">${x.s.label}</span></li>`).join("")}</ul><a class="link" href="#budgets">${L("Voir les budgets")}</a>`, true) : "") +
     fold("accounts", L("Tous les comptes"), plur(S.meta.accounts.length, L("compte"), L("comptes")), `<ul class="card rows">${accSorted().map(a => `<li><button type="button" class="row" data-act="acc-ops" data-id="${esc(a.id)}" aria-label="${esc(a.name + L(", solde ") + say(balance(a), a.cur) + ". " + L("Voir les opérations"))}">${accChip(a)}<span class="t"><b>${esc(a.name)}</b></span><span class="amt">${fmt(balance(a), a.cur)}</span></button></li>`).join("")}</ul><a class="link" href="#comptes">${L("Gérer les comptes")}</a>`, false) +
     fcBlock();
 }
@@ -822,20 +822,29 @@ function vRecurrentes() {
     <p class="hint">${L("Une échéance n'est comptée dans vos dépenses ou revenus que lorsque vous la marquez « Payée » : depuis l'Accueil, le calendrier des opérations ou cet écran. Vous pouvez la remettre « impayée » à tout moment. Le mode automatique, à choisir exprès, sert aux prélèvements : l'échéance est alors enregistrée d'elle-même le jour venu.")}</p>`;
 }
 
+function budRow(b, s) {
+  const n = budName(b), c = cat(b.cat), rest = s.lim - s.spent, p = b.per, now = today();
+  const pst = p ? (now < p.from ? L("À venir") : now > p.to ? L("Terminé") : "") : "";
+  const label = pst && s.r <= 1 ? pst : s.label, cls = pst === L("À venir") && s.r <= 1 ? "" : s.cls;
+  const sub = p ? (p.name ? (b.cat ? catLabel(b.cat) : L("Toutes les dépenses")) + " · " : "") + shortDate(p.from) + " – " + shortDate(p.to) : "";
+  const days = p && now >= p.from && now <= p.to ? Math.round((new Date(p.to) - new Date(now)) / 864e5) + 1 : 0;
+  const extra = [sub, days ? plur(days, L("jour restant"), L("jours restants")) : "", s.carry > 0 ? L("Report du mois précédent : ") + fmt(s.carry, b.cur) : ""].filter(Boolean);
+  const sr = `${n}${p ? ", " + sub : ""}${c && !c.parent && kids(c.id).length ? L(", sous-catégories comprises") : ""} : ${say(s.spent, b.cur)}${L(" dépensés sur ")}${say(s.lim, b.cur)}, ${Math.round(s.r * 100)} %. ${label}. ${rest >= 0 ? L("Reste ") + say(rest, b.cur) : L("Dépassement de ") + say(-rest, b.cur)}${s.carry > 0 ? ". " + L("Report du mois précédent : ") + say(s.carry, b.cur) : ""}${L(". Modifier")}`;
+  return `<li><button type="button" class="budget${p ? " per" : ""}" data-act="edit-budget" data-id="${esc(b.id)}" aria-label="${esc(sr)}"><span class="h"><b>${esc(n)}${b.carry && !p ? ` <span class="bud-carry" aria-hidden="true" title="${esc(L("Report du reste activé"))}">↪</span>` : ""}</b><span class="state ${cls}">${label}</span></span>${extra.length ? `<small class="bud-x">${extra.map(x => `<span>${esc(x)}</span>`).join("")}</small>` : ""}<span class="track"><i class="${cls}" style="width:${Math.min(100, s.r * 100)}%"></i></span><small><span class="num">${fmt(s.spent, b.cur)}${L(" sur ")}${fmt(s.lim, b.cur)}</span><span class="num">${rest >= 0 ? L("Reste ") + fmt(rest, b.cur) : L("Dépassement de ") + fmt(-rest, b.cur)}</span></small></button></li>`;
+}
 function vBudgets() {
   const list0 = [...new Set([...usedCurs(), ...S.meta.budgets.map(b => b.cur)])];
   if (!list0.includes(cur)) cur = list0.includes(base()) ? base() : list0[0];
-  const list = S.meta.budgets.filter(b => b.cur === cur);
-  const tot = list.reduce((s, b) => s + b.limit, 0), sp = list.reduce((s, b) => s + budgetState(b, month).spent, 0);
+  const all = S.meta.budgets.filter(b => b.cur === cur), list = all.filter(b => !b.per), now = today();
+  const rank = b => now < b.per.from ? 1 : now > b.per.to ? 2 : 0;
+  const pers = all.filter(b => b.per).sort((x, y) => rank(x) - rank(y) || (rank(x) === 2 ? y.per.to.localeCompare(x.per.to) : x.per.from.localeCompare(y.per.from)));
+  const st = list.map(b => budgetState(b, month)), tot = st.reduce((s, x) => s + x.lim, 0), sp = st.reduce((s, x) => s + x.spent, 0);
   return `<div class="bar-line">${monthSwitch()}${curSeg(list0)}</div>` +
     (list.length ? `<div class="card"><div class="budget" style="padding:0;border:0"><div class="h"><h2 style="margin:0;font-size:15px">${L("Total des budgets")}</h2><span class="amt">${fmt(sp, cur)}</span></div><div class="track" aria-hidden="true"><i class="${sp > tot ? "crit" : sp >= .8 * tot ? "warn" : ""}" style="width:${Math.min(100, tot ? sp / tot * 100 : 0)}%"></i></div><small><span>${L("dépensés sur ")}${fmt(tot, cur)}</span><span>${tot - sp >= 0 ? L("Reste ") + fmt(tot - sp, cur) : L("Dépassement de ") + fmt(sp - tot, cur)}</span></small></div></div>` : "") +
-    `<h2 class="sr">${L("Budgets par catégorie")}</h2><ul class="card rows">${list.length ? list.map(b => {
-      const s = budgetState(b, month), n = catLabel(b.cat), rest = b.limit - s.spent, c = cat(b.cat);
-      const sr = `${n}${c && !c.parent && kids(c.id).length ? L(", sous-catégories comprises") : ""} : ${say(s.spent, b.cur)}${L(" dépensés sur ")}${say(b.limit, b.cur)}, ${Math.round(s.r * 100)} %. ${s.label}. ${rest >= 0 ? L("Reste ") + say(rest, b.cur) : L("Dépassement de ") + say(-rest, b.cur)}${L(". Modifier")}`;
-      return `<li><button type="button" class="budget" data-act="edit-budget" data-id="${esc(b.id)}" aria-label="${esc(sr)}"><span class="h"><b>${esc(n)}</b><span class="state ${s.cls}">${s.label}</span></span><span class="track"><i class="${s.cls}" style="width:${Math.min(100, s.r * 100)}%"></i></span><small><span class="num">${fmt(s.spent, b.cur)}${L(" sur ")}${fmt(b.limit, b.cur)}</span><span class="num">${rest >= 0 ? L("Reste ") + fmt(rest, b.cur) : L("Dépassement de ") + fmt(-rest, b.cur)}</span></small></button></li>`;
-    }).join("") : `<li class="empty">${L("Aucun budget en ")}${esc(plural(cur))}${L(". Fixez un plafond mensuel par catégorie pour être averti avant de le dépasser.")}</li>`}</ul>
-    ${proLimit(`<button type="button" class="btn ghost" data-act="new-budget">${L("Ajouter un budget")}</button>`, L("Ajouter un budget"), "bud", S.meta.budgets.length, FREE.bud, L("budget"), L("budgets"))}
-    <p class="hint">${L("Le budget d'une catégorie principale compte aussi les dépenses de ses sous-catégories.")}</p>`;
+    (list.length || !pers.length ? `<h2 class="sr">${L("Budgets par catégorie")}</h2><ul class="card rows">${list.length ? list.map((b, i) => budRow(b, st[i])).join("") : `<li class="empty">${L("Aucun budget en ")}${esc(plural(cur))}${L(". Fixez un plafond mensuel par catégorie pour être averti avant de le dépasser.")}</li>`}</ul>` : "") +
+    (pers.length ? `<h2 class="sec-h">${L("Budgets sur une période")}</h2><ul class="card rows">${pers.map(b => budRow(b, budgetState(b, month))).join("")}</ul>` : "") +
+    `${proLimit(`<button type="button" class="btn ghost" data-act="new-budget">${L("Ajouter un budget")}</button>`, L("Ajouter un budget"), "bud", S.meta.budgets.length, FREE.bud, L("budget"), L("budgets"))}
+    <p class="hint">${L("Le budget d'une catégorie principale compte aussi les dépenses de ses sous-catégories.")} ${L("Un budget peut reporter au mois suivant ce qui n'a pas été dépensé, ou couvrir une période précise : Ramadan, vacances, rentrée.")}</p>`;
 }
 
 /* ---------- prêts ---------- */
