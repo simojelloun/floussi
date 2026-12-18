@@ -9,7 +9,8 @@
     "mettre-a-jour": "npm run copier-web && node scripts/configurer-natif.mjs && npx cap sync",
     "ouvrir-android": "npx cap open android",
     "ouvrir-ios": "npx cap open ios",
-    "copier-web": "node scripts/copier-web.mjs"
+    "copier-web": "node scripts/copier-web.mjs",
+    "widget-ios": "ruby scripts/ajouter-widget-ios.rb && npm run mettre-a-jour"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",

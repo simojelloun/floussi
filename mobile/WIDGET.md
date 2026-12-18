@@ -11,6 +11,8 @@ Les fichiers natifs sont dans `mobile/natif/` ; `scripts/configurer-natif.mjs` (
 
 ## Android : rien à faire à la main
 
+Le script règle aussi Gradle (9.2.1) et le téléchargement automatique de Java 21, nécessaires avec le Java 25 d'Android Studio récent.
+
 ```
 cd mobile
 npm run mettre-a-jour      (ou « npm run preparer-android » si le dossier android/ n'existe pas encore)
@@ -19,22 +21,27 @@ npm run ouvrir-android
 
 Lancez l'appli (▶), quittez-la, puis sur l'écran d'accueil : appui long › **Widgets** › **Floussi**. Le script a ajouté le widget (`FloussiWidget.java`, mise en page, déclaration dans `AndroidManifest.xml`) et une `MainActivity.java` qui le redessine en quittant l'appli.
 
-## iPhone : une seule fois dans Xcode (10 minutes)
+## iPhone : automatique (recommandé)
 
-Apple n'autorise pas à créer un widget sans Xcode. Une fois ces étapes faites, `npm run mettre-a-jour` s'occupe de tout le reste.
+Une seule fois, dans un terminal ouvert dans `mobile/` :
 
-1. `cd mobile`, puis `npm run mettre-a-jour` et `npm run ouvrir-ios`.
-2. **Créer le widget** : menu **File › New › Target… › Widget Extension** › Next.
-   - Product Name : **FloussiWidget** (exactement).
-   - **Décochez** « Include Live Activity », « Include Control » et « Include Configuration App Intent ».
-   - Finish, puis **Activate** si Xcode le demande.
-3. **Groupe d'applis partagé** (pour que le widget lise le solde) :
-   - Cliquez sur le projet **App** (en haut à gauche) › cible **App** › onglet **Signing & Capabilities** › **+ Capability** › **App Groups** › **+** › tapez `group.io.github.simojelloun.floussi` › OK.
-   - Même chose pour la cible **FloussiWidgetExtension** : + Capability › App Groups › cochez le même groupe `group.io.github.simojelloun.floussi`.
-   - Vérifiez que les deux cibles utilisent la même **Team** (votre compte développeur).
-4. Cible **FloussiWidgetExtension** › onglet **General** › **Minimum Deployments** : mettez la même version d'iOS que la cible App.
-5. Dans le terminal : `npm run mettre-a-jour` (le code du widget est copié dans `ios/App/FloussiWidget/FloussiWidget.swift`).
-6. Choisissez le schéma **App** en haut, votre iPhone, puis ▶. Quittez l'appli, puis appui long sur l'écran d'accueil › **+** › **Floussi**.
+```
+gem install --user-install xcodeproj      (une seule fois sur le Mac)
+npm run widget-ios
+npm run ouvrir-ios
+```
+
+`npm run widget-ios` (script `scripts/ajouter-widget-ios.rb`) ajoute au projet Xcode la cible **FloussiWidgetExtension**, le groupe d'applis `group.io.github.simojelloun.floussi` sur l'appli et sur le widget, et intègre le widget dans l'appli. On peut le relancer sans risque.
+
+Il reste à faire dans Xcode : **Signing & Capabilities** › choisir votre **Team** pour la cible **App**, puis pour **FloussiWidgetExtension** ; puis ▶ sur votre iPhone. Quittez l'appli une fois, puis appui long sur l'écran d'accueil › **+** › **Floussi**.
+
+### En secours : à la main dans Xcode
+
+1. `npm run mettre-a-jour` puis `npm run ouvrir-ios`.
+2. **File › New › Target… › Widget Extension** › Product Name **FloussiWidget** ; décochez « Include Live Activity », « Include Control » et « Include Configuration App Intent ».
+3. Cibles **App** et **FloussiWidgetExtension** › **Signing & Capabilities** › **+ Capability** › **App Groups** › `group.io.github.simojelloun.floussi`.
+4. Cible **FloussiWidgetExtension** › **General** › **Minimum Deployments** : même version d'iOS que la cible App.
+5. `npm run mettre-a-jour` (copie le code du widget), puis ▶.
 
 Petit widget : le toucher ouvre la saisie d'une dépense. Widget moyen : le bouton « + Dépense » ouvre la saisie, le reste ouvre l'appli.
 

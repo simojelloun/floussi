@@ -60,6 +60,18 @@ if (existsSync(manifest)) {
     for (const k of ["compileSdkVersion", "targetSdkVersion"]) v = v.replace(new RegExp("(" + k + "\\s*=\\s*)(\\d+)"), (m, a, n) => { if (+n >= MIN) return m; ch = true; return a + MIN; });
     if (ch) { writeFileSync(vg, v); console.log("Android : niveau d'API cible porté à " + MIN + " (exigé par Google Play)."); }
   }
+  // Android Studio récent fournit Java 25, que Gradle 8 ne sait pas lire : on passe à Gradle 9.2.1.
+  const gw = "android/gradle/wrapper/gradle-wrapper.properties";
+  if (existsSync(gw)) {
+    const g = readFileSync(gw, "utf8"), m = g.match(/gradle-(\d+)\.(\d+)(?:\.(\d+))?-(?:all|bin)\.zip/);
+    if (m && (+m[1] < 9 || (+m[1] === 9 && +m[2] < 2))) { writeFileSync(gw, g.replace(m[0], "gradle-9.2.1-bin.zip")); console.log("Android : Gradle passé en 9.2.1 (compatible avec le Java d'Android Studio)."); }
+  }
+  // Certains modules Capacitor exigent Java 21 : Gradle le télécharge tout seul s'il n'est pas installé.
+  const sg = "android/settings.gradle";
+  if (existsSync(sg)) {
+    const s = readFileSync(sg, "utf8");
+    if (!s.includes("foojay-resolver-convention")) { writeFileSync(sg, "plugins {\n    // Télécharge automatiquement le Java 21 exigé par certains modules Capacitor\n    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'\n}\n\n" + s); console.log("Android : téléchargement automatique de Java 21 activé."); }
+  }
 }
 
 // ----- iOS -----
@@ -104,7 +116,7 @@ if (existsSync(plist)) {
   }
   // Le code du widget est copié dès que la cible « FloussiWidget » existe dans Xcode (étape à faire une fois, voir WIDGET.md).
   if (existsSync("ios/App/FloussiWidget")) { copyFileSync("natif/ios/FloussiWidget/FloussiWidget.swift", "ios/App/FloussiWidget/FloussiWidget.swift"); console.log("iOS : code du widget copié dans ios/App/FloussiWidget/."); }
-  else console.log("iOS : pour le widget, créez une fois la cible « FloussiWidget » dans Xcode (WIDGET.md), puis relancez « npm run mettre-a-jour ».");
+  else console.log("iOS : pour le widget, lancez une fois « npm run widget-ios » (voir WIDGET.md).");
   // Déclaration de confidentialité d'Apple (aucune donnée collectée, aucun suivi).
   const pm = "ios/App/App/PrivacyInfo.xcprivacy";
   if (!existsSync(pm) && existsSync("ios-extras/PrivacyInfo.xcprivacy")) { copyFileSync("ios-extras/PrivacyInfo.xcprivacy", pm); console.log("iOS : PrivacyInfo.xcprivacy copié. À FAIRE UNE FOIS dans Xcode : glissez ce fichier depuis le Finder sur le dossier « App » (cochez la cible App)."); }
