@@ -432,6 +432,69 @@ function fisSave(F, f, dc, rate) {
     <div class="fis-tot"><span><i class="r" aria-hidden="true"></i>${L("Revenus")} <b class="num">${fmt(f.rev, dc)}</b></span><span><i class="d" aria-hidden="true"></i>${L("Dépenses")} <b class="num">${fmt(f.dep, dc)}</b></span></div></section>`;
 }
 
+/* ---------- carrousel du premier graphe des statistiques : on fait défiler d'autres graphes ---------- */
+let carI = 0;
+function statCarousel(F, f, dc, first) {
+  const v = t => conv(t.amt, acc(t.acc).cur, dc), t0 = today();
+  const dayN = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5) + 1;
+  const pr = prevRange(range), all = allTx().filter(t => t.t === "dep" && F.has(acc(t.acc)));
+  const deps = all.filter(t => t.date >= range.from && t.date <= range.to), prev = all.filter(t => t.date >= pr.from && t.date <= pr.to);
+  const head = (t, extra) => `<div class="car-h"><h3>${t}</h3>${extra || ""}</div>`;
+  const none = `<p class="empty">${L("Aucune dépense")}</p>`;
+  /* 2. rythme : dépenses cumulées, comparées à la période précédente */
+  const len = Math.min(400, dayN(range.from, range.to)), plen = dayN(pr.from, pr.to), end = range.to < t0 ? range.to : (t0 < range.from ? range.to : t0);
+  const perDay = {}, perPrev = {}; deps.forEach(t => perDay[t.date] = (perDay[t.date] || 0) + v(t)); prev.forEach(t => perPrev[t.date] = (perPrev[t.date] || 0) + v(t));
+  const cur = [], prv = []; let a1 = 0, a2 = 0;
+  for (let i = 0; i < len; i++) { const d = addDays(range.from, i); if (i < plen) a2 += perPrev[addDays(pr.from, i)] || 0; prv.push(a2); if (d <= end) { a1 += perDay[d] || 0; cur.push(a1); } }
+  const same = cur.length ? prv[cur.length - 1] : 0, mx = niceMax(Math.max(a1, a2, 1)), X0 = 36, W = 294, Y0 = 6, H = 96;
+  const px = i => len === 1 ? X0 + W / 2 : X0 + i / (len - 1) * W, py = y => Y0 + H - y / mx * H, line = arr => arr.map((y, i) => (i ? "L" : "M") + px(i).toFixed(1) + " " + py(y).toFixed(1)).join(" ");
+  const pc = same ? Math.round((a1 - same) / same * 100) : null;
+  const evo = pc === null ? "" : `<span class="evo ${pc > 0 ? "neg" : "pos"}">${pc === 0 ? "=" : (pc > 0 ? "▲ " : "▼ ") + Math.abs(pc) + " %"}<span class="sr"> ${L("par rapport à la même date de la période précédente")}</span></span>`;
+  const rythme = head(L("Rythme des dépenses"), evo) + `<p class="car-big num">${fmt(a1, dc)}</p>
+    <p class="sr">${L("Dépenses cumulées")} : ${say(a1, dc)}. ${L("Période précédente, à la même date")} : ${say(same, dc)}.</p>
+    <svg class="chart" viewBox="0 0 340 ${H + 24}" aria-hidden="true">${[0, .5, 1].map(k => `<line class="grid" x1="${X0}" x2="${X0 + W}" y1="${py(mx * k)}" y2="${py(mx * k)}"/><text x="${X0 - 5}" y="${py(mx * k) + 3}" text-anchor="end">${compact(mx * k)}</text>`).join("")}
+      <path d="${line(prv)}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4"/>${cur.length ? `<path class="line" pathLength="1" d="${line(cur)}" fill="none" stroke="var(--s2)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${px(cur.length - 1).toFixed(1)}" cy="${py(a1).toFixed(1)}" r="3.5" fill="var(--s2)"/>` : ""}
+      <text x="${X0}" y="${Y0 + H + 16}">${dm(range.from).slice(0, 5)}</text><text x="${X0 + W}" y="${Y0 + H + 16}" text-anchor="end">${dm(range.to).slice(0, 5)}</text></svg>
+    <div class="legend" aria-hidden="true"><span><i style="background:var(--s2)"></i>${L("Cette période")}</span><span><i style="background:var(--muted)"></i>${L("Période précédente")}</span></div>`;
+  /* 3. principales catégories de dépenses, en une barre */
+  const sp = Object.entries(f.byTop.dep).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), tot = sp.reduce((z, x) => z + x[1], 0) || 1;
+  const segs = sp.slice(0, 4).map(([c, x]) => ({c, x, col: cat(c)?.color || "var(--s1)", n: catName(c)})), rest = sp.slice(4).reduce((z, x) => z + x[1], 0);
+  if (rest > 0) segs.push({x: rest, col: "var(--other)", n: L("Autres")});
+  const cats = head(L("Principales catégories")) + (sp.length ? `<div class="stack car-stack" aria-hidden="true">${segs.map(s => `<i style="width:${(s.x / tot * 100).toFixed(1)}%;background:${esc(s.col)}"></i>`).join("")}</div>
+    <ul class="car-leg">${segs.map(s => `<li>${s.c ? `<button type="button" class="linkbtn" data-act="cat-detail" data-id="${esc(s.c)}" aria-label="${esc(s.n + ", " + Math.round(s.x / tot * 100) + " %, " + say(s.x, dc) + L(". Voir le détail"))}">` : "<span>"}<span class="dot" style="background:${esc(s.col)}" aria-hidden="true"></span><span class="n">${esc(s.n)}</span><span class="num">${Math.round(s.x / tot * 100)} %</span><b class="num">${fmt(s.x, dc)}</b>${s.c ? "</button>" : "</span>"}</li>`).join("")}</ul>` : none);
+  /* 4. jours de la semaine */
+  const wd = Array(7).fill(0); deps.forEach(t => { const [y, m, d] = t.date.split("-").map(Number); wd[(new Date(y, m - 1, d).getDay() + 6) % 7] += v(t); }); for (let i = 0; i < 7; i++) wd[i] = Math.max(0, wd[i]);
+  const wsum = wd.reduce((z, x) => z + x, 0), wmax = Math.max(...wd, 1), wtop = wd.indexOf(Math.max(...wd));
+  const wn = [...Array(7)].map((_, i) => new Intl.DateTimeFormat(LOCALE, {weekday: "short"}).format(new Date(2024, 0, 1 + i)).replace(".", "")), wl = [...Array(7)].map((_, i) => new Intl.DateTimeFormat(LOCALE, {weekday: "long"}).format(new Date(2024, 0, 1 + i)));
+  const week = head(L("Jours de la semaine")) + (wsum ? `<p class="sr">${wl.map((n, i) => n + " : " + say(wd[i], dc)).join(". ")}</p><div class="wk car-wk" aria-hidden="true">${wd.map((x, i) => `<div class="wkc${i === wtop ? " top" : ""}"><span class="num">${x ? Math.round(x / wsum * 100) + "%" : ""}</span><div class="wkb"><i style="height:${Math.max(3, x / wmax * 100)}%;--i:${i}"></i></div><small>${esc(wn[i])}</small></div>`).join("")}</div>
+    <small class="hint">${L("Jour le plus dépensier :")} <b>${esc(wl[wtop])}</b></small>` : none);
+  const S_ = [[L("Résumé"), first], [L("Rythme des dépenses"), `<section class="card car-card">${rythme}</section>`], [L("Principales catégories"), `<section class="card car-card">${cats}</section>`], [L("Jours de la semaine"), `<section class="card car-card">${week}</section>`]];
+  const n = S_.length; if (carI >= n) carI = 0;
+  return `<div class="car" role="region" aria-roledescription="${esc(L("carrousel"))}" aria-label="${esc(L("Graphiques de la période"))}">
+    <div class="car-t" tabindex="-1">${S_.map(([t, h], i) => `<div class="car-s" role="group" aria-roledescription="${esc(L("graphique"))}" aria-label="${esc((i + 1) + " / " + n + " : " + t)}"${i === carI ? "" : ' aria-hidden="true" inert'}>${h}</div>`).join("")}</div>
+    <div class="car-dots" role="group" aria-label="${esc(L("Choisir un graphique"))}">${S_.map(([t], i) => `<button type="button" data-act="car-go" data-n="${i}" aria-label="${esc(t)}"${i === carI ? ' aria-current="true"' : ""}></button>`).join("")}</div></div>`;
+}
+/* position du carrousel : suit le défilement, et revient au même graphique après chaque affichage */
+function carSync(tr, idx) {
+  const sl = tr.children, dots = tr.parentElement.querySelectorAll(".car-dots button");
+  [...sl].forEach((s, i) => { if (i === idx) { s.removeAttribute("aria-hidden"); s.inert = false; } else { s.setAttribute("aria-hidden", "true"); s.inert = true; } });
+  dots.forEach((d, i) => i === idx ? d.setAttribute("aria-current", "true") : d.removeAttribute("aria-current"));
+  if (sl[idx]) tr.style.height = sl[idx].offsetHeight + "px";
+}
+function carGo(tr, idx, smooth) {
+  const n = tr.children.length; idx = Math.max(0, Math.min(n - 1, idx)); carI = idx;
+  const rtl = getComputedStyle(tr).direction === "rtl";
+  tr.scrollTo({left: idx * tr.clientWidth * (rtl ? -1 : 1), behavior: smooth && matchMedia("(prefers-reduced-motion: no-preference)").matches ? "smooth" : "instant"});
+  carSync(tr, idx);
+}
+function carRestore(root) { const tr = root.querySelector(".car-t"); if (tr) carGo(tr, carI, false); }
+document.addEventListener("scroll", e => {
+  const tr = e.target; if (!tr.classList || !tr.classList.contains("car-t")) return;
+  const idx = Math.round(Math.abs(tr.scrollLeft) / Math.max(1, tr.clientWidth));
+  if (idx !== carI) { carI = idx; carSync(tr, idx); }
+}, true);
+addEventListener("resize", () => { const tr = document.querySelector("#view .car-t"); if (tr) carGo(tr, carI, false); });
+
 function vAccueil() {
   const nowYm = today().slice(0, 7), list = usedCurs();
   const colH = c => {
@@ -945,7 +1008,7 @@ function vStats() {
   const al = statAccLabel(F);
   return `<div class="bar-line"><button type="button" class="period" data-act="period" aria-label="${esc(L("Période : ") + presetLabel() + L(", du ") + longDate(range.from) + L(" au ") + longDate(range.to) + L(". Changer"))}"><b>${esc(presetLabel())}</b><small>${dm(range.from)} – ${dm(range.to)}</small><span aria-hidden="true">▾</span></button>
       <button type="button" class="period" data-act="stat-accs" aria-label="${esc(L("Comptes : ") + al + L(". Changer"))}"><b>${esc(al)}</b><small>${plur(F.ids.length, L("compte"), L("comptes"))} · ${esc(sym(dc))}</small><span aria-hidden="true">▾</span></button></div>
-    <h2 class="sr">${L("Résumé de la période, en ")}${esc(word)}</h2>${isFissa() ? fisSave(F, f, dc, rate) : tiles}
+    <h2 class="sr">${L("Résumé de la période, en ")}${esc(word)}</h2>${statCarousel(F, f, dc, isFissa() ? fisSave(F, f, dc, rate) : tiles)}
     <div class="seg wide" role="group" aria-label="${L("Vue")}">${V.map(([k, l]) => `<button type="button" data-act="statview" data-v="${k}" aria-pressed="${statView === k}">${l}</button>`).join("")}</div>
     ${body}
     ${conv1 ? `<p class="hint">${L("Montants convertis en")} ${esc(word)} ${L("au cours saisi dans les Réglages.")}</p>` : ""}`;
