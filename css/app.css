@@ -939,9 +939,16 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 :root[data-style="fissa"] .ledger.fis::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("../zellige.jpg") 100% 0/230px;mix-blend-mode:soft-light;opacity:.55;-webkit-mask-image:radial-gradient(circle at 100% 0,#000 0,rgba(0,0,0,.6) 28%,transparent 62%);mask-image:radial-gradient(circle at 100% 0,#000 0,rgba(0,0,0,.6) 28%,transparent 62%)}
 [dir="rtl"][data-style="fissa"] .ledger.fis::before{background-position:0 0;-webkit-mask-image:radial-gradient(circle at 0 0,#000 0,rgba(0,0,0,.6) 28%,transparent 62%);mask-image:radial-gradient(circle at 0 0,#000 0,rgba(0,0,0,.6) 28%,transparent 62%)}
 :root[data-style="fissa"] .ledger.fis > *{position:relative}
-:root[data-style="fissa"] .ledger.fis .fis-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.14)}
-:root[data-style="fissa"] .ledger.fis .fis-top .lab{letter-spacing:.1em}
-:root[data-style="fissa"] .ledger.fis .fis-top b{font-size:14px;font-weight:600;color:var(--hero-ink)}
+/* solde total toutes devises : grand chiffre en tête, filet doré avec un losange au centre */
+:root[data-style="fissa"] .ledger.fis .fis-top{display:block;margin:0 0 14px;padding:0 0 16px}
+:root[data-style="fissa"] .ledger.fis .fis-top::before{content:"";position:absolute;inset-inline:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--rule) 70%,transparent) 30%,color-mix(in srgb,var(--rule) 70%,transparent) 70%,transparent)}
+:root[data-style="fissa"] .ledger.fis .fis-top::after{content:"";position:absolute;left:50%;bottom:-3.5px;width:7px;height:7px;margin-left:-3.5px;background:var(--rule);transform:rotate(45deg);border-radius:1px;box-shadow:0 0 0 3px color-mix(in srgb,var(--hero) 85%,#000)}
+:root[data-style="fissa"] .ledger.fis .fis-tl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}
+:root[data-style="fissa"] .ledger.fis .fis-tl .lab{letter-spacing:.12em}
+:root[data-style="fissa"] .ledger.fis .fis-in{font-size:11px;font-weight:600;letter-spacing:.04em;padding:3px 10px;border-radius:999px;color:var(--rule);background:color-mix(in srgb,var(--rule) 14%,transparent);border:1px solid color-mix(in srgb,var(--rule) 40%,transparent);white-space:nowrap}
+:root[data-style="fissa"] .ledger.fis .fis-sum{margin:4px 0 0;text-align:start;font-family:var(--display);font-size:clamp(30px,9vw,38px);font-weight:700;line-height:1.1;letter-spacing:-.02em;color:var(--hero-ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-shadow:0 2px 14px rgba(0,0,0,.18)}
+:root[data-style="fissa"] .ledger.fis .fis-sum small{font-size:.5em;font-weight:500;letter-spacing:0;color:var(--hero-muted)}
+[dir="rtl"][data-style="fissa"] .ledger.fis .fis-sum{text-align:right}
 :root[data-style="fissa"] .fis-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 :root[data-style="fissa"] .fis-cols.one{grid-template-columns:1fr}
 :root[data-style="fissa"] .fis-cols li{min-width:0;padding-inline:14px}

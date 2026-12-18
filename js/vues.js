@@ -421,11 +421,11 @@ function curOps(c) {
 }
 function accOps(id) { if (!$("#wrap").hidden) closeSheet(); opAcc = id; opPreset = "month"; opRange = presetRange("month"); filter = "all"; query = ""; if (tab === "operations") render(); else location.hash = "operations"; }
 function fisHero(oc, list, nowYm) {
-  const tot = S.meta.accounts.reduce((s, a) => s + conv(balance(a), a.cur, oc), 0);
+  const tot = S.meta.accounts.reduce((s, a) => s + conv(balance(a), a.cur, oc), 0), tm = NF.format(Math.abs(tot) / 100).match(/^(.*?)(\D\d{1,2})?$/);
   const col = c => { const v = S.meta.accounts.filter(a => a.cur === c).reduce((s, a) => s + balance(a), 0), f = monthFlows(nowYm, curF(c)), m = NF.format(Math.abs(v) / 100).match(/^(.*?)(\D\d{1,2})?$/);
     return `<li><button type="button" class="fis-col" data-act="cur-ops" data-c="${esc(c)}" aria-label="${esc(L(curOf(c).name) + L(", solde ") + say(v, c) + ". " + L("Revenus du mois ") + say(f.rev, c) + ". " + L("Dépenses du mois ") + say(f.dep, c) + ". " + L("Voir les opérations"))}"><span class="lab" aria-hidden="true">${esc(L(curOf(c).name))}</span><span class="big num"><span class="sr">${L("Solde total : ")}${esc(fmt(v, c))}</span><span aria-hidden="true">${v < 0 ? "−" : ""}${esc(m[1])}<small>${esc(m[2] || "")} ${esc(sym(c))}</small></span></span>
       <span class="fis-fl"><span><i class="r" aria-hidden="true"></i>${L("Revenus du mois ")}</span><b class="num">+${fmt(f.rev, c)}</b></span><span class="fis-fl"><span><i class="d" aria-hidden="true"></i>${L("Dépenses du mois ")}</span><b class="num">−${fmt(f.dep, c)}</b></span></button></li>`; };
-  return `<section class="ledger fis" aria-label="${L("Soldes par devise")}">${list.length > 1 ? `<p class="fis-top"><span class="lab">${L("Solde total")} · ${esc(plural(oc))}</span><b class="num">${fmt(tot, oc)}</b></p>` : ""}
+  return `<section class="ledger fis" aria-label="${L("Soldes par devise")}">${list.length > 1 ? `<div class="fis-top"><p class="fis-tl"><span class="lab">${L("Solde total")}</span><span class="fis-in">${esc(plural(oc))}</span></p><p class="fis-sum num"><span class="sr">${L("Solde total : ")}${esc(fmt(tot, oc))}</span><span aria-hidden="true">${tot < 0 ? "−" : ""}${esc(tm[1])}<small>${esc(tm[2] || "")} ${esc(sym(oc))}</small></span></p></div>` : ""}
     <ul class="fis-cols plain ${list.length === 1 ? "one" : ""}">${list.map(col).join("")}</ul></section>`;
 }
 function fisActions() {
