@@ -478,44 +478,59 @@ function statCarousel(F, f, dc, first) {
   const S_ = [[L("Résumé"), first], [L("Rythme des dépenses"), `<section class="card car-card">${rythme}</section>`], [L("Principales catégories"), `<section class="card car-card">${cats}</section>`], [L("Jours de la semaine"), `<section class="card car-card">${week}</section>`]];
   const n = S_.length; if (carI >= n) carI = 0;
   return `<div class="car" role="region" aria-roledescription="${esc(L("carrousel"))}" aria-label="${esc(L("Graphiques de la période"))}">
-    <div class="car-t" tabindex="-1">${S_.map(([t, h], i) => `<div class="car-s" role="group" aria-roledescription="${esc(L("graphique"))}" aria-label="${esc((i + 1) + " / " + n + " : " + t)}"${i === carI ? "" : ' aria-hidden="true" inert'}>${h}</div>`).join("")}</div>
+    <div class="car-t"><div class="car-r">${S_.map(([t, h], i) => `<div class="car-s" role="group" aria-roledescription="${esc(L("graphique"))}" aria-label="${esc((i + 1) + " / " + n + " : " + t)}"${i === carI ? "" : ' aria-hidden="true" inert'}>${h}</div>`).join("")}</div></div>
     <div class="car-dots" role="group" aria-label="${esc(L("Choisir un graphique"))}">${S_.map(([t], i) => `<button type="button" data-act="car-go" data-n="${i}" aria-label="${esc(t)}"${i === carI ? ' aria-current="true"' : ""}></button>`).join("")}</div></div>`;
 }
-/* position du carrousel : suit le défilement, et revient au même graphique après chaque affichage */
-/* points seuls : rien qui change la mise en page pendant le geste (sinon le navigateur peut s'arrêter entre deux graphes) */
-function carDots(tr, idx) { tr.parentElement.querySelectorAll(".car-dots button").forEach((d, i) => i === idx ? d.setAttribute("aria-current", "true") : d.removeAttribute("aria-current")); }
+/* balayage piloté par l'appli (pas le défilement du navigateur) : à la fin du geste, on est toujours sur un graphique entier */
+const carRail = tr => tr.firstElementChild;
+const carRtl = tr => getComputedStyle(tr).direction === "rtl";
+function carPlace(tr, idx, dx, anim) {
+  const r = carRail(tr); r.style.transition = anim && matchMedia("(prefers-reduced-motion: no-preference)").matches ? "" : "none";
+  r.style.transform = `translate3d(${(carRtl(tr) ? 1 : -1) * idx * tr.clientWidth + dx}px,0,0)`;
+}
 function carSync(tr, idx) {
-  const sl = tr.children;
+  const sl = carRail(tr).children;
   [...sl].forEach((s, i) => { if (i === idx) { s.removeAttribute("aria-hidden"); s.inert = false; } else { s.setAttribute("aria-hidden", "true"); s.inert = true; } });
-  carDots(tr, idx);
+  tr.parentElement.querySelectorAll(".car-dots button").forEach((d, i) => i === idx ? d.setAttribute("aria-current", "true") : d.removeAttribute("aria-current"));
   if (sl[idx]) tr.style.height = sl[idx].offsetHeight + "px";
 }
-const carIdx = tr => Math.max(0, Math.min(tr.children.length - 1, Math.round(Math.abs(tr.scrollLeft) / Math.max(1, tr.clientWidth))));
-function carGo(tr, idx, smooth) {
-  const n = tr.children.length; idx = Math.max(0, Math.min(n - 1, idx)); carI = idx; carTo = smooth ? idx : -1;
-  const rtl = getComputedStyle(tr).direction === "rtl";
-  tr.scrollTo({left: idx * tr.clientWidth * (rtl ? -1 : 1), behavior: smooth && matchMedia("(prefers-reduced-motion: no-preference)").matches ? "smooth" : "instant"});
-  carSync(tr, idx); if (smooth) carSettle(tr);
+function carGo(tr, idx, anim) {
+  idx = Math.max(0, Math.min(carRail(tr).children.length - 1, idx)); carI = idx;
+  carPlace(tr, idx, 0, anim); carSync(tr, idx);
 }
 function carRestore(root) { const tr = root.querySelector(".car-t"); if (tr) carGo(tr, carI, false); }
-/* fin du geste : on se cale toujours sur le graphique le plus proche, même si l'aimantation du navigateur a lâché en route */
-let carTouch = false, carT = 0, carTo = -1;
-function carSettle(tr) {
-  clearTimeout(carT);
-  carT = setTimeout(() => {
-    if (carTouch || !tr.isConnected) return;
-    const idx = carTo >= 0 ? carTo : carIdx(tr), off = Math.abs(Math.abs(tr.scrollLeft) - idx * tr.clientWidth);
-    if (off > 1) carGo(tr, idx, true); else { carTo = -1; if (idx !== carI || tr.children[idx].inert) { carI = idx; carSync(tr, idx); } }
-  }, 140);
+let carD = null, carNoClick = false;
+document.addEventListener("pointerdown", e => {
+  const tr = e.target.closest && e.target.closest("#view .car-t"); if (!tr || e.button > 0) return;
+  carD = {tr, x: e.clientX, y: e.clientY, dx: 0, on: false, pid: e.pointerId, t: performance.now(), vx: 0, lx: e.clientX, lt: performance.now()};
+});
+document.addEventListener("pointermove", e => {
+  const d = carD; if (!d || e.pointerId !== d.pid) return;
+  const dx = e.clientX - d.x, dy = e.clientY - d.y;
+  if (!d.on) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { carD = null; return; } if (Math.abs(dx) < 8) return; d.on = true; try { d.tr.setPointerCapture(e.pointerId); } catch (_) {} }
+  const now = performance.now(); if (now > d.lt) { d.vx = (e.clientX - d.lx) / (now - d.lt); d.lx = e.clientX; d.lt = now; }
+  const n = carRail(d.tr).children.length, fwd = carRtl(d.tr) ? dx : -dx, edge = (carI === 0 && fwd < 0) || (carI === n - 1 && fwd > 0);
+  d.dx = edge ? dx / 3 : dx; carPlace(d.tr, carI, d.dx, false);
+});
+function carEnd(e) {
+  const d = carD; if (!d || e.pointerId !== d.pid) return; carD = null;
+  if (!d.on) return;
+  carNoClick = true; setTimeout(() => { carNoClick = false; }, 0);
+  const w = d.tr.clientWidth, sign = carRtl(d.tr) ? 1 : -1, fwd = sign * d.dx, v = sign * d.vx;
+  const step = e.type === "pointercancel" ? 0 : fwd > w * .2 || v > .35 ? 1 : fwd < -w * .2 || v < -.35 ? -1 : 0;
+  carGo(d.tr, carI + step, true);
 }
-document.addEventListener("scroll", e => {
-  const tr = e.target; if (!tr.classList || !tr.classList.contains("car-t")) return;
-  const idx = carIdx(tr); if (carTo < 0 && idx !== carI) { carI = idx; carDots(tr, idx); }
-  carSettle(tr);
-}, true);
-document.addEventListener("wheel", e => { if (e.target.closest && e.target.closest(".car-t")) carTo = -1; }, {passive: true});
-document.addEventListener("touchstart", e => { if (e.target.closest && e.target.closest(".car-t")) { carTouch = true; carTo = -1; } }, {passive: true});
-["touchend", "touchcancel"].forEach(ev => document.addEventListener(ev, e => { if (!carTouch || (e.touches && e.touches.length)) return; carTouch = false; const tr = document.querySelector("#view .car-t"); if (tr) carSettle(tr); }, {passive: true}));
+document.addEventListener("pointerup", carEnd); document.addEventListener("pointercancel", carEnd);
+document.addEventListener("click", e => { if (carNoClick && e.target.closest && e.target.closest(".car-t")) { e.stopPropagation(); e.preventDefault(); carNoClick = false; } }, true);
+/* pavé tactile : un mouvement horizontal fait passer d'un graphique à l'autre */
+let carW = 0, carWl = 0, carWlock = false;
+document.addEventListener("wheel", e => {
+  const tr = e.target.closest && e.target.closest("#view .car-t"); if (!tr || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+  e.preventDefault(); const now = performance.now(), gap = now - carWl; carWl = now;
+  if (gap > 250) { carWlock = false; carW = 0; } if (carWlock) return;
+  carW += e.deltaX; if (Math.abs(carW) < 30) return;
+  carWlock = true; const dir = (carW > 0 ? 1 : -1) * (carRtl(tr) ? -1 : 1); carW = 0; carGo(tr, carI + dir, true);
+}, {passive: false});
 addEventListener("resize", () => { const tr = document.querySelector("#view .car-t"); if (tr) carGo(tr, carI, false); });
 
 function vAccueil() {
