@@ -860,3 +860,29 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 .check.hide-op{gap:10px}.check.hide-op .chip{flex:none}
 .check.hide-op .t{flex:1;min-width:0;display:flex;flex-direction:column}.check.hide-op .t b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.check.hide-op .t small{color:var(--muted);font-size:12px}
 .check.hide-op .amt{flex:none;font-weight:600}
+
+/* ================= style « Foussayfissa » : bleu Majorelle, sable, safran, motif zellige =================
+   Les couleurs principales (--accent, --hero, --bg) viennent de FISSA dans js/preferences.js. */
+:root[data-style="fissa"]{--surface:#FFFDF8;--ink:#1C1B2E;--ink-2:#4E4860;--muted:#6B6577;--line:#E6DDCD;--track:#EDE5D6;--rule:#E8A33D;--hero-ink:#FFFFFF;--hero-muted:#D9DAFF;--other:#A39CAF;--fissa-nav:#1C1B2E;--fissa-on:#F4EFE6;--shadow:none}
+:root[data-style="fissa"][data-mode="dark"],:root[data-style="fissa"][data-theme="dark"]:not([data-mode="light"]){--ink:#F1EDE4;--ink-2:#CBC5D6;--muted:#A9A3B8;--line:#2E2C42;--track:#28263A;--other:#6F6982;--fissa-nav:#2A2940;--fissa-on:#F1EDE4}
+@media (prefers-color-scheme:dark){:root[data-style="fissa"]:not([data-theme="light"]):not([data-mode="light"]){--ink:#F1EDE4;--ink-2:#CBC5D6;--muted:#A9A3B8;--line:#2E2C42;--track:#28263A;--other:#6F6982;--fissa-nav:#2A2940;--fissa-on:#F1EDE4}}
+:root[data-style="fissa"] .card,:root[data-style="fissa"] .tile,:root[data-style="fissa"] .acard,:root[data-style="fissa"] .navb{border-radius:22px;border:1px solid var(--line);box-shadow:none}
+:root[data-style="fissa"] .gear{border-radius:22px;border:1px solid var(--line);box-shadow:none}
+:root[data-style="fissa"] .ledger{position:relative;background:var(--hero);border-radius:28px;box-shadow:0 14px 30px color-mix(in srgb,var(--hero) 30%,transparent)}
+:root[data-style="fissa"] .ledger::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23fff' stroke-width='1.6'%3E%3Crect x='12' y='12' width='32' height='32'/%3E%3Crect x='12' y='12' width='32' height='32' transform='rotate(45 28 28)'/%3E%3Ccircle cx='28' cy='28' r='6'/%3E%3C/g%3E%3C/svg%3E") 0 0/56px 56px;-webkit-mask-image:radial-gradient(circle at 100% 0,#000 0,#000 30%,transparent 72%);mask-image:radial-gradient(circle at 100% 0,#000 0,#000 30%,transparent 72%)}
+:root[data-style="fissa"] .ledger > div{position:relative}
+:root[data-style="fissa"] .ledger > div:nth-child(even){border-inline-start-color:rgba(255,255,255,.22)}
+:root[data-style="fissa"] .sec-h h2::before,:root[data-style="fissa"] h2.sec-h::before{background:var(--rule)}
+:root[data-style="fissa"] h3.day{color:color-mix(in srgb,var(--rule) 62%,var(--ink))}
+:root[data-style="fissa"] .chip.emo{background:color-mix(in srgb,var(--rule) 20%,var(--surface));box-shadow:none}
+:root[data-style="fissa"] nav.tabs{margin:0 12px calc(10px + env(safe-area-inset-bottom));padding:6px 4px;border-radius:32px;background:var(--fissa-nav);border:0;box-shadow:0 12px 30px rgba(28,27,46,.28)}
+:root[data-style="fissa"] nav.tabs a{color:#B9B5C6}
+:root[data-style="fissa"] nav.tabs a[aria-current]{color:#FFFFFF}
+:root[data-style="fissa"] nav.tabs a[aria-current] .ti{background:var(--fissa-on);color:#1C1B2E}
+:root[data-style="fissa"] .fab{bottom:calc(106px + env(safe-area-inset-bottom));border-radius:22px;background:var(--rule);color:#1C1B2E;box-shadow:0 10px 24px color-mix(in srgb,var(--rule) 45%,transparent)}
+:root[data-style="fissa"] .btn:not(.ghost):not(.danger){border-radius:14px}
+:root[data-style="fissa"] .seg{border-radius:14px}
+:root[data-style="fissa"] .seg label span,:root[data-style="fissa"] .seg button{border-radius:11px}
+:root[data-style="fissa"] #app{background:var(--bg)}
+:root[data-style="fissa"] nav.tabs a .ti{color:inherit}
+:root[data-style="fissa"] .pend .btn.sm:not(.ghost){background:var(--accent);color:var(--accent-ink)}

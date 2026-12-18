@@ -33,3 +33,16 @@ test("les fenêtres s'ouvrent et se ferment au clavier", async ({ page }) => {
   await expect(page.locator("#wrap")).toBeHidden();
   sansErreur(page);
 });
+
+test("style Foussayfissa : se choisit dans Apparence et revient au classique", async ({ page }) => {
+  await ouvrir(page);
+  await page.evaluate(() => { location.hash = "apparence"; });
+  await page.locator('label:has(#pstyle-fissa)').click();
+  await expect(page.locator("html")).toHaveAttribute("data-style", "fissa");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("carnet-prefs")).style)).toBe("fissa");
+  for (const e of ["accueil", "operations", "stats"]) { await page.evaluate(e => { location.hash = e; }, e); await expect(page.locator("#view")).not.toBeEmpty(); }
+  await page.evaluate(() => { location.hash = "apparence"; });
+  await page.locator('label:has(#pstyle-classic)').click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-style", /./);
+  sansErreur(page);
+});
