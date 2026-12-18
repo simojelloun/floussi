@@ -114,7 +114,8 @@ document.addEventListener("click", e => {
   else if (a === "stat-unhide") { statHide.clear(); statHideCat.clear(); render(); announce(L("Tout est affiché")); const b = $("#view [data-act=stat-hide]"); if (b) b.focus(); }
   else if (a === "period") openPeriod(el.dataset.t);
   else if (a === "op-month") { const m = shiftMonth(opRange.from.slice(0, 7), +el.dataset.n); opRange = {from: m + "-01", to: lastDay(m)}; opPreset = m === today().slice(0, 7) ? "month" : "custom"; render(); announce(cap1(monthName(m)) + ", " + plur(opsList().length, L("opération"), L("opérations"))); }
-  else if (a === "acc-ops") { opAcc = id; opPreset = "month"; opRange = presetRange("month"); filter = "all"; query = ""; if (tab === "operations") render(); else location.hash = "operations"; }
+  else if (a === "acc-ops") accOps(id);
+  else if (a === "cur-ops") curOps(el.dataset.c);
   else if (a === "pins") openPins();
   else if (a === "neg") { const inp = document.getElementById(el.dataset.for); if (inp) { const x = inp.value.trim().replace(/^−/, "-"); inp.value = x.startsWith("-") ? x.slice(1) : "-" + x; inp.dispatchEvent(new Event("input", {bubbles: true})); inp.focus(); announce(inp.value.startsWith("-") ? L("Montant négatif") : L("Montant positif")); } }
   else if (a === "part-add") { readTx(); const l = draft.parts[draft.parts.length - 1]; draft.parts.push({amtS: "", cat: l.cat, acc: l.acc}); renderTx("p-amt-" + (draft.parts.length - 1)); }

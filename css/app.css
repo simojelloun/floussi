@@ -922,7 +922,10 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 :root[data-style="fissa"] .ledger.fis .fis-top b{font-size:14px;font-weight:600;color:var(--hero-ink)}
 :root[data-style="fissa"] .fis-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 :root[data-style="fissa"] .fis-cols.one{grid-template-columns:1fr}
-:root[data-style="fissa"] .fis-cols li{display:flex;flex-direction:column;gap:2px;min-width:0;padding-inline:14px}
+:root[data-style="fissa"] .fis-cols li{min-width:0;padding-inline:14px}
+:root[data-style="fissa"] .fis-col{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0;text-align:start;color:inherit;border-radius:10px}
+:root[data-style="fissa"] .fis-col:active{opacity:.75}
+:root[data-style="fissa"] .fis-col:focus-visible{outline-color:#fff}
 :root[data-style="fissa"] .fis-cols li:nth-child(odd){padding-inline-start:0}
 :root[data-style="fissa"] .fis-cols li:nth-child(even){padding-inline-end:0;border-inline-start:2px solid var(--rule)}
 :root[data-style="fissa"] .fis-cols li:nth-child(n+3){margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}

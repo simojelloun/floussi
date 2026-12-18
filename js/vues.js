@@ -411,11 +411,18 @@ function pendingBlock(limit, todayOnly) {
 /* ================= style « Majorelle » : accueil et statistiques redessinés ================= */
 const isFissa = () => document.documentElement.getAttribute("data-style") === "fissa";
 const fisIc = d => `<span class="fa-i" aria-hidden="true"><svg viewBox="0 0 24 24">${d}</svg></span>`;
+/* clic sur une devise du bandeau : opérations du compte (ou choix du compte s'il y en a plusieurs dans cette devise) */
+function curOps(c) {
+  const as = accSorted().filter(a => a.cur === c); if (!as.length) return;
+  if (as.length === 1) return accOps(as[0].id);
+  openSheet(head(esc(L(curOf(c).name))) + `<ul class="card rows">${as.map(a => `<li><button type="button" class="row" data-act="acc-ops" data-id="${esc(a.id)}" aria-label="${esc(a.name + L(", solde ") + say(balance(a), a.cur) + ". " + L("Voir les opérations"))}">${accChip(a)}<span class="t"><b>${esc(a.name)}</b></span><span class="amt">${fmt(balance(a), a.cur)}</span></button></li>`).join("")}</ul>`, null, "#sheet-title");
+}
+function accOps(id) { if (!$("#wrap").hidden) closeSheet(); opAcc = id; opPreset = "month"; opRange = presetRange("month"); filter = "all"; query = ""; if (tab === "operations") render(); else location.hash = "operations"; }
 function fisHero(oc, list, nowYm) {
   const tot = S.meta.accounts.reduce((s, a) => s + conv(balance(a), a.cur, oc), 0);
   const col = c => { const v = S.meta.accounts.filter(a => a.cur === c).reduce((s, a) => s + balance(a), 0), f = monthFlows(nowYm, curF(c)), m = NF.format(Math.abs(v) / 100).match(/^(.*?)(\D\d{1,2})?$/);
-    return `<li role="group" aria-label="${esc(L(curOf(c).name))}"><span class="lab" aria-hidden="true">${esc(L(curOf(c).name))}</span><span class="big num"><span class="sr">${L("Solde total : ")}${esc(fmt(v, c))}</span><span aria-hidden="true">${v < 0 ? "−" : ""}${esc(m[1])}<small>${esc(m[2] || "")} ${esc(sym(c))}</small></span></span>
-      <span class="fis-fl"><span><i class="r" aria-hidden="true"></i>${L("Revenus du mois ")}</span><b class="num">+${fmt(f.rev, c)}</b></span><span class="fis-fl"><span><i class="d" aria-hidden="true"></i>${L("Dépenses du mois ")}</span><b class="num">−${fmt(f.dep, c)}</b></span></li>`; };
+    return `<li><button type="button" class="fis-col" data-act="cur-ops" data-c="${esc(c)}" aria-label="${esc(L(curOf(c).name) + L(", solde ") + say(v, c) + ". " + L("Revenus du mois ") + say(f.rev, c) + ". " + L("Dépenses du mois ") + say(f.dep, c) + ". " + L("Voir les opérations"))}"><span class="lab" aria-hidden="true">${esc(L(curOf(c).name))}</span><span class="big num"><span class="sr">${L("Solde total : ")}${esc(fmt(v, c))}</span><span aria-hidden="true">${v < 0 ? "−" : ""}${esc(m[1])}<small>${esc(m[2] || "")} ${esc(sym(c))}</small></span></span>
+      <span class="fis-fl"><span><i class="r" aria-hidden="true"></i>${L("Revenus du mois ")}</span><b class="num">+${fmt(f.rev, c)}</b></span><span class="fis-fl"><span><i class="d" aria-hidden="true"></i>${L("Dépenses du mois ")}</span><b class="num">−${fmt(f.dep, c)}</b></span></button></li>`; };
   return `<section class="ledger fis" aria-label="${L("Soldes par devise")}">${list.length > 1 ? `<p class="fis-top"><span class="lab">${L("Solde total")} · ${esc(plural(oc))}</span><b class="num">${fmt(tot, oc)}</b></p>` : ""}
     <ul class="fis-cols plain ${list.length === 1 ? "one" : ""}">${list.map(col).join("")}</ul></section>`;
 }
