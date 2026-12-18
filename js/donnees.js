@@ -17,6 +17,7 @@ function migrate(m) {
   if (!m) return m;
   if (!Array.isArray(m.currencies) || !m.currencies.length) m.currencies = clone(DEF_CURS);
   if (!m.base || !m.currencies.some(c => c.code === m.base)) m.base = m.currencies[0].code;
+  if (!Array.isArray(m.budgets)) m.budgets = [];
   if (!Array.isArray(m.loans)) m.loans = [];
   if (!Array.isArray(m.recurring)) m.recurring = [];
   if (!Array.isArray(m.templates)) m.templates = [];

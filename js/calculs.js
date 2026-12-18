@@ -55,11 +55,25 @@ function flowsBetween(from, to, F, hide) {
   return {rev, dep, byTop, byCat};
 }
 const monthFlows = (ym, F) => flowsBetween(ym + "-01", lastDay(ym), F);
+/* budget : mensuel (avec report facultatif du reste) ou sur une période (b.per = {name, from, to}) ; b.cat vide = toutes les dépenses */
 function budgetState(b, ym) {
-  const f = monthFlows(ym, curF(b.cur)), c = cat(b.cat);
-  const spent = (c && !c.parent ? f.byTop.dep[b.cat] : f.byCat[b.cat]) || 0, r = b.limit ? spent / b.limit : 0;
-  return {spent, r, cls: r > 1 ? "crit" : r >= .8 ? "warn" : "", label: r > 1 ? L("Dépassé") : r >= .8 ? L("Bientôt atteint") : L("Dans le budget")};
+  const F = curF(b.cur), c = cat(b.cat);
+  const spentIn = (from, to) => { const f = flowsBetween(from, to, F); return (!b.cat ? f.dep : c && !c.parent ? f.byTop.dep[b.cat] : f.byCat[b.cat]) || 0; };
+  let spent, carry = 0;
+  if (b.per) spent = spentIn(b.per.from, b.per.to);
+  else {
+    if (b.carry && b.since && b.since < ym) {
+      let m = b.since < shiftMonth(ym, -24) ? shiftMonth(ym, -24) : b.since;
+      for (; m < ym; m = shiftMonth(m, 1)) carry = Math.max(0, b.limit + carry - spentIn(m + "-01", lastDay(m)));
+    }
+    spent = spentIn(ym + "-01", lastDay(ym));
+  }
+  const lim = b.limit + carry, r = lim ? spent / lim : 0;
+  return {spent, lim, carry, r, cls: r > 1 ? "crit" : r >= .8 ? "warn" : "", label: r > 1 ? L("Dépassé") : r >= .8 ? L("Bientôt atteint") : L("Dans le budget")};
 }
+const budName = b => b.per && b.per.name ? b.per.name : b.cat ? catLabel(b.cat) : L("Toutes les dépenses");
+/* budget de période en cours aujourd'hui (ou touchant le mois ym) */
+const budLive = (b, ym) => !b.per || (ym ? b.per.from <= lastDay(ym) && b.per.to >= ym + "-01" : b.per.from <= today() && b.per.to >= today());
 function delta(t, F) {
   let d = 0; const a = acc(t.acc);
   if (F.has(a)) d += conv(isIn(t) ? t.amt : -t.amt, a.cur, F.out);
