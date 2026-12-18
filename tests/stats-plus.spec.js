@@ -74,8 +74,8 @@ test("analyse en thèmes : sommaire court, une page par thème, navigation", asy
   await ouvrir(page);
   await page.evaluate(() => { location.hash = "stats"; });
   await page.click('[data-act="statview"][data-v="more"]');
-  // le sommaire ne contient aucun graphique (hors carrousel du haut) : seulement les thèmes et le bilan
-  await expect(page.locator("#view .ana-menu li")).toHaveCount(7);
+  // le sommaire ne contient aucun graphique (hors carrousel du haut) : seulement les thèmes, le bilan et le résumé de l'année
+  await expect(page.locator("#view .ana-menu li")).toHaveCount(8);
   await expect(page.locator("#view svg.chart:not(.car svg)")).toHaveCount(0);
   await expect(page.locator('#view .ana-menu [data-v="save"] small')).toContainText("Épargne");
   const themes = ["save", "chg", "when", "where", "fixed", "src"];
