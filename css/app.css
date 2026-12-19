@@ -336,6 +336,10 @@ li.sw.swiping > .row{border-radius:12px}
   @keyframes fadein{from{opacity:0}}
   .track i{animation:grow .75s cubic-bezier(.2,.8,.2,1) both}@keyframes grow{from{width:0}}
   .rows > li:nth-child(2) .track i{animation-delay:.05s}.rows > li:nth-child(3) .track i{animation-delay:.1s}.rows > li:nth-child(4) .track i{animation-delay:.15s}.rows > li:nth-child(5) .track i{animation-delay:.2s}.rows > li:nth-child(6) .track i{animation-delay:.25s}.rows > li:nth-child(n+7) .track i{animation-delay:.3s}
+  .ring-card .arc{animation:draw .9s .15s cubic-bezier(.3,.7,.2,1) both}.ring-card text{animation:fadein .5s .3s ease-out both}
+  .spark{animation:wipe .9s .2s cubic-bezier(.4,0,.2,1) both}@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+  .stack i{transform-origin:0 50%;animation:growx .7s cubic-bezier(.2,.8,.2,1) both}.stack i:nth-child(2){animation-delay:.07s}.stack i:nth-child(3){animation-delay:.14s}.stack i:nth-child(n+4){animation-delay:.2s}
+  [dir="rtl"] .stack i{transform-origin:100% 50%}
   .tiles .tile{animation:tilein .45s cubic-bezier(.2,.8,.2,1) both}.tiles .tile:nth-child(2){animation-delay:.06s}.tiles .tile:nth-child(3){animation-delay:.12s}@keyframes tilein{from{opacity:0;transform:translateY(8px) scale(.97)}}
 }
 .donut .c1{font-family:var(--display);font-weight:700;font-size:26px;fill:var(--ink)}

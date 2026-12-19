@@ -64,7 +64,7 @@ function vObjectif() {
   return backLink("budgets") + `<div class="card goal-top">
       ${goalChip(g)}
       <p class="dar-t">${esc(g.name)}</p>
-      <p class="dar-pot num">${fmt(s.saved, c)}</p>
+      <p class="dar-pot num"${cntA(s.saved, "goal:" + g.id, {cur: c})}>${fmt(s.saved, c)}</p>
       <p class="hint" style="margin:0">${L("mis de côté sur ")}<bdi>${fmt(g.target, c)}</bdi> · <b><bdi>${pct} %</bdi></b></p>
       <span class="track gl-big" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(L("Progression"))}"><i class="${s.done ? "" : "gl"}" style="width:${pct}%"></i></span>
       <dl class="kv">

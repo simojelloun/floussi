@@ -146,19 +146,34 @@ function prevRange(r) {
   const days = Math.round((new Date(r.to + "T12:00:00") - new Date(r.from + "T12:00:00")) / 864e5) + 1, to = addDays(r.from, -1);
   return {from: addDays(to, -(days - 1)), to};
 }
-/* chiffres qui défilent jusqu'à leur valeur (une fois par changement de vue) */
+/* chiffres qui défilent jusqu'à leur valeur : depuis zéro quand on arrive sur une vue,
+   depuis l'ancienne valeur quand un montant suivi (data-ck) change sur place (ex. après une saisie) */
 let animKey = "";
+const cntLast = new Map();
+/* attributs d'un montant animé : v en centimes ; k = clé de suivi ; o.cur (symbole après), o.sign (+/−), o.pre (préfixe fixe), o.f = "int" (partie entière seule) */
+const cntA = (v, k, o = {}) => ` data-count="${Math.round(v)}"${k ? ` data-ck="${esc(k)}"` : ""}${o.cur ? ` data-cur="${esc(o.cur)}"` : ""}${o.sign ? ' data-sign="1"' : ""}${o.pre ? ` data-pre="${o.pre}"` : ""}${o.f ? ` data-f="${o.f}"` : ""}`;
+function cntFmt(el, v) {
+  const d = el.dataset, n = NF.format(Math.abs(v) / 100), s = d.pre != null ? d.pre : d.sign ? (v < 0 ? "−" : "+") : v < 0 ? "−" : "";
+  return s + (d.f === "int" ? n.match(/^(.*?)(\D\d{1,2})?$/)[1] : n) + (d.cur ? " " + sym(d.cur) : "");
+}
+function countUp(el, from, to) {
+  const tn = el.firstChild; if (!tn || tn.nodeType !== 3) return;
+  const fin = tn.nodeValue, t0 = performance.now(), D = 750;
+  const step = now => { if (!el.isConnected) return; const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
+    tn.nodeValue = k < 1 ? cntFmt(el, Math.round(from + (to - from) * e)) : fin; if (k < 1) requestAnimationFrame(step); };
+  tn.nodeValue = cntFmt(el, from); requestAnimationFrame(step);
+}
 function animNumbers(root) {
   const key = tab + "|" + (tab === "stats" ? [statView, catView, statKind, range.from, range.to, JSON.stringify(statAccs), [...statHide].join(","), [...statHideCat].join(",")].join("|") : "");
   const fresh = key !== animKey; animKey = key;
   root.classList.toggle("still", !fresh);
   const fsb = document.getElementById("fs"); if (fsb) fsb.classList.toggle("still", !fresh);
-  if (!fresh || !matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+  const moving = matchMedia("(prefers-reduced-motion: no-preference)").matches;
   root.querySelectorAll("[data-count]").forEach(el => {
-    const target = +el.dataset.count, unit = el.querySelector("span"), sign = el.dataset.sign, t0 = performance.now(), D = 700;
-    const step = now => { const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3), v = Math.round(target * e);
-      if (!el.isConnected) return; el.firstChild.nodeValue = (sign ? (v < 0 ? "−" : "+") : "") + NF.format(Math.abs(v) / 100); if (k < 1) requestAnimationFrame(step); };
-    if (el.firstChild && el.firstChild.nodeType === 3 && unit) requestAnimationFrame(step);
+    const to = +el.dataset.count, k = el.dataset.ck, had = k && cntLast.has(k) ? cntLast.get(k) : null;
+    if (k) cntLast.set(k, to);
+    const from = fresh ? 0 : had;
+    if (moving && from != null && from !== to) countUp(el, from, to);
   });
 }
 const addDays = (d, n) => { const [y, m, x] = d.split("-").map(Number); return ymd(new Date(y, m - 1, x + n)); };
@@ -206,8 +221,8 @@ function vBilan() {
     <div class="bilan">
     <div class="print-only bil-head"><b>Floussi</b> · ${esc(L("Bilan de"))} ${esc(monthName(ym))} · ${esc(statAccLabel(F))}</div>
     <h2 class="sr">${L("Résumé du mois, en ")}${esc(plural(dc))}</h2>
-    <div class="tiles"><div class="tile"><small>${L("Revenus")}</small><b>${NF.format(f.rev / 100)}<span>${esc(sym(dc))}</span></b>${evo(dRev, true)}</div><div class="tile"><small>${L("Dépenses")}</small><b>${NF.format(f.dep / 100)}<span>${esc(sym(dc))}</span></b>${evo(dDep, false)}</div>
-      <div class="tile"><small>${L("Épargne du mois")}</small><b>${net < 0 ? "−" : "+"}${NF.format(Math.abs(net) / 100)}<span>${esc(sym(dc))}</span></b>${rate != null ? `<small class="evo">${rate} % ${L("des revenus")}</small>` : ""}</div></div>
+    <div class="tiles"><div class="tile"><small>${L("Revenus")}</small><b${cntA(f.rev, "bil:rev")}>${NF.format(f.rev / 100)}<span>${esc(sym(dc))}</span></b>${evo(dRev, true)}</div><div class="tile"><small>${L("Dépenses")}</small><b${cntA(f.dep, "bil:dep")}>${NF.format(f.dep / 100)}<span>${esc(sym(dc))}</span></b>${evo(dDep, false)}</div>
+      <div class="tile"><small>${L("Épargne du mois")}</small><b${cntA(net, "bil:net", {sign: 1})}>${net < 0 ? "−" : "+"}${NF.format(Math.abs(net) / 100)}<span>${esc(sym(dc))}</span></b>${rate != null ? `<small class="evo">${rate} % ${L("des revenus")}</small>` : ""}</div></div>
     ${isCur ? `<p class="hint">${L("Mois en cours : le bilan sera complet à la fin du mois.")}</p>` : ""}
     <h2 class="sec-h">${L("Dépenses par catégorie")}</h2>
     <div class="card">${sp.length ? `<ul class="rows">${sp.slice(0, 8).map(([c, v]) => `<li><div class="rank" style="--cc:${esc(cat(c)?.color || "var(--s2)")}">${chipHtml(cat(c))}<span>${esc(catName(c))} <small class="num">${Math.round(v / tot * 100)} %</small></span><span class="amt">${fmt(v, dc)}</span><span class="track"><i style="width:${Math.max(2, v / top * 100)}%"></i></span></div></li>`).join("")}</ul>` : `<p class="empty">${L("Aucune dépense ce mois-ci.")}</p>`}</div>
@@ -294,8 +309,8 @@ function vBilanYear(F, dc) {
     <div class="bilan">
     <div class="print-only bil-head"><b>Floussi</b> · ${esc(L("Bilan de l'année"))} ${yr} · ${esc(statAccLabel(F))}</div>
     <h2 class="sr">${L("Résumé de l'année, en ")}${esc(plural(dc))}</h2>
-    <div class="tiles"><div class="tile"><small>${L("Revenus")}</small><b>${NF.format(f.rev / 100)}<span>${esc(sym(dc))}</span></b>${evo(pct(f.rev, pf.rev), true)}</div><div class="tile"><small>${L("Dépenses")}</small><b>${NF.format(f.dep / 100)}<span>${esc(sym(dc))}</span></b>${evo(pct(f.dep, pf.dep), false)}</div>
-      <div class="tile"><small>${L("Épargne de l'année")}</small><b>${net < 0 ? "−" : "+"}${NF.format(Math.abs(net) / 100)}<span>${esc(sym(dc))}</span></b>${rate != null ? `<small class="evo">${rate} % ${L("des revenus")}</small>` : ""}</div></div>
+    <div class="tiles"><div class="tile"><small>${L("Revenus")}</small><b${cntA(f.rev, "bil:rev")}>${NF.format(f.rev / 100)}<span>${esc(sym(dc))}</span></b>${evo(pct(f.rev, pf.rev), true)}</div><div class="tile"><small>${L("Dépenses")}</small><b${cntA(f.dep, "bil:dep")}>${NF.format(f.dep / 100)}<span>${esc(sym(dc))}</span></b>${evo(pct(f.dep, pf.dep), false)}</div>
+      <div class="tile"><small>${L("Épargne de l'année")}</small><b${cntA(net, "bil:net", {sign: 1})}>${net < 0 ? "−" : "+"}${NF.format(Math.abs(net) / 100)}<span>${esc(sym(dc))}</span></b>${rate != null ? `<small class="evo">${rate} % ${L("des revenus")}</small>` : ""}</div></div>
     ${isCur ? `<p class="hint">${L("Année en cours : le bilan sera complet au 31 décembre.")}</p>` : ""}
     <h2 class="sec-h">${L("Mois par mois")}</h2>
     <div class="card"><div class="legend" aria-hidden="true"><span><i style="background:var(--s1)"></i>${L("Revenus")}</span><span><i style="background:var(--s2)"></i>${L("Dépenses")}</span></div>${svg}
@@ -429,9 +444,9 @@ function accOps(id) { if (!$("#wrap").hidden) closeSheet(); opAcc = id; opPreset
 function fisHero(oc, list, nowYm) {
   const tot = S.meta.accounts.reduce((s, a) => s + conv(balance(a), a.cur, oc), 0), tm = NF.format(Math.abs(tot) / 100).match(/^(.*?)(\D\d{1,2})?$/), h = hideAmt();
   const col = c => { const v = S.meta.accounts.filter(a => a.cur === c).reduce((s, a) => s + balance(a), 0), f = monthFlows(nowYm, curF(c)), m = NF.format(Math.abs(v) / 100).match(/^(.*?)(\D\d{1,2})?$/);
-    return `<li><button type="button" class="fis-col" data-act="cur-ops" data-c="${esc(c)}" aria-label="${esc(L(curOf(c).name) + (h ? ". " + L("Montants cachés") : L(", solde ") + say(v, c) + ". " + L("Revenus du mois ") + say(f.rev, c) + ". " + L("Dépenses du mois ") + say(f.dep, c)) + ". " + L("Voir les opérations"))}"><span class="lab" aria-hidden="true">${esc(L(curOf(c).name))}</span><span class="big num"><span class="sr">${L("Solde total : ")}${esc(fmtH(v, c))}</span><span aria-hidden="true">${h ? MASK : (v < 0 ? "−" : "") + esc(m[1])}<small>${h ? "" : esc(m[2] || "")} ${esc(sym(c))}</small></span></span>
-      <span class="fis-fl"><span><i class="r" aria-hidden="true"></i>${L("Revenus du mois ")}</span><b class="num">${h ? MASK : "+" + fmt(f.rev, c)}</b></span><span class="fis-fl"><span><i class="d" aria-hidden="true"></i>${L("Dépenses du mois ")}</span><b class="num">${h ? MASK : "−" + fmt(f.dep, c)}</b></span></button></li>`; };
-  return `<section class="ledger fis" aria-label="${L("Soldes par devise")}">${list.length > 1 ? `<div class="fis-top"><p class="fis-tl"><span class="lab">${L("Solde total")}</span><span class="fis-in">${esc(plural(oc))}</span></p><p class="fis-sum num"><span class="sr">${L("Solde total : ")}${esc(fmtH(tot, oc))}</span><span aria-hidden="true">${h ? MASK : (tot < 0 ? "−" : "") + esc(tm[1])}<small>${h ? "" : esc(tm[2] || "")} ${esc(sym(oc))}</small></span></p></div>` : ""}
+    return `<li><button type="button" class="fis-col" data-act="cur-ops" data-c="${esc(c)}" aria-label="${esc(L(curOf(c).name) + (h ? ". " + L("Montants cachés") : L(", solde ") + say(v, c) + ". " + L("Revenus du mois ") + say(f.rev, c) + ". " + L("Dépenses du mois ") + say(f.dep, c)) + ". " + L("Voir les opérations"))}"><span class="lab" aria-hidden="true">${esc(L(curOf(c).name))}</span><span class="big num"><span class="sr">${L("Solde total : ")}${esc(fmtH(v, c))}</span><span aria-hidden="true"${h ? "" : cntA(v, "cur:" + c, {f: "int"})}>${h ? MASK : (v < 0 ? "−" : "") + esc(m[1])}<small>${h ? "" : esc(m[2] || "")} ${esc(sym(c))}</small></span></span>
+      <span class="fis-fl"><span><i class="r" aria-hidden="true"></i>${L("Revenus du mois ")}</span><b class="num"${h ? "" : cntA(f.rev, "rv:" + c, {pre: "+", cur: c})}>${h ? MASK : "+" + fmt(f.rev, c)}</b></span><span class="fis-fl"><span><i class="d" aria-hidden="true"></i>${L("Dépenses du mois ")}</span><b class="num"${h ? "" : cntA(f.dep, "dp:" + c, {pre: "−", cur: c})}>${h ? MASK : "−" + fmt(f.dep, c)}</b></span></button></li>`; };
+  return `<section class="ledger fis" aria-label="${L("Soldes par devise")}">${list.length > 1 ? `<div class="fis-top"><p class="fis-tl"><span class="lab">${L("Solde total")}</span><span class="fis-in">${esc(plural(oc))}</span></p><p class="fis-sum num"><span class="sr">${L("Solde total : ")}${esc(fmtH(tot, oc))}</span><span aria-hidden="true"${h ? "" : cntA(tot, "tot:" + oc, {f: "int"})}>${h ? MASK : (tot < 0 ? "−" : "") + esc(tm[1])}<small>${h ? "" : esc(tm[2] || "")} ${esc(sym(oc))}</small></span></p></div>` : ""}
     <ul class="fis-cols plain ${list.length === 1 ? "one" : ""}">${list.map(col).join("")}</ul>${eyeBtn()}</section>`;
 }
 function fisActions() {
@@ -545,8 +560,8 @@ function vAccueil() {
   const nowYm = today().slice(0, 7), list = usedCurs();
   const colH = c => {
     const total = S.meta.accounts.filter(a => a.cur === c).reduce((s, a) => s + balance(a), 0), f = monthFlows(nowYm, curF(c));
-    return `<div role="group" aria-label="${esc(L(curOf(c).name))}"><span class="lab" aria-hidden="true">${esc(L(curOf(c).name))}</span><span class="big"><span class="sr">${L("Solde total : ")}${hideAmt() ? L("Montants cachés") : ""}</span><span class="bn" aria-hidden="${hideAmt()}">${hideAmt() ? MASK : NF.format(total / 100)}</span><span> ${esc(sym(c))}</span></span>
-      <span class="flow"><span>${L("Revenus du mois ")}<b class="num">${hideAmt() ? MASK : "+" + fmt(f.rev, c)}</b></span><span>${L("Dépenses du mois ")}<b class="num">${hideAmt() ? MASK : "−" + fmt(f.dep, c)}</b></span></span></div>`;
+    return `<div role="group" aria-label="${esc(L(curOf(c).name))}"><span class="lab" aria-hidden="true">${esc(L(curOf(c).name))}</span><span class="big"><span class="sr">${L("Solde total : ")}${hideAmt() ? L("Montants cachés") : ""}</span><span class="bn" aria-hidden="${hideAmt()}"${hideAmt() ? "" : cntA(total, "cur:" + c)}>${hideAmt() ? MASK : NF.format(total / 100)}</span><span> ${esc(sym(c))}</span></span>
+      <span class="flow"><span>${L("Revenus du mois ")}<b class="num"${hideAmt() ? "" : cntA(f.rev, "rv:" + c, {pre: "+", cur: c})}>${hideAmt() ? MASK : "+" + fmt(f.rev, c)}</b></span><span>${L("Dépenses du mois ")}<b class="num"${hideAmt() ? "" : cntA(f.dep, "dp:" + c, {pre: "−", cur: c})}>${hideAmt() ? MASK : "−" + fmt(f.dep, c)}</b></span></span></div>`;
   };
   const lentM = loanTotals("lent"), borM = loanTotals("borrowed"), hasLoans = Object.keys(lentM).length + Object.keys(borM).length > 0;
   const oc = P.ovCur && S.meta.currencies.some(c => c.code === P.ovCur) ? P.ovCur : base();
@@ -682,7 +697,7 @@ function accCards() {
   const pins = S.meta.accounts.filter(a => a.pin !== false);
   return `<div class="sec-h"><h2>${L("Comptes")}</h2><button type="button" class="link" data-act="pins">${L("Choisir les comptes")}</button></div>` +
     (pins.length ? `<ul class="acards plain">${pins.map(a => { const b = balance(a), s = accSpark(a, b);
-      return `<li><button type="button" class="acard" style="--ac:${esc(a.color || "var(--accent)")}" data-act="acc-ops" data-id="${esc(a.id)}" aria-label="${esc(a.name + L(", solde ") + sayH(b, a.cur) + ". " + L("Voir les opérations"))}"><span class="an">${esc(a.name)}</span><b class="num">${fmtH(b, a.cur)}</b><span class="ad ${hideAmt() ? "" : s.diff < 0 ? "neg" : "pos"}">${hideAmt() ? MASK : (s.diff < 0 ? "−" : "+") + fmt(Math.abs(s.diff), a.cur)} <small>${L("sur 30 jours")}</small></span></button><button type="button" class="aspark" style="--ac:${esc(a.color || "var(--accent)")}" data-act="fs" data-k="acc:${esc(a.id)}" aria-label="${esc(L("Agrandir le graphique") + " : " + a.name + ", " + L("Évolution du solde"))}">${s.svg}<span class="asx" aria-hidden="true">${FS_SVG}</span></button></li>`; }).join("")}</ul>${accBig(pins)}`
+      return `<li><button type="button" class="acard" style="--ac:${esc(a.color || "var(--accent)")}" data-act="acc-ops" data-id="${esc(a.id)}" aria-label="${esc(a.name + L(", solde ") + sayH(b, a.cur) + ". " + L("Voir les opérations"))}"><span class="an">${esc(a.name)}</span><b class="num"${hideAmt() ? "" : cntA(b, "acc:" + a.id, {cur: a.cur})}>${fmtH(b, a.cur)}</b><span class="ad ${hideAmt() ? "" : s.diff < 0 ? "neg" : "pos"}">${hideAmt() ? MASK : (s.diff < 0 ? "−" : "+") + fmt(Math.abs(s.diff), a.cur)} <small>${L("sur 30 jours")}</small></span></button><button type="button" class="aspark" style="--ac:${esc(a.color || "var(--accent)")}" data-act="fs" data-k="acc:${esc(a.id)}" aria-label="${esc(L("Agrandir le graphique") + " : " + a.name + ", " + L("Évolution du solde"))}">${s.svg}<span class="asx" aria-hidden="true">${FS_SVG}</span></button></li>`; }).join("")}</ul>${accBig(pins)}`
     : `<p class="hint">${L("Aucun compte en évidence.")}</p>`);
 }
 /* courbe d'un compte de l'Accueil, en grand (toucher sa petite courbe) : 30 jours, 90 jours ou 12 mois */
