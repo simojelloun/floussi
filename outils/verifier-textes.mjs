@@ -1,5 +1,5 @@
 // Contrôles rapides, sans navigateur :
-//  1. chaque texte écrit L("…") dans js/ a sa traduction anglaise et arabe dans js/traductions.js ;
+//  1. chaque texte écrit L("…") ou Lf("…", {…}) dans js/ a sa traduction anglaise, espagnole et arabe dans js/traductions.js ;
 //  2. sw.js garde hors connexion tous les fichiers chargés par index.html ;
 //  3. les emplacements des données sur le téléphone n'ont pas changé (sinon les données existantes seraient « perdues »).
 // Usage : node outils/verifier-textes.mjs
@@ -20,8 +20,8 @@ const jsFiles = readdirSync(join(root, "js")).filter(f => f.endsWith(".js") && f
 const missing = new Map();
 for (const f of jsFiles) {
   const src = read("js/" + f);
-  for (const m of src.matchAll(/\bL\(\s*"((?:[^"\\]|\\.)*)"\s*\)/g)) {
-    const fr = JSON.parse('"' + m[1] + '"').trim(); if (!fr) continue;
+  for (const m of src.matchAll(/\bL\(\s*"((?:[^"\\]|\\.)*)"\s*\)|\bLf\(\s*"((?:[^"\\]|\\.)*)"\s*,/g)) {
+    const fr = JSON.parse('"' + (m[1] ?? m[2]) + '"').trim(); if (!fr) continue;
     for (const lang of ["en", "es", "ar"]) if (!(fr in D[lang])) missing.set(lang + ":" + fr, f);
   }
 }

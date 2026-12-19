@@ -31,8 +31,8 @@ document.addEventListener("click", e => {
   else if (a === "skip") { e.preventDefault(); const t = $("#view").querySelector("h2, button, a, input") || $("#title"); if (!t.matches("button,a,input")) t.setAttribute("tabindex", "-1"); t.focus(); }
   else if (a === "new-tx") openTx(null, el.dataset.k);
   else if (a === "edit-tx") openTx(allTx().find(t => t.id === id));
-  else if (a === "tpl-new") { const tp = TPL().find(x => x.id === id); if (!tp) return; openTx(null, tp.t); tplApply(tp); renderTx("f-amt"); announce(L("Modèle « ") + tplLabel(tp) + L(" » repris. Vérifiez puis enregistrez.")); }
-  else if (a === "tpl-use") { const tp = TPL().find(x => x.id === id); if (!tp || !draft) return; readTx(); tplApply(tp); renderTx("f-amt"); announce(L("Modèle « ") + tplLabel(tp) + L(" » repris. Vérifiez puis enregistrez.")); }
+  else if (a === "tpl-new") { const tp = TPL().find(x => x.id === id); if (!tp) return; openTx(null, tp.t); tplApply(tp); renderTx("f-amt"); announce(Lf("Modèle « {n} » repris. Vérifiez puis enregistrez.", {n: tplLabel(tp)})); }
+  else if (a === "tpl-use") { const tp = TPL().find(x => x.id === id); if (!tp || !draft) return; readTx(); tplApply(tp); renderTx("f-amt"); announce(Lf("Modèle « {n} » repris. Vérifiez puis enregistrez.", {n: tplLabel(tp)})); }
   else if (a === "tpl-save") saveTemplate();
   else if (a === "zakat-pay") zakatPay();
   else if (a.startsWith("dar-")) darAction(a, el);
@@ -85,7 +85,7 @@ document.addEventListener("click", e => {
   else if (a === "edit-loan") { const l = loan(id); if (l) openLoanEdit(l); }
   else if (a === "del-loan") {
     const l = loan(id); if (!l) return;
-    confirmSheet(`${L("Supprimer ")}${l.kind === "lent" ? L("ce prêt") : L("cet emprunt")}${L(" et tous ses mouvements ? Les soldes des comptes seront recalculés.")}`, L("Supprimer"), () => {
+    confirmSheet(l.kind === "lent" ? L("Supprimer ce prêt et tous ses mouvements ? Les soldes des comptes seront recalculés.") : L("Supprimer cet emprunt et tous ses mouvements ? Les soldes des comptes seront recalculés."), L("Supprimer"), () => {
       const ms = new Set(); rawTx().filter(t => t.t === "pret" && t.loan === l.id).forEach(t => { const m = removeTx(t.id); if (m) ms.add("tx-" + m); });
       S.meta.loans = S.meta.loans.filter(x => x.id !== l.id); touch("meta", ...ms); render(); toastDel(L("Supprimé"));
     });
@@ -127,7 +127,7 @@ document.addEventListener("click", e => {
   else if (a === "part-del") { readTx(); draft.parts.splice(+el.dataset.i, 1); renderTx("p-amt-0"); }
   else if (a === "preset") { const pp = el.dataset.p; if (periodTarget === "ops") { opPreset = pp; opRange = presetRange(pp); } else setPreset(pp); closeSheet(); render(); announce(L("Période : ") + (PRESETS.find(x => x[0] === pp) || [0, ""])[1]); }
   else if (a === "stat-accs") openStatAccs();
-  else if (a === "sa-pick") { const c = el.dataset.c; document.querySelectorAll('input[name="sa"]').forEach(x => x.checked = c === "ALL" || acc(x.value).cur === c); announce(c === "ALL" ? L("Tous les comptes cochés") : L("Comptes en ") + plural(c) + L(" cochés")); }
+  else if (a === "sa-pick") { const c = el.dataset.c; document.querySelectorAll('input[name="sa"]').forEach(x => x.checked = c === "ALL" || acc(x.value).cur === c); announce(c === "ALL" ? L("Tous les comptes cochés") : Lf("Comptes en {n} cochés", {n: plural(c)})); }
   else if (a === "catview") { catView = el.dataset.v; render(); }
   else if (a === "balmode") { balMode = el.dataset.v; render(); }
   else if (a === "bilmode") { bilMode = el.dataset.v; render(); }
@@ -188,6 +188,8 @@ document.addEventListener("click", e => {
   else if (a === "export") { if (!allTx().length) return toast(L("Aucune opération à exporter.")); offerFile("operations-" + today() + ".csv", csv(), L("Fichier CSV exporté")); }
   else if (a === "backup") doBackup();
   else if (a === "cloud-backup") doCloudBackup();
+  else if (a === "inst-skip") { const d = new Date(); d.setDate(d.getDate() + 7); P.instSkip = ymd(d); savePrefs(); render(); $("#title").focus(); }
+  else if (a === "off-skip") { const d = new Date(); d.setDate(d.getDate() + 30); P.offSkip = ymd(d); savePrefs(); render(); $("#title").focus(); }
   else if (a === "daily-skip") { P.skipDay = today(); savePrefs(); render(); $("#title").focus(); }
   else if (a === "snap-restore") { const d = el.dataset.d; IDB.get("snap-" + d).then(data => { if (data) restoreBackup({data, exportedAt: d + "T12:00:00"}); else toast(L("Cette copie est introuvable.")); }); }
   else if (a === "start") {
@@ -195,8 +197,11 @@ document.addEventListener("click", e => {
     month = today().slice(0, 7); setPreset("month"); statAccs = null; location.hash = "comptes"; tab = "comptes"; render(); $("#title").focus();
     toast(L("Indiquez le solde de départ de chaque compte, puis ajoutez vos opérations."));
   }
-  else if (a === "reset") confirmSheet(L("Effacer tous les comptes, opérations, prêts, récurrences et budgets ? Cette action est définitive. Pensez à enregistrer une sauvegarde avant."), L("Tout effacer"), () => {
-    const ids = Object.keys(S.months).map(m => "tx-" + m); ids.forEach(i => getDoc(i).items = []); S.meta = startMeta(); touch("meta", ...ids); render(); toastDel(L("Données effacées"));
+  else if (a === "reset") confirmSheet(L("Effacer tous les comptes, opérations, prêts, récurrences et budgets, ainsi que les copies de sécurité et les photos de tickets ? Cette action est définitive. Pensez à enregistrer une sauvegarde avant.") + (NATIVE ? " " + L("Les sauvegardes rangées dans Fichiers ne sont pas effacées.") : ""), L("Tout effacer"), () => {
+    const ids = Object.keys(S.months).map(m => "tx-" + m), ph = [...new Set(rawTx().filter(t => t.ph).map(phKeyOf))];
+    ids.forEach(i => getDoc(i).items = []); S.meta = startMeta(); undoSnap = null; flowsDirty(); render(); toast(L("Données effacées"));
+    /* les copies de sécurité et les photos d'abord, l'enregistrement ensuite : la copie du jour repart ainsi des données vides */
+    purgeCopies(ph).finally(() => { touch("meta", ...ids); if (tab === "donnees") render(); });
   });
 });
 document.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.fold; if (!k) return; P.fold = P.fold || {}; P.fold[k] = e.target.open; savePrefs(); }, true);
@@ -227,6 +232,7 @@ document.addEventListener("change", async e => {
   if (nm === "plang") { P.lang = e.target.value; savePrefs(); location.reload(); return; }
   if (nm === "pstyle") { P.style = e.target.value; savePrefs(); applyPrefs(); const sw = document.getElementById("paccent-" + accentKey()); if (sw) sw.checked = true; announce(L("Style ") + e.target.nextElementSibling.textContent.toLowerCase()); }
   if (nm === "paccent") { if (P.style === "fissa") P.fAccent = e.target.value; else P.accent = e.target.value; savePrefs(); applyPrefs(); announce(L("Couleurs ") + THEMES[accentKey()].name); }
+  if (id === "pautocopy") { P.autoCopy = e.target.checked; savePrefs(); announce(P.autoCopy ? L("Copie quotidienne activée") : L("Copie quotidienne désactivée")); return; }
   if (id === "pdaily") { P.daily = e.target.checked; savePrefs(); announce(P.daily ? L("Rappel quotidien activé") : L("Rappel quotidien désactivé")); return; }
   if (id === "pnotif") { notifEnable(e.target.checked); return; }
   if (id === "notif-h") { P.notifH = +e.target.value; savePrefs(); notifSync(); render(); announce(L("Heure des rappels : ") + hourLabel(notifH())); return; }

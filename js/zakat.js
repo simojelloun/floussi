@@ -83,7 +83,7 @@ function vZakat() {
     <div class="fgrp">
       <div class="frow"><span class="fl" id="z-date-lab">${L("Date")}</span>${dateInput("z-date", esc(z.date), {opt: true, placeholder: L("Choisir")})}</div>
     </div>
-    <p class="hint zk-h">${L("Aujourd'hui : ")}${esc(hijri(t0))}.${nx ? " " + L("Prochaine zakat le ") + esc(longDate(nx)) + " (" + esc(hijri(nx)) + ")" + (days ? ", " + L("dans ") + days + L(" jours") : ", " + L("aujourd'hui")) + "." : " " + L("Choisissez le jour où vos biens ont atteint le nisab (ou votre date habituelle, par exemple en Ramadan) : l'appli vous indiquera la date de l'année lunaire suivante.")}</p>
+    <p class="hint zk-h">${L("Aujourd'hui : ")}${esc(hijri(t0))}.${nx ? " " + L("Prochaine zakat le ") + esc(longDate(nx)) + " (" + esc(hijri(nx)) + ")" + (days ? ", " + Lf("dans {n} jours", {n: days}) : ", " + L("aujourd'hui")) + "." : " " + L("Choisissez le jour où vos biens ont atteint le nisab (ou votre date habituelle, par exemple en Ramadan) : l'appli vous indiquera la date de l'année lunaire suivante.")}</p>
     <p class="hint">${L("Calcul indicatif : la zakat n'est due que si vos biens sont restés au-dessus du nisab pendant une année lunaire complète. Pour un cas particulier (entreprise, dettes, biens en commun), demandez conseil à un savant ou au conseil des oulémas.")}</p>
   </div>`;
 }

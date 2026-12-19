@@ -6,6 +6,8 @@ const rnd = n => [...crypto.getRandomValues(new Uint8Array(n))].map(v => v.toStr
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 let locked = false, pinBuf = "", pinFails = 0, lockUntil = 0, hiddenAt = 0, bioAvail = false;
+if (P.lock) { pinFails = P.lock.fails || 0; lockUntil = Math.min(P.lock.until || 0, Date.now() + 900000); }
+const waitTxt = ms => { const s = Math.ceil(ms / 1000); return s >= 60 ? Math.ceil(s / 60) + " min" : s + " s"; };
 const afterUnlock = [];
 /* Dans la version installée (App Store / Google Play), Face ID et l'empreinte passent par le module natif
    @capgo/capacitor-native-biometric ; dans le navigateur, par WebAuthn (passkey de l'appareil). */
@@ -55,7 +57,7 @@ function renderLock(mode, msg) {
 }
 function dotsUpdate() { document.querySelectorAll("#dots i").forEach((d, i) => d.classList.toggle("on", i < pinBuf.length)); const c = $("#lock-count"); if (c) c.textContent = pinBuf.length + " / " + P.lock.len; }
 async function pinPress(k) {
-  if (Date.now() < lockUntil) { const m = $("#lock-msg"); if (m) m.textContent = L("Trop d'essais. Réessayez dans") + " " + Math.ceil((lockUntil - Date.now()) / 1000) + " s"; return; }
+  if (Date.now() < lockUntil) { const m = $("#lock-msg"); if (m) m.textContent = L("Trop d'essais. Réessayez dans") + " " + waitTxt(lockUntil - Date.now()); return; }
   if (k === "bio") return bioUnlock();
   if (k === "del") pinBuf = pinBuf.slice(0, -1); else if (pinBuf.length < P.lock.len) pinBuf += k;
   dotsUpdate();
@@ -63,14 +65,18 @@ async function pinPress(k) {
     const ok = (await sha(P.lock.salt + pinBuf)) === P.lock.hash;
     if (ok) return unlock();
     pinFails++; pinBuf = "";
+    /* le compteur est gardé dans les préférences : recharger l'appli ne remet pas les essais à zéro ; l'attente double tous les 5 essais (30 s, 1 min, 2 min… 15 min au plus) */
+    const wait = pinFails % 5 === 0 ? Math.min(900000, 30000 * 2 ** (pinFails / 5 - 1)) : 0;
+    if (wait) lockUntil = Date.now() + wait;
+    P.lock.fails = pinFails; P.lock.until = lockUntil; savePrefs();
     const d = $("#dots"); if (d) { d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake"); }
     if (navigator.vibrate) try { navigator.vibrate(120); } catch (e) {}
-    if (pinFails % 5 === 0) lockUntil = Date.now() + 30000;
-    setTimeout(() => { dotsUpdate(); const m = $("#lock-msg"); if (m) m.textContent = pinFails % 5 === 0 ? L("Trop d'essais. Réessayez dans") + " 30 s" : L("Code incorrect"); }, 380);
+    setTimeout(() => { dotsUpdate(); const m = $("#lock-msg"); if (m) m.textContent = wait ? L("Trop d'essais. Réessayez dans") + " " + waitTxt(wait) : L("Code incorrect"); }, 380);
   }
 }
 function unlock() {
-  locked = false; pinFails = 0; pinBuf = "";
+  locked = false; pinFails = 0; lockUntil = 0; pinBuf = "";
+  if (P.lock && (P.lock.fails || P.lock.until)) { delete P.lock.fails; delete P.lock.until; savePrefs(); }
   const lk = $("#lock"); lk.hidden = true; lk.innerHTML = ""; $("#wrap").inert = false; $("#cal").inert = false; $("#app").inert = !$("#wrap").hidden;
   const fns = afterUnlock.splice(0); if (fns.length) fns.forEach(f => f()); else $("#title").focus();
 }

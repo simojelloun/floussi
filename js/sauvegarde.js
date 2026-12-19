@@ -34,11 +34,25 @@ async function doCloudBackup() {
     P.lastBackup = today(); savePrefs(); render(); toast(L("Sauvegarde du jour faite"));
   } catch (e) { if (!e || e.name !== "AbortError") doBackup(); }
 }
+/* Safari sur iPhone/iPad efface les données d'un site après 7 jours sans visite, sauf si l'appli est ajoutée à l'écran d'accueil */
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const isStandalone = () => { try { return navigator.standalone === true || matchMedia("(display-mode: standalone)").matches; } catch (e) { return false; } };
+function installBlock() {
+  if (NATIVE || demo || !IS_IOS || isStandalone() || (P.instSkip && P.instSkip > today())) return "";
+  return `<div class="banner" role="note"><span><b>${L("Gardez vos données")}</b> ${L("Dans Safari, l'iPhone efface les données d'un site après 7 jours sans visite. Pour les garder, touchez Partager, puis « Sur l'écran d'accueil ».")}</span>
+    <div class="actions"><button type="button" class="btn ghost" data-act="inst-skip">${L("Plus tard")}</button></div></div>`;
+}
+/* Rappel de sauvegarde sur l'Accueil : chaque jour si le rappel quotidien est activé ; sinon, dans l'appli installée,
+   une fois par mois tant qu'aucune sauvegarde n'est sortie du téléphone (la copie quotidienne automatique reste sur l'appareil). */
 function dailyBlock() {
-  if (!P.daily || demo || P.lastBackup === today() || P.skipDay === today() || !allTx().length) return "";
-  const cloud = canCloud();
-  return `<div class="banner" role="note"><span><b>${L("Sauvegarde du jour")}</b> ${P.lastBackup ? L("Dernière sauvegarde :") + " " + longDate(P.lastBackup) + "." : L("Aucune sauvegarde pour l'instant.")}</span>
-    <div class="actions"><button type="button" class="btn ghost" data-act="daily-skip">${L("Plus tard")}</button><button type="button" class="btn" data-act="${cloud ? "cloud-backup" : "backup"}">${cloud ? L("Enregistrer dans") + " " + cloudName() : L("Enregistrer la sauvegarde")}</button></div></div>`;
+  if (demo || P.lastBackup === today() || !allTx().length) return "";
+  const ago = new Date(); ago.setDate(ago.getDate() - 30);
+  const daily = P.daily && P.skipDay !== today();
+  const away = !daily && NATIVE && allTx().length >= 20 && (!P.lastBackup || P.lastBackup < ymd(ago)) && !(P.offSkip && P.offSkip > today());
+  if (!daily && !away) return "";
+  const cloud = canCloud(), last = P.lastBackup ? L("Dernière sauvegarde :") + " " + longDate(P.lastBackup) + "." : L("Aucune sauvegarde pour l'instant.");
+  return `<div class="banner" role="note"><span><b>${away ? L("Sauvegarde hors du téléphone") : L("Sauvegarde du jour")}</b> ${away ? L("La copie quotidienne reste sur ce téléphone. Enregistrez de temps en temps une sauvegarde ailleurs (iCloud, Drive, e-mail).") + " " : ""}${last}</span>
+    <div class="actions"><button type="button" class="btn ghost" data-act="${away ? "off-skip" : "daily-skip"}">${L("Plus tard")}</button><button type="button" class="btn" data-act="${cloud ? "cloud-backup" : "backup"}">${cloud ? L("Enregistrer dans") + " " + cloudName() : L("Enregistrer la sauvegarde")}</button></div></div>`;
 }
 async function doBackup() {
   await loadPhotos(); const data = backupJSON();
@@ -65,4 +79,13 @@ function csv() {
     rows.push([dm(t.date), typ(t), plain(isIn(t) ? t.amt : -t.amt), a ? a.cur : "", a ? a.name : "", t.cat ? catLabel(t.cat) : "", t.t === "pret" ? (t.dar ? daret(t.dar)?.name : loan(t.loan)?.person) || "" : "", t.note, b ? b.name : "", t.t === "vir" ? plain(t.amtTo ?? t.amt) : "", b ? b.cur : "", t.time || ""]);
   });
   return "﻿" + rows.map(r => r.map(q).join(";")).join("\r\n");
+}
+/* « Tout effacer » : supprime aussi les copies de sécurité (10 derniers jours) et les photos de tickets.
+   Les sauvegardes rangées dans Fichiers (appli installée) sont laissées : ce sont les fichiers de l'utilisateur. */
+async function purgeCopies(photoKeys) {
+  clearTimeout(idbT);
+  for (const k of photoKeys) { delete PHOTOS[k]; await IDB.del("ph-" + k); if (NATIVE) await NFS.del("floussi/photos/" + k + ".txt"); }
+  for (const d of new Set([...snaps, ...((await IDB.get("snaps")) || [])])) await IDB.del("snap-" + d);
+  snaps = []; await IDB.set("snaps", []);
+  if (NATIVE) for (const dir of ["floussi/instantanes", "floussi/photos"]) for (const n of await NFS.list(dir)) await NFS.del(dir + "/" + n);
 }

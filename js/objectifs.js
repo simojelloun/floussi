@@ -115,7 +115,7 @@ function openGoalEdit(g) {
 function openGoalMove(g, out) {
   const s = goalState(g), c = goalCur(g), others = goalOther(g);
   if (!acc(g.acc)) return toast(L("Le compte d'épargne de cet objectif n'existe plus. Choisissez-en un autre dans Modifier."));
-  if (!others.length) return toast(L("Ajoutez d'abord un autre compte en ") + plural(c) + L(" pour faire le virement."));
+  if (!others.length) return toast(Lf("Ajoutez d'abord un autre compte en {n} pour faire le virement.", {n: plural(c)}));
   const sug = out ? 0 : Math.min(s.rest, s.perMonth || s.rest);
   openSheet(head((out ? L("Retirer") : L("Mettre de côté")) + " · " + esc(g.name)) + `<form novalidate>
     <label class="f"><span>${L("Montant")} (${esc(sym(c))})</span><input type="text" inputmode="decimal" id="gm-amt" value="${sug > 0 ? esc(plain(sug)) : ""}" placeholder="0,00" autocomplete="off"></label>
@@ -141,7 +141,7 @@ function goalPick(g, s, out) {
   return others.some(a => a.id === id) ? id : others.reduce((x, a) => balance(a) > balance(x) ? a : x).id;
 }
 function goalDelete(g) {
-  confirmSheet(L("Supprimer l'objectif « ") + g.name + L(" » ? Les virements déjà faits restent dans vos opérations."), L("Supprimer"), () => {
+  confirmSheet(Lf("Supprimer l'objectif « {n} » ? Les virements déjà faits restent dans vos opérations.", {n: g.name}), L("Supprimer"), () => {
     const snap = clone(S), ids = new Set(["meta"]);
     for (const [m, mo] of Object.entries(S.months)) for (const t of mo.items) if (t.goal === g.id) { delete t.goal; ids.add("tx-" + m); }
     GOALS().splice(GOALS().indexOf(g), 1); touch(...ids); location.hash = "budgets";

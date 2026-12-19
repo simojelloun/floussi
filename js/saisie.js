@@ -189,8 +189,8 @@ function openRec(r) {
     : {kind: "rec", t: "dep", amtS: "", acc: accSorted()[0].id, to: "", cat: (cats("dep")[0] || {}).id || "", date: today(), note: "", amtToS: "", rep: "m1", mode: "manual", end: "", tagsS: ""};
   draft.calc = !!P.calc; renderTx();
 }
-function removeTx(id) { for (const m of Object.keys(S.months)) { const i = S.months[m].items.findIndex(x => x.id === id); if (i >= 0) { S.months[m].items.splice(i, 1); return m; } } return null; }
-function putTx(t, oldId) {
+function removeTx(id) { flowsDirty(); for (const m of Object.keys(S.months)) { const i = S.months[m].items.findIndex(x => x.id === id); if (i >= 0) { S.months[m].items.splice(i, 1); return m; } } return null; }
+function putTx(t, oldId) { flowsDirty();
   const ids = new Set(), old = oldId ? removeTx(oldId) : null; if (old) ids.add("tx-" + old);
   const ym = t.date.slice(0, 7); (S.months[ym] = S.months[ym] || {items: [], updatedAt: 0}).items.push(t); ids.add("tx-" + ym);
   return [...ids];
@@ -237,7 +237,7 @@ function saveTx() {
   if (sid) phSave(d, sid);
   touch(...ids); closeSheet(); month = d.date.slice(0, 7); showInOps(d.date); const n = repOn ? runAuto(true) : 0; render();
   const ba = budAlert(bud0, d.date.slice(0, 7));
-  if (repOn && !sid) return toast(L("Récurrence créée : l'échéance du ") + longDate(d.date) + L(" est à marquer « Payée » le moment venu."));
+  if (repOn && !sid) return toast(Lf("Récurrence créée : l'échéance du {n} est à marquer « Payée » le moment venu.", {n: longDate(d.date)}));
   toast((d.id && !repOn ? L("Opération modifiée") : repOn ? L("Opération ajoutée et répétée ") + freqLabel({unit: d.rep[0], every: +d.rep.slice(1)}).toLowerCase() + (n ? ". " + plur(n, L("échéance passée ajoutée"), L("échéances passées ajoutées")) : "") : L("Opération ajoutée")) + ba);
 }
 
@@ -263,7 +263,7 @@ function openNewLoan() {
     S.meta.loans.push(l);
     touch("meta", ...putTx({id: uid(), t: "pret", loan: l.id, mv: "base", dir: kind === "lent" ? "out" : "in", amt, acc: a.id, cat: "", date, note: ""}));
     closeSheet(); loanFilter = "open"; if (tab !== "prets") location.hash = "prets"; else render();
-    toast(kind === "lent" ? L("Prêt à ") + person + L(" enregistré") : L("Emprunt auprès de ") + person + L(" enregistré"));
+    toast(kind === "lent" ? Lf("Prêt à {n} enregistré", {n: person}) : Lf("Emprunt auprès de {n} enregistré", {n: person}));
   }, "#f-person");
 }
 function openLoanDetail(id) {
@@ -286,7 +286,7 @@ function openLoanDetail(id) {
 }
 function openMove(l, mv, t) {
   const lent = l.kind === "lent", s = loanState(l), accs = S.meta.accounts.filter(a => a.cur === l.cur);
-  if (!accs.length) return toast(`${L("Aucun compte en ")}${plural(l.cur)}${L(". Créez-en un dans l'onglet Comptes.")}`);
+  if (!accs.length) return toast(`${Lf("Aucun compte en {n}. Créez-en un dans l'onglet Comptes.", {n: plural(l.cur)})}`);
   const dir = (mv === "base") === lent ? "out" : "in";
   const title = mv === "remb" ? (lent ? L("Remboursement reçu de ") : L("Remboursement à ")) + l.person : (lent ? L("Nouveau prêt à ") : L("Nouvel emprunt auprès de ")) + l.person;
   const restBefore = s.rest + (t && t.mv === "remb" ? t.amt : 0);
@@ -309,7 +309,7 @@ function openMove(l, mv, t) {
     touch(...putTx({id: t ? t.id : uid(), t: "pret", loan: l.id, mv, dir, amt, acc: $("#f-acc").value, cat: "", date, note: $("#f-note").value.trim()}, t && t.id));
     closeSheet(); render();
     const ns = loanState(l);
-    toast(ns.done ? (lent ? l.person + L(" vous a tout remboursé") : L("Emprunt auprès de ") + l.person + L(" entièrement remboursé")) : L("Enregistré. Reste ") + say(ns.rest, l.cur) + L(" à rembourser"));
+    toast(ns.done ? (lent ? Lf("{n} vous a tout remboursé", {n: l.person}) : Lf("Emprunt auprès de {n} entièrement remboursé", {n: l.person})) : Lf("Enregistré. Reste {n} à rembourser", {n: say(ns.rest, l.cur)}));
   }, "#f-amt");
 }
 /* rembourser depuis le solde d'une personne : le montant est réparti sur ses prêts (ou emprunts) en cours, du plus ancien au plus récent */
@@ -317,7 +317,7 @@ function openSettle(key, c) {
   const p = loanPeople().find(x => x.key === key); if (!p) return;
   const lentT = p.lent[c] || 0, borT = p.bor[c] || 0, net = lentT - borT, even = net === 0, dom = net >= 0 ? "lent" : "borrowed", domT = dom === "lent" ? lentT : borT, oppT = dom === "lent" ? borT : lentT;
   const accs = S.meta.accounts.filter(a => a.cur === c);
-  if (!accs.length) return toast(`${L("Aucun compte en ")}${plural(c)}${L(". Créez-en un dans l'onglet Comptes.")}`);
+  if (!accs.length) return toast(`${Lf("Aucun compte en {n}. Créez-en un dans l'onglet Comptes.", {n: plural(c)})}`);
   const title = even ? L("Compenser avec ") + p.name : dom === "lent" ? L("Remboursement reçu de ") + p.name : L("Remboursement à ") + p.name;
   const hint = even ? `${L("Vous vous devez la même somme :")} ${fmt(lentT, c)}. ${L("Les prêts et emprunts en cours avec cette personne seront marqués remboursés, sans changer le solde de votre compte.")}`
     : `${dom === "lent" ? L("Solde : cette personne vous doit") : L("Solde : vous devez à cette personne")} ${fmt(Math.abs(net), c)}.${oppT ? " " + L("Si vous réglez tout le solde, le prêt et l'emprunt se compensent et sont tous marqués remboursés.") : ""} ${L("Le montant est réparti sur les prêts en cours, du plus ancien au plus récent.")}`;
@@ -340,7 +340,7 @@ function openSettle(key, c) {
     apply(dom, all ? domT : amt); if (all && oppT) apply(dom === "lent" ? "borrowed" : "lent", oppT);
     touch(...new Set(ids)); closeSheet(); render();
     const left = loanPeople().find(x => x.key === key), nv = left ? left.net[c] || 0 : 0, open = left && ((left.lent[c] || 0) || (left.bor[c] || 0));
-    toast(!open ? L("Tout est réglé avec ") + p.name : L("Enregistré. Reste ") + say(Math.abs(nv), c) + L(" à rembourser"));
+    toast(!open ? L("Tout est réglé avec ") + p.name : Lf("Enregistré. Reste {n} à rembourser", {n: say(Math.abs(nv), c)}));
   }, even ? "#f-acc" : "#f-amt");
 }
 /* détail d'une personne : tous ses prêts et emprunts (en cours et remboursés), totaux par devise et historique des mouvements */
@@ -510,12 +510,12 @@ function catUse(id) {
 function openCatDelete(c) {
   if (kids(c.id).length) return err(L("Supprimez ou déplacez d'abord ses sous-catégories (changez leur catégorie parente)."));
   const u = catUse(c.id);
-  if (!u.any) return confirmSheet(`${L("Supprimer la catégorie « ")}${c.name} » ?`, L("Supprimer"), () => { S.meta.categories = S.meta.categories.filter(x => x.id !== c.id); touch("meta"); render(); toastDel(L("Catégorie supprimée")); });
+  if (!u.any) return confirmSheet(Lf("Supprimer la catégorie « {n} » ?", {n: c.name}), L("Supprimer"), () => { S.meta.categories = S.meta.categories.filter(x => x.id !== c.id); touch("meta"); render(); toastDel(L("Catégorie supprimée")); });
   const others = cats(c.kind).filter(x => x.id !== c.id);
   if (!others.length) return err(L("C'est la seule catégorie de ce type : renommez-la plutôt."));
   const parts = [u.ops ? plur(u.ops, L("opération"), L("opérations")) : "", u.recs ? plur(u.recs, L("récurrence"), L("récurrences")) : "", u.buds ? plur(u.buds, L("budget"), L("budgets")) : ""].filter(Boolean).join(", ");
   openSheet(head(L("Supprimer « ") + esc(c.name) + " »") + `<form novalidate>
-    <p style="margin:0;color:var(--ink-2)">${L("Cette catégorie est utilisée par ")}${esc(parts)}${L(". Choisissez la catégorie qui les recevra : c'est une fusion.")}</p>
+    <p style="margin:0;color:var(--ink-2)">${Lf("Cette catégorie est utilisée par {n}. Choisissez la catégorie qui les recevra : c'est une fusion.", {n: esc(parts)})}</p>
     <label class="f"><span>${L("Déplacer vers")}</span><select id="f-target">${catOpts(c.kind, c.parent || "").replace(new RegExp(`<option value="${c.id}"[^<]*</option>`), "")}</select></label>
     <div class="err" id="f-err" role="alert"></div>
     <div class="actions"><button type="button" class="btn ghost" data-act="close">${L("Annuler")}</button><button type="submit" class="btn danger">${L("Fusionner et supprimer")}</button></div></form>`, () => {
@@ -525,7 +525,7 @@ function openCatDelete(c) {
     S.meta.recurring.forEach(r => { if (r.cat === c.id) r.cat = to; });
     S.meta.budgets = S.meta.budgets.filter(b => { if (b.cat !== c.id) return true; if (S.meta.budgets.some(x => x.cat === to && x.cur === b.cur)) return false; b.cat = to; return true; });
     S.meta.categories = S.meta.categories.filter(x => x.id !== c.id);
-    touch(...ch); closeSheet(); render(); toastDel(`« ${c.name}${L(" » fusionnée dans « ")}${catLabel(to)} »`);
+    touch(...ch); closeSheet(); render(); toastDel(Lf("« {a} » fusionnée dans « {b} »", {a: c.name, b: catLabel(to)}));
   }, "#f-target");
 }
 

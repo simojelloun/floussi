@@ -55,18 +55,35 @@ function flowsBetween(from, to, F, hide) {
   return {rev, dep, byTop, byCat};
 }
 const monthFlows = (ym, F) => flowsBetween(ym + "-01", lastDay(ym), F);
+/* Dépenses par mois des comptes d'une devise ({dep, top, cat}), calculées une seule fois par affichage : un budget avec report
+   relit jusqu'à 24 mois, et relire toutes les opérations à chaque mois ralentissait l'Accueil. Le cache est vidé à chaque
+   modification (touch, putTx, removeTx), au début de chaque affichage et à la fin de la tâche en cours. */
+let mDeps = null;
+const flowsDirty = () => { mDeps = null; };
+function monthDeps(cur) {
+  if (!mDeps) { mDeps = {}; setTimeout(flowsDirty, 0); }
+  if (mDeps[cur]) return mDeps[cur];
+  const ix = mDeps[cur] = {}, F = curF(cur);
+  for (const t of allTx()) {
+    if (t.t !== "dep" || !F.has(acc(t.acc))) continue;
+    const k = t.date.slice(0, 7), m = ix[k] || (ix[k] = {dep: 0, top: {}, cat: {}}), tp = topOf(t.cat);
+    m.dep += t.amt; m.top[tp] = (m.top[tp] || 0) + t.amt; m.cat[t.cat] = (m.cat[t.cat] || 0) + t.amt;
+  }
+  return ix;
+}
 /* budget : mensuel (avec report facultatif du reste) ou sur une période (b.per = {name, from, to}) ; b.cat vide = toutes les dépenses */
 function budgetState(b, ym) {
   const F = curF(b.cur), c = cat(b.cat);
   const spentIn = (from, to) => { const f = flowsBetween(from, to, F); return (!b.cat ? f.dep : c && !c.parent ? f.byTop.dep[b.cat] : f.byCat[b.cat]) || 0; };
+  const spentM = m => { const f = monthDeps(b.cur)[m]; return (f && (!b.cat ? f.dep : c && !c.parent ? f.top[b.cat] : f.cat[b.cat])) || 0; };
   let spent, carry = 0;
   if (b.per) spent = spentIn(b.per.from, b.per.to);
   else {
     if (b.carry && b.since && b.since < ym) {
       let m = b.since < shiftMonth(ym, -24) ? shiftMonth(ym, -24) : b.since;
-      for (; m < ym; m = shiftMonth(m, 1)) carry = Math.max(0, b.limit + carry - spentIn(m + "-01", lastDay(m)));
+      for (; m < ym; m = shiftMonth(m, 1)) carry = Math.max(0, b.limit + carry - spentM(m));
     }
-    spent = spentIn(ym + "-01", lastDay(ym));
+    spent = spentM(ym);
   }
   const lim = b.limit + carry, r = lim ? spent / lim : 0;
   return {spent, lim, carry, r, cls: r > 1 ? "crit" : r >= .8 ? "warn" : "", label: r > 1 ? L("Dépassé") : r >= .8 ? L("Bientôt atteint") : L("Dans le budget")};

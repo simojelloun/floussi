@@ -10,8 +10,14 @@ const sym = c => curOf(c).sym;
 const plural = c => L(curOf(c).plural);
 const base = () => S.meta.base;
 const conv = (v, from, to) => from === to ? v : Math.round(v * curOf(from).rate / curOf(to).rate);
-const fmt = (c, cur) => NF.format(c / 100) + " " + sym(cur);
-const say = (c, cur) => NF.format(c / 100) + " " + plural(cur);
+/* Devises sans décimales (yen, franc CFA, won…) : un montant rond s'affiche sans « ,00 ». Le nombre de décimales vient du téléphone (Intl).
+   Les montants restent enregistrés en centièmes pour toutes les devises. */
+const CUR_DIG = {};
+const curDigits = c => CUR_DIG[c] ?? (CUR_DIG[c] = (() => { try { return new Intl.NumberFormat("en", {style: "currency", currency: c}).resolvedOptions().maximumFractionDigits; } catch (e) { return 2; } })());
+const NF0 = new Intl.NumberFormat(LOCALE, {minimumFractionDigits: 0, maximumFractionDigits: 2, useGrouping: GRP});
+const fmtN = (c, cur) => (c % 100 === 0 && curDigits(cur) === 0 ? NF0 : NF).format(c / 100);
+const fmt = (c, cur) => fmtN(c, cur) + " " + sym(cur);
+const say = (c, cur) => fmtN(c, cur) + " " + plural(cur);
 
 /* ================= catégories : couleurs et icônes ================= */
 const COLORS = [["#2a78d6", L("Bleu")], ["#eb6834", L("Orange")], ["#1baf7a", L("Vert d'eau")], ["#eda100", L("Jaune")], ["#e87ba4", L("Rose")],
