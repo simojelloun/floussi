@@ -1,0 +1,10 @@
+# dépendances et résultats des tests (recréés par « npm install » et « npm test »)
+node_modules/
+test-results/
+playwright-report/
+# projets natifs et copie web générés dans mobile/ (voir mobile/NOTICE.md)
+mobile/www/
+mobile/android/
+mobile/ios/
+# fichiers du Mac
+.DS_Store
