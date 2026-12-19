@@ -63,7 +63,7 @@ function vAnnee() {
     <article class="yr-card" id="yr-card" aria-label="${esc(L("Votre année en résumé") + " " + yrY)}">
       <div class="yr-h"><span class="yr-brand">Floussi</span><span class="yr-y">${yrY}</span></div>
       <p class="yr-k">${L("Votre année en résumé")}</p>
-      <div class="yr-big ${R.net < 0 ? "neg" : ""}"><small>${yrHeadline(R)}</small><b class="num">${yrBigAmt(R)}${yrHide ? "" : `<span> ${esc(sym(R.dc))}</span>`}</b>${yrSub(R) ? `<small>${yrSub(R)}</small>` : ""}</div>
+      <div class="yr-big ${R.net < 0 ? "neg" : ""}"><small>${yrHeadline(R)}</small><b class="num"${yrHide ? "" : cntA(R.net, "yr:net", {sign: 1})}>${yrBigAmt(R)}${yrHide ? "" : `<span> ${esc(sym(R.dc))}</span>`}</b>${yrSub(R) ? `<small>${yrSub(R)}</small>` : ""}</div>
       ${yrHide ? "" : `<dl class="yr-io"><div><dt>${L("Revenus")}</dt><dd class="num">${fmt(R.rev, R.dc)}</dd></div><div><dt>${L("Dépenses")}</dt><dd class="num">${fmt(R.dep, R.dc)}</dd></div></dl>`}
       <ul class="yr-facts">${facts.map(([e, k, v, d]) => `<li><span class="yr-e" aria-hidden="true">${e}</span><span class="yr-t"><small>${esc(k)}</small><b>${esc(v)}</b>${d ? `<em class="num">${esc(d)}</em>` : ""}</span></li>`).join("")}</ul>
       ${R.dDep != null && !isCur ? `<p class="yr-foot">${L("Dépenses par rapport à l'année d'avant :")} <b class="num">${R.dDep > 0 ? "+" : R.dDep < 0 ? "−" : ""}${Math.abs(R.dDep)} %</b></p>` : ""}
