@@ -49,11 +49,11 @@ function vDaret() {
   if (!daret(darSel) && DARETS().length) darSel = DARETS()[0].id;
   const d = daret(darSel); if (!d) return backLink("prets") + `<p class="empty card">${L("Cette daret n'existe plus.")}</p>`;
   const s = darState(d), c = darCur(d), n = d.members.length, t0 = today(), a = acc(d.acc);
-  const posTxt = s.pos > 0 ? L("La daret vous doit ") + fmt(s.pos, c) : s.pos < 0 ? L("Vous devez encore ") + fmt(-s.pos, c) + L(" à la daret") : L("Vous êtes à jour");
+  const posTxt = s.pos > 0 ? L("La daret vous doit ") + fmt(s.pos, c) : s.pos < 0 ? Lf("Vous devez encore {n} à la daret", {n: fmt(-s.pos, c)}) : L("Vous êtes à jour");
   const row = r => {
     const who = r.who.me ? L("Vous") : r.who.name, past = r.date < t0, got = (d.got && d.got[r.k]) || [];
     const payBtn = r.paid
-      ? `<button type="button" class="btn sm ghost paybtn paid" data-act="dar-unpay" data-id="${esc(d.id)}" data-k="${r.k}" aria-label="${esc(L("Cotisation du tour ") + (r.k + 1) + L(" payée. Marquer impayée"))}">✓ ${L("Payée")}</button>`
+      ? `<button type="button" class="btn sm ghost paybtn paid" data-act="dar-unpay" data-id="${esc(d.id)}" data-k="${r.k}" aria-label="${esc(Lf("Cotisation du tour {n} payée. Marquer impayée", {n: (r.k + 1)}))}">✓ ${L("Payée")}</button>`
       : `<button type="button" class="btn sm${past ? "" : " ghost"}" data-act="dar-pay" data-id="${esc(d.id)}" data-k="${r.k}" aria-label="${esc(L("Payer ma cotisation du tour ") + (r.k + 1) + ", " + say(d.amt, c))}">${L("Payer")} ${fmt(d.amt, c)}</button>`;
     const recvBtn = !r.mine ? "" : r.recv
       ? `<button type="button" class="btn sm ghost paybtn paid" data-act="dar-unrecv" data-id="${esc(d.id)}" data-k="${r.k}" aria-label="${esc(L("Cagnotte reçue. Marquer non reçue"))}">✓ ${L("Cagnotte reçue")}</button>`
@@ -109,7 +109,7 @@ function openDaretEdit(d) {
   }, "#dr-name");
 }
 function darDelete(d) {
-  confirmSheet(L("Supprimer la daret « ") + d.name + L(" » et ses mouvements enregistrés ?"), L("Supprimer"), () => {
+  confirmSheet(Lf("Supprimer la daret « {n} » et ses mouvements enregistrés ?", {n: d.name}), L("Supprimer"), () => {
     const snap = clone(S), ids = new Set(["meta"]);
     for (const t of allTx().filter(t => t.dar === d.id)) { const m = removeTx(t.id); if (m) ids.add("tx-" + m); }
     DARETS().splice(DARETS().indexOf(d), 1); touch(...ids); location.hash = "prets";
@@ -135,7 +135,7 @@ function darDueRow(x) {
   const late = x.date < today(), pay = x.kind === "pay";
   const title = x.d.name + " · " + (pay ? L("ma cotisation") : L("je reçois la cagnotte"));
   return `<li class="pend"><div class="top-l">${chipHtml(null, "👪")}<div class="t"><b>${esc(title)}</b><small><span class="pay-st due${late ? " late" : ""}">${late ? L("En retard") : pay ? L("À payer") : L("À recevoir")}</span> · ${L("tour ")}${x.k + 1}</small></div><span class="amt ${pay ? "dep" : "rev"}">${pay ? "−" : "+"}${fmt(x.amt, x.c)}</span></div>
-    <div class="pend-act"><button type="button" class="btn sm ghost" data-act="dar-open" data-id="${esc(x.d.id)}">${L("Voir la daret")}</button><button type="button" class="btn sm" data-act="${pay ? "dar-pay" : "dar-recv"}" data-id="${esc(x.d.id)}" data-k="${x.k}" aria-label="${esc((pay ? L("Payer ma cotisation : ") : L("J'ai reçu la cagnotte : ")) + x.d.name + ", " + say(x.amt, x.c))}">${pay ? L("Marquer payée") : L("Marquer reçue")}</button></div></li>`;
+    <div class="pend-act"><button type="button" class="btn sm ghost" data-act="dar-open" data-id="${esc(x.d.id)}">${L("Voir la daret")}</button><button type="button" class="btn sm" data-act="${pay ? "dar-pay" : "dar-recv"}" data-id="${esc(x.d.id)}" data-k="${x.k}" aria-label="${esc((pay ? L("Marquer payée") + " : " : L("Marquer reçue") + " : ") + x.d.name + ", " + say(x.amt, x.c))}">${pay ? L("Marquer payée") : L("Marquer reçue")}</button></div></li>`;
 }
 
 /* ---------- actions ---------- */

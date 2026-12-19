@@ -16,20 +16,42 @@ function parseCSV(text) {
   row.push(f); if (row.some(x => x.trim())) rows.push(row);
   return rows;
 }
-function parseDate(s) {
+/* mdy : le fichier écrit le mois avant le jour (relevés américains) ; une date impossible (31/02) est refusée */
+function parseDate(s, mdy) {
   s = String(s || "").trim(); let m, y, mo, d;
   if ((m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) [y, mo, d] = [m[1], m[2], m[3]];
-  else if ((m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/))) [y, mo, d] = [m[3].length === 2 ? "20" + m[3] : m[3], m[2], m[1]];
+  else if ((m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/))) [y, mo, d] = [m[3].length === 2 ? "20" + m[3] : m[3], mdy ? m[1] : m[2], mdy ? m[2] : m[1]];
   else return null;
-  if (+mo < 1 || +mo > 12 || +d < 1 || +d > 31) return null;
+  if (y.length !== 4 || +mo < 1 || +mo > 12 || +d < 1 || +d > new Date(+y, +mo, 0).getDate()) return null;
   return y + "-" + pad(+mo) + "-" + pad(+d);
 }
-function parseLoose(s) {
+/* dotTh : dans ce fichier, le point sépare les milliers (« 12.500 » = douze mille cinq cents) */
+function parseLoose(s, dotTh) {
   s = String(s || "").replace(/−/g, "-").replace(/[^\d,.\-]/g, "");
   if (!s || s === "-") return NaN;
-  if (s.includes(",") && s.includes(".")) s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
-  else if (s.includes(",")) s = s.replace(",", ".");
+  const nc = s.split(",").length - 1, nd = s.split(".").length - 1;
+  if (nc && nd) s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(/,/g, ".") : s.replace(/,/g, "");
+  else if (nc > 1) s = s.replace(/,/g, "");            /* 1,234,567 */
+  else if (nd > 1 || (nd && dotTh)) s = s.replace(/\./g, ""); /* 1.234.567, ou 12.500 dans un fichier où le point sépare les milliers */
+  else if (nc) s = s.replace(",", ".");
   const v = parseFloat(s); return isFinite(v) ? Math.round(v * 100) : NaN;
+}
+/* Format d'un fichier, lu sur toute la colonne plutôt que ligne par ligne :
+   - dates « 03/25/2026 » : si aucune date n'a un premier nombre > 12 et qu'au moins une a un second nombre > 12, le mois est en premier ;
+   - montants « 12.500 » : si tous les montants à point ont exactement trois chiffres après chaque point, et qu'ils sont au moins deux
+     ou qu'un autre montant du fichier utilise la virgule comme décimale, le point sépare les milliers. */
+function impFormat(rows, map) {
+  let a12 = false, b12 = false, dots = 0, dotsTh = 0, comma = false;
+  for (const row of rows) {
+    const m = map.date >= 0 && String(row[map.date] ?? "").trim().match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.]\d{2,4}/);
+    if (m) { if (+m[1] > 12) a12 = true; if (+m[2] > 12) b12 = true; }
+    for (const k of ["amt", "credit", "amtTo"]) {
+      if (!(map[k] >= 0)) continue; const v = String(row[map[k]] ?? "").replace(/[^\d,.]/g, "");
+      if (/,\d{1,2}$/.test(v)) comma = true;
+      if (v.includes(".") && !v.includes(",")) { dots++; if (/^\d{1,3}(\.\d{3})+$/.test(v)) dotsTh++; }
+    }
+  }
+  return {mdy: b12 && !a12, dotTh: dots > 0 && dots === dotsTh && (dots > 1 || comma)};
 }
 const norm = s => String(s || "").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const IMP_FIELDS = [["date", L("Date"), true], ["amt", L("Montant (ou débit)"), true], ["credit", L("Crédit, si colonne séparée")], ["type", L("Type d'opération")], ["cat", L("Catégorie")], ["note", L("Libellé ou note")], ["acc", L("Compte")]];
@@ -42,10 +64,10 @@ function guessMap(h) {
   return m;
 }
 function openImport(rows) {
-  const firstIsHead = !rows[0].some(c => parseDate(c));
+  const isD = c => parseDate(c) || parseDate(c, true), firstIsHead = !rows[0].some(isD);
   impCtx = {rows, head: firstIsHead, map: null, sens: "sign", acc: S.meta.accounts[0]?.id || "", create: true};
   const h = firstIsHead ? rows[0] : rows[0].map((_, i) => L("Colonne ") + (i + 1));
-  impCtx.map = firstIsHead ? guessMap(h) : {date: rows[0].findIndex(c => parseDate(c)), amt: rows[0].findIndex(c => !parseDate(c) && !isNaN(parseLoose(c))), credit: -1, type: -1, cat: -1, note: -1, acc: -1, dest: -1, amtTo: -1};
+  impCtx.map = firstIsHead ? guessMap(h) : {date: rows[0].findIndex(isD), amt: rows[0].findIndex(c => !isD(c) && !isNaN(parseLoose(c))), credit: -1, type: -1, cat: -1, note: -1, acc: -1, dest: -1, amtTo: -1};
   renderImport();
 }
 function impHeaders() { const r = impCtx.rows[0]; return impCtx.head ? r.map((c, i) => c.trim() || L("Colonne ") + (i + 1)) : r.map((_, i) => L("Colonne ") + (i + 1) + L(" (ex. : ") + (r[i] || "").trim().slice(0, 18) + ")"); }
@@ -77,16 +99,16 @@ function findCat(label, kind) {
 function computeImport() {
   const {rows, head, map, sens, create} = impCtx, defAcc = acc(impCtx.acc);
   const have = new Set(allTx().map(t => [t.date, t.t, t.amt, t.acc, norm(t.note)].join("|")));
-  const out = {ready: [], dup: 0, bad: 0, loans: 0, newCats: new Set(), unknownAcc: new Set()};
-  rows.slice(head ? 1 : 0).forEach(row => {
+  const out = {ready: [], dup: 0, bad: 0, loans: 0, newCats: new Set(), unknownAcc: new Set()}, body = rows.slice(head ? 1 : 0), F = impFormat(body, map);
+  body.forEach(row => {
     const g = k => map[k] >= 0 ? String(row[map[k]] ?? "").trim() : "";
-    const date = parseDate(g("date")); if (!date) { out.bad++; return; }
+    const date = parseDate(g("date"), F.mdy); if (!date) { out.bad++; return; }
     let t, amt;
     if (map.credit >= 0) {
-      const deb = parseLoose(g("amt")), cre = parseLoose(g("credit"));
+      const deb = parseLoose(g("amt"), F.dotTh), cre = parseLoose(g("credit"), F.dotTh);
       if (!isNaN(cre) && cre) { t = "rev"; amt = Math.abs(cre); } else if (!isNaN(deb) && deb) { t = "dep"; amt = Math.abs(deb); } else { out.bad++; return; }
     } else {
-      const v = parseLoose(g("amt")); if (isNaN(v) || !v) { out.bad++; return; }
+      const v = parseLoose(g("amt"), F.dotTh); if (isNaN(v) || !v) { out.bad++; return; }
       amt = Math.abs(v); const ty = norm(g("type"));
       if (/pret|emprunt|rembourse|loan|debt|repay|قرض|دين|سداد/.test(ty)) { out.loans++; return; }
       t = /virement|transfer|تحويل/.test(ty) ? "vir" : /depense|debit|expense|مصروف/.test(ty) ? "dep" : /revenu|credit|income|دخل/.test(ty) ? "rev" : sens === "sign" ? (v < 0 ? "dep" : "rev") : sens;
@@ -96,7 +118,7 @@ function computeImport() {
     const tx = {id: uid() + out.ready.length, t, amt, acc: a.id, cat: "", date, note: g("note")};
     if (t === "vir") {
       const b = findAcc(g("dest")); if (!b || b.id === a.id) { out.bad++; return; }
-      tx.to = b.id; if (b.cur !== a.cur) { const r = parseLoose(g("amtTo")); tx.amtTo = isNaN(r) ? conv(amt, a.cur, b.cur) : Math.abs(r); }
+      tx.to = b.id; if (b.cur !== a.cur) { const r = parseLoose(g("amtTo"), F.dotTh); tx.amtTo = isNaN(r) ? conv(amt, a.cur, b.cur) : Math.abs(r); }
     } else {
       const lab = g("cat"), c = lab ? findCat(lab, t) : null;
       if (c) tx.cat = c.id;
@@ -112,7 +134,7 @@ function impSummaryHtml() {
   const r = computeImport(), n = r.ready.length;
   const extra = [r.dup ? plur(r.dup, L("doublon déjà présent ignoré"), L("doublons déjà présents ignorés")) : "", r.bad ? plur(r.bad, L("ligne illisible ignorée"), L("lignes illisibles ignorées")) : "", r.loans ? plur(r.loans, L("ligne de prêt ignorée"), L("lignes de prêt ignorées")) : "",
     r.newCats.size ? plur(r.newCats.size, L("catégorie à créer"), L("catégories à créer")) : "", r.unknownAcc.size ? plur(r.unknownAcc.size, L("compte inconnu remplacé par le compte choisi"), L("comptes inconnus remplacés par le compte choisi")) : ""].filter(Boolean);
-  const ex = r.ready.slice(0, 3).map(t => { const a = acc(t.acc); return `<li><span>${dm(t.date)} · ${esc(t.note || (t.t === "vir" ? L("Virement") : t.cat.startsWith("new:") ? t.cat.split(":").slice(2).join(":") : catLabel(t.cat)))}</span><b class="num">${t.t === "rev" ? "+" : t.t === "dep" ? "−" : ""}${fmt(t.amt, a.cur)}</b></li>`; }).join("");
+  const ex = r.ready.slice(0, 5).map(t => { const a = acc(t.acc); return `<li><span>${dm(t.date)} · ${esc(t.note || (t.t === "vir" ? L("Virement") : t.cat.startsWith("new:") ? t.cat.split(":").slice(2).join(":") : catLabel(t.cat)))}</span><b class="num">${t.t === "rev" ? "+" : t.t === "dep" ? "−" : ""}${fmt(t.amt, a.cur)}</b></li>`; }).join("");
   return `<b>${n ? plur(n, L("opération prête à importer"), L("opérations prêtes à importer")) : L("Aucune opération lisible avec ces réglages.")}</b>${extra.length ? `<span>${esc(extra.join(", "))}.</span>` : ""}${ex ? `<span class="hint" style="margin:0">${L("Aperçu :")}</span><ul class="plain imp-prev">${ex}</ul>` : ""}`;
 }
 function doImport() {

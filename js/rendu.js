@@ -9,6 +9,7 @@ function focusKey(el) {
   return s;
 }
 function render() {
+  flowsDirty();
   const navTab = PARENT[tab] || tab;
   document.querySelectorAll("nav.tabs a").forEach(a => a.getAttribute("href") === "#" + navTab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   IN_SETTINGS.includes(tab) ? $("#gear").setAttribute("aria-current", "page") : $("#gear").removeAttribute("aria-current");

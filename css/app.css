@@ -2,7 +2,7 @@
 /* Idée de mise en page : un carnet de comptes de poche. Le bandeau des soldes est la page
    « reliée » (une colonne par devise, séparées par un filet doré) ; tout le reste est calme. */
 :root{
-  --bg:#EDF1EE; --surface:#FBFCFA; --ink:#12211F; --ink-2:#4A5A57; --muted:#6E7C79; --line:#D5DDD9;
+  --bg:#EDF1EE; --surface:#FBFCFA; --ink:#12211F; --ink-2:#4A5A57; --muted:#5D6A67; --line:#D5DDD9;
   --accent:#0E5F57; --accent-ink:#FFFFFF; --hero:#12302D; --hero-ink:#F1F5F0; --hero-muted:#A9BDB8; --rule:#E3A72F;
   --s1:#2a78d6; --s2:#eb6834; --good:#0ca30c; --warn:#fab219; --crit:#d03b3b; --track:#E2E8E4; --other:#9AA6A2;
   --shadow:0 1px 2px rgba(16,32,48,.05),0 6px 20px rgba(16,32,48,.07);
@@ -26,6 +26,8 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 html.nozoom{touch-action:pan-x pan-y}
+/* iPhone : avec le zoom autorisé, Safari agrandit toute la page dès qu'on touche un champ de moins de 16 px */
+@supports (-webkit-touch-callout:none){html:not(.nozoom) input:not([type=checkbox]):not([type=radio]):not([type=file]),html:not(.nozoom) textarea,html:not(.nozoom) select{font-size:max(16px,1em)}}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
 button,input,select{font:inherit;color:inherit}
 /* pas de sélection de texte sur les menus, titres et boutons */
@@ -1068,3 +1070,17 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 .yr-foot{margin:0;font-size:12px;color:var(--hero-muted)}.yr-foot b{color:var(--hero-ink)}
 :root[data-style="glass"] .yr-card{-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid var(--glass-brd)}
 :root[data-style="fissa"] .yr-card{border-radius:28px;background:radial-gradient(120% 80% at 100% 0,color-mix(in srgb,var(--accent) 70%,#fff 8%),transparent 60%),var(--hero)}
+
+/* ===== contrastes : texte à 4,5:1 au moins (WCAG AA) ===== */
+:root{--pos:#156c40;--neg:#b03326;--warn-ink:#8a5a00;--crit-ink:#b82f2f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-mode="light"]){--pos:#4cc38a;--neg:#f0897c;--warn-ink:#fab219;--crit-ink:#f08a8a}}
+:root[data-theme="dark"]:not([data-mode="light"]),:root[data-mode="dark"]{--pos:#4cc38a;--neg:#f0897c;--warn-ink:#fab219;--crit-ink:#f08a8a}
+.when.soon{color:var(--warn-ink)}
+.late-box h2,.late-box .when.soon{color:var(--crit-ink)}
+.rank .pct{color:color-mix(in srgb,var(--cc,var(--s1)) 50%,var(--ink))}
+.pend .btn.sm:not(.ghost){background:#12805a}
+.pro-on{color:var(--pos)}
+.fold .link{color:color-mix(in srgb,var(--fc,var(--accent)) 62%,var(--ink))}
+:root[data-style="fissa"] h3.day{color:color-mix(in srgb,var(--rule) 48%,var(--ink))}
+nav.tabs a[aria-current]{color:color-mix(in srgb,var(--tc) 60%,var(--ink))}
+.pend .btn.sm:not(.ghost){color:#fff}

@@ -94,7 +94,15 @@ function demoStore() {
 
 let S, demo = false, loading = false, col = null, syncState = "local";
 function localLoad() { try { const o = JSON.parse(localStorage.getItem(LS)); return o && o.meta ? o : null; } catch (e) { return null; } }
-function localSave() { if (demo) return; try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} idbSave(); nativeSave(); }
+/* lsFail : la dernière écriture dans localStorage a échoué (stockage plein, navigation privée…). La copie IndexedDB reste
+   alors la plus récente : au lancement suivant, demarrage.js compare les deux et garde la plus récente. */
+let lsFail = false, saveWarned = false;
+function localSave() { if (demo) return; try { localStorage.setItem(LS, JSON.stringify(S)); lsFail = false; } catch (e) { lsFail = true; } idbSave(); nativeSave(); }
+/* ni localStorage ni IndexedDB n'ont pu enregistrer : on le dit clairement, une fois */
+function saveFailed() {
+  setSync("unsaved"); if (saveWarned) return; saveWarned = true;
+  toast(L("Enregistrement impossible : le stockage de l'appareil est plein. Enregistrez une sauvegarde dans Réglages › Données."));
+}
 /* copie de sécurité dans IndexedDB (plus durable que localStorage) et instantanés quotidiens */
 const IDB = {
   p: null,
@@ -126,7 +134,7 @@ function nativeSave(now) {
       const d = today(); await NFS.write("floussi/instantanes/" + d + ".json", data);
       const ls = (await NFS.list("floussi/instantanes")).filter(n => /^\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
       while (ls.length > 10) await NFS.del("floussi/instantanes/" + ls.shift());
-      if (P.autoDoc !== d && allTx().length) await nativeDailyCopy(d);
+      if (P.autoCopy !== false && P.autoDoc !== d && allTx().length) await nativeDailyCopy(d);
       widgetSave(true);
     } finally { nBusy = false; }
   };
@@ -137,7 +145,7 @@ async function nativeDailyCopy(d) {
   await loadPhotos();
   const uri = await NFS.write("Floussi/floussi-sauvegarde-" + d + ".json", backupJSON(), "DOCUMENTS");
   if (!uri) return;
-  P.autoDoc = d; P.lastBackup = d; savePrefs();
+  P.autoDoc = d; savePrefs(); /* P.lastBackup ne compte que les sauvegardes envoyées hors du téléphone */
   const ls = (await NFS.list("Floussi", "DOCUMENTS")).filter(n => /^floussi-sauvegarde-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
   while (ls.length > 14) await NFS.del("Floussi/" + ls.shift(), "DOCUMENTS");
 }
@@ -160,7 +168,8 @@ let idbT, snaps = [];
 function idbSave() {
   clearTimeout(idbT);
   idbT = setTimeout(async () => {
-    const data = JSON.parse(JSON.stringify(S)); await IDB.set("data", data);
+    const data = JSON.parse(JSON.stringify(S)), ok = await IDB.set("data", data);
+    if (!ok && lsFail && !NATIVE) saveFailed(); else if (syncState === "unsaved") setSync(col ? "cloud" : "local");
     const d = today(); snaps = (await IDB.get("snaps")) || [];
     if (!snaps.includes(d)) {
       await IDB.set("snap-" + d, data); snaps.push(d); snaps.sort();
@@ -189,10 +198,10 @@ async function pump(id) {
   }
   busy.delete(id);
 }
-function touch(...ids) { if (demo) return; ids.forEach(id => { const d = getDoc(id); if (d) d.updatedAt = Date.now(); }); localSave(); ids.forEach(push); if (typeof notifSync === "function" && P.notif) notifSync(); }
+function touch(...ids) { if (typeof flowsDirty === "function") flowsDirty(); if (demo) return; ids.forEach(id => { const d = getDoc(id); if (d) d.updatedAt = Date.now(); }); localSave(); ids.forEach(push); if (typeof notifSync === "function" && P.notif) notifSync(); }
 function setSync(s) {
   syncState = s;
-  $("#sync").textContent = demo ? L("Exemple") : s === "cloud" ? L("Enregistré") : s === "error" || s === "toolarge" ? L("Non synchronisé") : s === "loading" ? L("Chargement…") : L("Sur cet appareil");
+  $("#sync").textContent = demo ? L("Exemple") : s === "cloud" ? L("Enregistré") : s === "unsaved" ? L("Non enregistré") : s === "error" || s === "toolarge" ? L("Non synchronisé") : s === "loading" ? L("Chargement…") : L("Sur cet appareil");
 }
 async function initRemote() {
   try {

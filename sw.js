@@ -7,7 +7,7 @@
    - Polices et images : cache d'abord (elles ne changent presque jamais).
    - Tout fichier chargé par index.html doit figurer dans FILES (vérifié par « npm test »).
    - Changer VERSION à chaque mise en ligne nettoie les anciens caches (conseillé, pas obligatoire). */
-const VERSION = "89";
+const VERSION = "90";
 const CACHE = "floussi-" + VERSION;
 const FILES = ["./", "index.html", "manifest.webmanifest", "confidentialite.html",
   "css/polices.css", "css/app.css",
@@ -26,17 +26,32 @@ self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 const isCode = url => url.pathname.endsWith("/") || /\.(html|js|css|webmanifest)$/.test(url.pathname);
+/* Connexion très lente : on n'attend pas le réseau indéfiniment. Si la page ne répond pas en 3 s, la copie gardée sur l'appareil
+   est servie, et pendant 20 s tout le code vient aussi de cette copie (pas de mélange entre ancienne page et nouveaux fichiers).
+   Le réseau continue en arrière-plan : la version à jour sera là à l'ouverture suivante. */
+let slowUntil = 0;
+const timeout = ms => new Promise(res => setTimeout(() => res(null), ms));
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;           // aucun autre site n'est contacté
   if (req.mode === "navigate" || isCode(url)) {
-    const key = req.mode === "navigate" ? "index.html" : req;
-    e.respondWith(fetch(req.url, {cache: "no-cache"}).then(r => {
+    const nav = req.mode === "navigate", key = nav ? "index.html" : req;
+    const cached = () => caches.match(key).then(hit => hit || caches.match(req, {ignoreSearch: true}));
+    const net = fetch(req.url, {cache: "no-cache"}).then(r => {
       if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
       return r;
-    }).catch(() => caches.match(key).then(hit => hit || caches.match(req, {ignoreSearch: true}))));
+    });
+    e.waitUntil(net.catch(() => {}));
+    e.respondWith((async () => {
+      if (!nav && Date.now() < slowUntil) { const hit = await cached(); if (hit) return hit; }
+      const first = await Promise.race([net.catch(() => null), timeout(nav ? 3000 : 8000)]);
+      if (first) return first;
+      const hit = await cached();
+      if (hit) { if (nav) slowUntil = Date.now() + 20000; return hit; }
+      return net;
+    })());
     return;
   }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return r; })));

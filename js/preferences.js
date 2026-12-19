@@ -1,8 +1,11 @@
 "use strict";
 /* ================= préférences de l'appareil ================= */
 const PK = "carnet-prefs";
-let P = {style: "classic", mode: "auto", accent: "ocean", zoom: false, lastBackup: ""};
+let P = {style: "classic", mode: "auto", accent: "ocean", zoom: true, lastBackup: ""};
 try { Object.assign(P, JSON.parse(localStorage.getItem(PK)) || {}); } catch (e) {}
+/* Le zoom de la page est autorisé par défaut (accessibilité : agrandir le texte en pinçant). Les réglages enregistrés avant ce
+   changement valaient « désactivé » sans que personne l'ait choisi : on les passe une fois à « autorisé » ; le réglage reste modifiable. */
+if (P.zoomV !== 1) { P.zoom = true; P.zoomV = 1; }
 const savePrefs = () => { try { localStorage.setItem(PK, JSON.stringify(P)); } catch (e) {} };
 const THEMES = {
   sapin:   {name: L("Sapin"),   l: ["#0E5F57", "#12302D", "#EDF1EE"], d: ["#56BDB1", "#1C2D2A", "#0E1514", "#172120"]},

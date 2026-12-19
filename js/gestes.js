@@ -73,7 +73,7 @@ function afterAccReorder(id, ok) {
   const h = $("#view").querySelector(`.drag[data-drag="${CSS.escape(id)}"]`); if (h) h.focus({preventScroll: true});
   const ids = accSorted().map(a => a.id);
   if (!ok) toast(L("Les comptes en évidence sur l'Accueil restent en tête des listes."));
-  announce(acc(id).name + L(" en position ") + (ids.indexOf(id) + 1) + L(" sur ") + ids.length);
+  announce(Lf("{n} en position {i} sur {t}", {n: acc(id).name, i: ids.indexOf(id) + 1, t: ids.length}));
 }
 function reorderCats(ids) {
   const set = new Set(ids), objs = ids.map(id => cat(id)).filter(Boolean); let k = 0;
@@ -82,7 +82,7 @@ function reorderCats(ids) {
 function afterReorder(id, ids) {
   touch("meta"); render();
   const h = $("#view").querySelector(`.drag[data-drag="${CSS.escape(id)}"]`); if (h) h.focus({preventScroll: true});
-  announce(catName(id) + L(" en position ") + (ids.indexOf(id) + 1) + L(" sur ") + ids.length);
+  announce(Lf("{n} en position {i} sur {t}", {n: catName(id), i: ids.indexOf(id) + 1, t: ids.length}));
 }
 let dg = null, dgBlock = false;
 document.addEventListener("pointerdown", e => {

@@ -21,5 +21,9 @@ if (NATIVE) nativeLoad().then(o => {
   }
 });
 setTimeout(() => { if (S) loadPhotos(); }, 800);
-if (local) { protectStorage(); idbSave(); }
+/* localStorage peut être en retard sur IndexedDB (écriture refusée car stockage plein) : on garde la copie la plus récente */
+if (local) { protectStorage(); IDB.get("data").then(d => {
+  if (d && d.meta && Array.isArray(d.meta.accounts) && d.months && !demo && stampOf(d) > stampOf(S)) { S = d; migrate(S.meta); try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { lsFail = true; } runAuto(true); render(); }
+  idbSave();
+}); }
 else IDB.get("data").then(d => { if (d && d.meta && Array.isArray(d.meta.accounts) && demo) { S = d; migrate(S.meta); demo = false; localSave(); protectStorage(); runAuto(true); setSync(col ? "cloud" : "local"); render(); toast(L("Vos données ont été retrouvées et restaurées.")); } });

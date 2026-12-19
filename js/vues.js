@@ -61,7 +61,7 @@ function saveTemplate() {
   if (same >= 0) { tp.id = TPL()[same].id; tp.name = TPL()[same].name; TPL()[same] = tp; }
   else { if (TPL().length >= 20) return err(L("Vous avez déjà 20 modèles. Supprimez-en un dans Réglages › Modèles d'opérations."), "f-tpl"); TPL().push(tp); }
   touch("meta"); const b = $("#f-tpl"); if (b) b.textContent = "★ " + L("Modèle enregistré");
-  toast(L("Modèle « ") + tplLabel(tp) + L(" » enregistré : il apparaît sur l'Accueil et en haut du formulaire."));
+  toast(Lf("Modèle « {n} » enregistré : il apparaît sur l'Accueil et en haut du formulaire.", {n: tplLabel(tp)}));
 }
 /* suggestions de libellés déjà utilisés */
 function noteSugs(q, kind) {
@@ -99,10 +99,10 @@ function upcoming(days, withToday) {
     out.push({date: l.due, kind: "loan", id: l.id, late: l.due < t0, title: (l.kind === "lent" ? L("Remboursement attendu de ") : L("Remboursement à ")) + l.person, amt: fmt(st.rest, l.cur), cls: l.kind === "lent" ? "rev" : "dep", chip: chipHtml(null, "🤝")});
   }
   for (const x of darDue(t0, lim)) out.push({date: x.date, kind: "dar", act: "dar-open", id: x.d.id, late: x.date < t0, title: x.d.name + " · " + (x.kind === "pay" ? L("ma cotisation") : L("je reçois la cagnotte")), amt: (x.kind === "pay" ? "−" : "+") + fmt(x.amt, x.c), cls: x.kind === "pay" ? "dep" : "rev", chip: chipHtml(null, "👪"),
-    pay: `<button type="button" class="btn sm ghost paybtn" data-act="${x.kind === "pay" ? "dar-pay" : "dar-recv"}" data-id="${esc(x.d.id)}" data-k="${x.k}" aria-label="${esc((x.kind === "pay" ? L("Payer ma cotisation : ") : L("J'ai reçu la cagnotte : ")) + x.d.name + ", " + say(x.amt, x.c))}">${x.kind === "pay" ? L("Marquer payée") : L("Marquer reçue")}</button>`});
+    pay: `<button type="button" class="btn sm ghost paybtn" data-act="${x.kind === "pay" ? "dar-pay" : "dar-recv"}" data-id="${esc(x.d.id)}" data-k="${x.k}" aria-label="${esc((x.kind === "pay" ? L("Marquer payée") + " : " : L("Marquer reçue") + " : ") + x.d.name + ", " + say(x.amt, x.c))}">${x.kind === "pay" ? L("Marquer payée") : L("Marquer reçue")}</button>`});
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
-function whenLabel(d) { const n = Math.round((new Date(d + "T12:00:00") - new Date(today() + "T12:00:00")) / 864e5); return n < 0 ? L("En retard") : n === 0 ? L("Aujourd'hui") : n === 1 ? L("Demain") : L("Dans ") + n + L(" jours"); }
+function whenLabel(d) { const n = Math.round((new Date(d + "T12:00:00") - new Date(today() + "T12:00:00")) / 864e5); return n < 0 ? L("En retard") : n === 0 ? L("Aujourd'hui") : n === 1 ? L("Demain") : Lf("Dans {n} jours", {n: n}); }
 function upcomingBlock() {
   const u = upcoming(1); if (!u.length) return "";
   return `<div class="sec-h"><h2>${L("À venir")}</h2><small class="hint" style="margin:0">${L("Jusqu'à demain")}</small></div>
@@ -124,11 +124,11 @@ function overdueBlock() {
   const row = x => {
     const paid = x.cls === "rev" ? L("Marquer reçue") : L("Marquer payée"), more = x.n > 1 ? L(", et ") + plur(x.n - 1, L("autre échéance"), L("autres échéances")) : "";
     const acts = x.kind === "rec" ? `<button type="button" class="btn sm ghost" data-act="rec-skip" data-id="${esc(x.id)}" data-d="${x.date}" aria-label="${esc(L("Ignorer ") + x.title + L(" du ") + longDate(x.date))}">${L("Ignorer")}</button><button type="button" class="btn sm" data-act="rec-ok" data-id="${esc(x.id)}" data-d="${x.date}" aria-label="${esc((x.cls === "rev" ? L("Marquer reçue : ") : L("Marquer payée : ")) + x.title + L(" du ") + longDate(x.date))}">${paid}</button>`
-      : x.kind === "dar" ? `<button type="button" class="btn sm ghost" data-act="dar-open" data-id="${esc(x.id)}">${L("Voir la daret")}</button><button type="button" class="btn sm" data-act="${x.pk === "pay" ? "dar-pay" : "dar-recv"}" data-id="${esc(x.id)}" data-k="${x.k}" aria-label="${esc((x.pk === "pay" ? L("Payer ma cotisation : ") : L("J'ai reçu la cagnotte : ")) + x.dname + ", " + x.sayAmt)}">${x.pk === "pay" ? L("Marquer payée") : L("Marquer reçue")}</button>`
+      : x.kind === "dar" ? `<button type="button" class="btn sm ghost" data-act="dar-open" data-id="${esc(x.id)}">${L("Voir la daret")}</button><button type="button" class="btn sm" data-act="${x.pk === "pay" ? "dar-pay" : "dar-recv"}" data-id="${esc(x.id)}" data-k="${x.k}" aria-label="${esc((x.pk === "pay" ? L("Marquer payée") + " : " : L("Marquer reçue") + " : ") + x.dname + ", " + x.sayAmt)}">${x.pk === "pay" ? L("Marquer payée") : L("Marquer reçue")}</button>`
       : `<button type="button" class="btn sm" data-act="loan" data-id="${esc(x.id)}">${L("Enregistrer un remboursement")}</button>`;
     return `<li class="pend"><div class="top-l">${x.chip}<div class="t"><b>${esc(x.title)}</b><small><span class="when soon">${esc(lateSince(x.date))}</span>${esc(more)}</small></div><span class="amt ${x.cls === "rev" ? "rev" : x.cls === "vir" ? "mv" : "dep"}">${esc(x.amt)}</span></div><div class="pend-act">${acts}</div></li>`;
   };
-  return `<section class="card late-box" aria-labelledby="late-t"><div class="late-h"><span class="late-ic" aria-hidden="true">!</span><div><h2 id="late-t">${plur(o.length, L("échéance dépassée"), L("échéances dépassées"))}</h2><small>${L("Réglez-les, ou ignorez-les si elles n'ont plus lieu d'être.")}</small></div></div><ul class="rows">${o.slice(0, 3).map(row).join("")}</ul>${o.length > 3 ? `<details class="late-more" data-fold="late" ${P.fold && P.fold.late ? "open" : ""}><summary>${L("Voir les ")}${o.length - 3}${L(" autres")}</summary><ul class="rows">${o.slice(3).map(row).join("")}</ul></details>` : ""}</section>`;
+  return `<section class="card late-box" aria-labelledby="late-t"><div class="late-h"><span class="late-ic" aria-hidden="true">!</span><div><h2 id="late-t">${plur(o.length, L("échéance dépassée"), L("échéances dépassées"))}</h2><small>${L("Réglez-les, ou ignorez-les si elles n'ont plus lieu d'être.")}</small></div></div><ul class="rows">${o.slice(0, 3).map(row).join("")}</ul>${o.length > 3 ? `<details class="late-more" data-fold="late" ${P.fold && P.fold.late ? "open" : ""}><summary>${Lf("Voir les {n} autres", {n: o.length - 3})}</summary><ul class="rows">${o.slice(3).map(row).join("")}</ul></details>` : ""}</section>`;
 }
 /* rappel à l'ouverture (une fois par jour) */
 function remindLate() {
@@ -167,8 +167,8 @@ const budSnap = ym => S.meta.budgets.map(b => budgetState(b, ym).r);
 function budAlert(prev, ym) {
   const msgs = [];
   S.meta.budgets.forEach((b, i) => { const r = budgetState(b, ym).r, p0 = prev[i] || 0, pc = Math.round(r * 100);
-    if (p0 <= 1 && r > 1) msgs.push(L("Budget ") + budName(b) + L(" dépassé") + " (" + pc + " %)");
-    else if (p0 < .8 && r >= .8) msgs.push(L("Budget ") + budName(b) + L(" atteint à ") + pc + " %"); });
+    if (p0 <= 1 && r > 1) msgs.push(Lf("Budget {n} dépassé", {n: budName(b)}) + " (" + pc + " %)");
+    else if (p0 < .8 && r >= .8) msgs.push(Lf("Budget {n} atteint à {p} %", {n: budName(b), p: pc})); });
   return msgs.length ? " ⚠ " + msgs.join(" · ") : "";
 }
 /* bilan mensuel */
@@ -561,7 +561,7 @@ function vAccueil() {
   const recent = allTx().sort(txCmp).slice(0, 6);
   const fold = (key, title, extra, body, defOpen) => { const o = P.fold && key in P.fold ? P.fold[key] : defOpen; return `<details class="fold" data-fold="${key}" ${o ? "open" : ""}><summary><span class="ft">${title}</span>${extra ? `<span class="fx">${extra}</span>` : ""}<span class="chev" aria-hidden="true">›</span></summary><div class="fold-b">${body}</div></details>`; };
   const overviewBody = overview ? overview.slice(overview.indexOf('<div class="card">')) : "";
-  return (isFissa() ? fisHero(oc, list, nowYm) + fisActions() : `<section class="ledger ${list.length === 1 ? "one" : ""}" aria-label="${L("Soldes par devise")}">${list.map(colH).join("")}${eyeBtn()}</section>`) + overdueBlock() + accCards() + quickBlock() + banner() + yrBanner() + dailyBlock() + (overviewBody ? fold("overview", L("Vue d'ensemble en ") + esc(plural(oc)), `<span class="num">${fmtH(net, oc)}</span>`, overviewBody, false) : "") + pendingBlock(3, true) + upcomingBlock() +
+  return (isFissa() ? fisHero(oc, list, nowYm) + fisActions() : `<section class="ledger ${list.length === 1 ? "one" : ""}" aria-label="${L("Soldes par devise")}">${list.map(colH).join("")}${eyeBtn()}</section>`) + overdueBlock() + accCards() + quickBlock() + banner() + yrBanner() + installBlock() + dailyBlock() + (overviewBody ? fold("overview", L("Vue d'ensemble en ") + esc(plural(oc)), `<span class="num">${fmtH(net, oc)}</span>`, overviewBody, false) : "") + pendingBlock(3, true) + upcomingBlock() +
     `<div class="sec-h"><h2>${L("Dernières opérations")}</h2><a class="link" href="#operations">${L("Toutes les opérations")}</a></div><div class="card">${recent.length ? `<ul class="rows">${recent.slice(0, 5).map(t => txRow(t, true)).join("")}</ul>` : `<p class="empty">${L("Aucune opération. Utilisez le bouton Ajouter une opération pour saisir la première.")}</p>`}</div>` +
     (al.length ? fold("budgets", L("Budgets à surveiller"), `<span class="state ${al.some(x => x.s.cls === "crit") ? "crit" : "warn"}">${al.length}</span>`, `<ul class="card rows">${al.map(x => `<li class="alert"><span>${esc(budName(x.b))} <small class="num" style="color:var(--muted)">${fmt(x.s.spent, x.b.cur)}${L(" sur ")}${fmt(x.s.lim, x.b.cur)}</small></span><span class="state ${x.s.cls}">${x.s.label}</span></li>`).join("")}</ul><a class="link" href="#budgets">${L("Voir les budgets")}</a>`, true) : "") +
     (GOALS().length ? fold("goals", L("Objectifs d'épargne"), plur(GOALS().length, L("objectif"), L("objectifs")), `<ul class="card rows">${GOALS().map(goalRow).join("")}</ul><a class="link" href="#budgets">${L("Voir les objectifs")}</a>`, true) : "") +
@@ -648,7 +648,7 @@ function vOperations() {
       <div class="ah-io"><span><small>${L("Entrées")}</small><b class="num pos">+${fmt(inn, a.cur)}</b></span><span><small>${L("Sorties")}</small><b class="num neg">−${fmt(out, a.cur)}</b></span><button type="button" class="btn ghost sm" data-act="edit-acc" data-id="${esc(a.id)}">${L("Modifier le compte")}</button></div></div>`;
   }
   return opViewSeg() + `<div class="bar-line nowrap"><button type="button" class="navb" data-act="op-month" data-n="-1" aria-label="${esc(L("Mois précédent"))}">‹</button>
-      <button type="button" class="period" data-act="period" data-t="ops" aria-label="${esc(L("Période : ") + lab + L(", du ") + longDate(opRange.from) + L(" au ") + longDate(opRange.to) + L(". Changer"))}"><b>${esc(lab)}</b><small>${dm(opRange.from)} – ${dm(opRange.to)}</small><span aria-hidden="true">▾</span></button>
+      <button type="button" class="period" data-act="period" data-t="ops" aria-label="${esc(lab + L(", du ") + longDate(opRange.from) + L(" au ") + longDate(opRange.to) + L(". Changer"))}"><b>${esc(lab)}</b><small>${dm(opRange.from)} – ${dm(opRange.to)}</small><span aria-hidden="true">▾</span></button>
       <button type="button" class="navb" data-act="op-month" data-n="1" aria-label="${esc(L("Mois suivant"))}">›</button></div>
     <div class="bar-line"><label class="f accsel"><span class="sr">${L("Filtrer par compte")}</span><select id="op-acc"><option value="">${L("Tous les comptes")}</option>${accOpts(opAcc)}</select></label>
       <a class="pill-btn" href="#recurrentes" aria-label="${esc(L("Opérations récurrentes : ") + nr + (np ? L(", dont ") + np + L(" à payer") : ""))}"><span aria-hidden="true">↻</span>${np ? ` ${np} ${L("À payer").toLowerCase()}` : nr ? ` ${nr}` : ""}</a></div>
@@ -850,7 +850,7 @@ function vBudgets() {
   const st = list.map(b => budgetState(b, month)), tot = st.reduce((s, x) => s + x.lim, 0), sp = st.reduce((s, x) => s + x.spent, 0);
   return `<div class="bar-line">${monthSwitch()}${curSeg(list0)}</div>` +
     (list.length ? `<div class="card"><div class="budget" style="padding:0;border:0"><div class="h"><h2 style="margin:0;font-size:15px">${L("Total des budgets")}</h2><span class="amt">${fmt(sp, cur)}</span></div><div class="track" aria-hidden="true"><i class="${sp > tot ? "crit" : sp >= .8 * tot ? "warn" : ""}" style="width:${Math.min(100, tot ? sp / tot * 100 : 0)}%"></i></div><small><span>${L("dépensés sur ")}${fmt(tot, cur)}</span><span>${tot - sp >= 0 ? L("Reste ") + fmt(tot - sp, cur) : L("Dépassement de ") + fmt(sp - tot, cur)}</span></small></div></div>` : "") +
-    (list.length || !pers.length ? `<h2 class="sr">${L("Budgets par catégorie")}</h2><ul class="card rows">${list.length ? list.map((b, i) => budRow(b, st[i])).join("") : `<li class="empty">${L("Aucun budget en ")}${esc(plural(cur))}${L(". Fixez un plafond mensuel par catégorie pour être averti avant de le dépasser.")}</li>`}</ul>` : "") +
+    (list.length || !pers.length ? `<h2 class="sr">${L("Budgets par catégorie")}</h2><ul class="card rows">${list.length ? list.map((b, i) => budRow(b, st[i])).join("") : `<li class="empty">${Lf("Aucun budget en {n}. Fixez un plafond mensuel par catégorie pour être averti avant de le dépasser.", {n: esc(plural(cur))})}</li>`}</ul>` : "") +
     (pers.length ? `<h2 class="sec-h">${L("Budgets sur une période")}</h2><ul class="card rows">${pers.map(b => budRow(b, budgetState(b, month))).join("")}</ul>` : "") +
     `${proLimit(`<button type="button" class="btn ghost" data-act="new-budget">${L("Ajouter un budget")}</button>`, L("Ajouter un budget"), "bud", S.meta.budgets.length, FREE.bud, L("budget"), L("budgets"))}
     <p class="hint">${L("Le budget d'une catégorie principale compte aussi les dépenses de ses sous-catégories.")} ${L("Un budget peut reporter au mois suivant ce qui n'a pas été dépensé, ou couvrir une période précise : Ramadan, vacances, rentrée.")}</p>` + goalSection();
@@ -861,7 +861,7 @@ function loanRow(l, byKind) { /* byKind === true : dans le détail d'une personn
   const s = loanState(l), lent = l.kind === "lent", late = l.due && !s.done && l.due < today();
   const st = s.done ? ["", L("Remboursé")] : late ? ["crit", L("En retard")] : ["warn", L("En cours")];
   const pct = s.principal ? Math.min(100, s.repaid / s.principal * 100) : 0;
-  const sr = `${l.person}, ${lent ? L("prêt accordé de") : L("emprunt de")} ${say(s.principal, l.cur)}. ${s.done ? L("Entièrement remboursé") : L("Reste ") + say(s.rest, l.cur) + L(" à rembourser")}${l.due && !s.done ? L(", échéance le ") + longDate(l.due) : ""}${late ? L(", en retard") : ""}${L(". Ouvrir")}`;
+  const sr = `${l.person}, ${lent ? L("prêt accordé de") : L("emprunt de")} ${say(s.principal, l.cur)}. ${s.done ? L("Entièrement remboursé") : Lf("Reste {n} à rembourser", {n: say(s.rest, l.cur)})}${l.due && !s.done ? L(", échéance le ") + longDate(l.due) : ""}${late ? L(", en retard") : ""}${L(". Ouvrir")}`;
   return `<li><button type="button" class="budget" data-act="loan" data-id="${esc(l.id)}" aria-label="${esc(sr)}"><span class="h"><b>${byKind === true ? (lent ? L("Prêt accordé") : L("Emprunt")) : esc(l.person)}</b><span class="state ${st[0]}">${st[1]}</span></span>
     <span class="track"><i style="width:${pct}%;background:var(--accent)"></i></span>
     <small><span class="num">${s.done ? L("Remboursé ") + fmt(s.principal, l.cur) : L("Reste ") + fmt(s.rest, l.cur) + L(" sur ") + fmt(s.principal, l.cur)}</span><span>${l.due && !s.done ? L("Échéance ") + dm(l.due) : esc(l.note)}</span></small></button></li>`;
@@ -1074,8 +1074,8 @@ function vStats() {
       <small class="hint">${L("Choisissez un mois pour limiter la période à ce mois.")}${cut ? L(" Seuls les 12 derniers mois de la période sont affichés.") : ""}</small></div>`;
   if (!isPro() && (statView === "bal" || statView === "months")) body = proTeaser(statView === "bal" ? L("Évolution du solde") : L("Revenus et dépenses par mois"), L("Les statistiques avancées font partie de Floussi Pro. La répartition par catégorie reste gratuite."), "stats");
   const al = statAccLabel(F);
-  return `<div class="bar-line"><button type="button" class="period" data-act="period" aria-label="${esc(L("Période : ") + presetLabel() + L(", du ") + longDate(range.from) + L(" au ") + longDate(range.to) + L(". Changer"))}"><b>${esc(presetLabel())}</b><small>${dm(range.from)} – ${dm(range.to)}</small><span aria-hidden="true">▾</span></button>
-      <button type="button" class="period" data-act="stat-accs" aria-label="${esc(L("Comptes : ") + al + L(". Changer"))}"><b>${esc(al)}</b><small>${plur(F.ids.length, L("compte"), L("comptes"))} · ${esc(sym(dc))}</small><span aria-hidden="true">▾</span></button></div>
+  return `<div class="bar-line"><button type="button" class="period" data-act="period" aria-label="${esc(presetLabel() + L(", du ") + longDate(range.from) + L(" au ") + longDate(range.to) + L(". Changer"))}"><b>${esc(presetLabel())}</b><small>${dm(range.from)} – ${dm(range.to)}</small><span aria-hidden="true">▾</span></button>
+      <button type="button" class="period" data-act="stat-accs" aria-label="${esc(al + L(". Changer"))}"><b>${esc(al)}</b><small>${plur(F.ids.length, L("compte"), L("comptes"))} · ${esc(sym(dc))}</small><span aria-hidden="true">▾</span></button></div>
     <h2 class="sr">${L("Résumé de la période, en ")}${esc(word)}</h2>${statCarousel(F, f, dc, isFissa() ? fisSave(F, f, dc, rate) : tiles)}
     <div class="seg wide" role="group" aria-label="${L("Vue")}">${V.map(([k, l]) => `<button type="button" data-act="statview" data-v="${k}" aria-pressed="${statView === k}">${l}</button>`).join("")}</div>
     ${body}
@@ -1234,7 +1234,7 @@ function vDonnees() {
     </div>
     <h2 class="sec-h">${L("Sauvegardes automatiques")}</h2>
     <div class="card" style="display:flex;flex-direction:column;gap:8px">
-      ${NATIVE ? `<p class="hint"><b>${L("Copie quotidienne dans Fichiers")}</b> : ${IS_APPLE ? L("chaque jour, Floussi range une sauvegarde complète dans l'app Fichiers › Sur mon iPhone › Floussi (14 derniers jours). Elle est aussi incluse dans la sauvegarde iCloud de l'iPhone.") : L("chaque jour, Floussi range une sauvegarde complète dans le dossier Documents › Floussi du téléphone (14 derniers jours). Copiez-la de temps en temps sur Drive ou un ordinateur.")}${P.autoDoc ? " " + L("Dernière copie : ") + longDate(P.autoDoc) + "." : ""}</p>` : ""}
+      ${NATIVE ? `<label class="check"><input type="checkbox" id="pautocopy" ${P.autoCopy !== false ? "checked" : ""}><span><b>${L("Copie quotidienne dans Fichiers")}</b></span></label><p class="hint">${L("Cette copie n'est pas protégée par le code de Floussi : toute personne qui ouvre les fichiers du téléphone peut la lire.")}</p><p class="hint">${IS_APPLE ? L("Chaque jour, Floussi range une sauvegarde complète dans l'app Fichiers › Sur mon iPhone › Floussi (14 derniers jours). Elle est aussi incluse dans la sauvegarde iCloud de l'iPhone.") : L("Chaque jour, Floussi range une sauvegarde complète dans le dossier Documents › Floussi du téléphone (14 derniers jours). Copiez-la de temps en temps sur Drive ou un ordinateur.")}${P.autoDoc ? " " + L("Dernière copie : ") + longDate(P.autoDoc) + "." : ""}</p>` : ""}
       <p class="hint">${L("Floussi garde une copie de vos données par jour sur cet appareil, pendant 10 jours, en plus de la copie principale. Une mise à jour de l'appli n'efface pas vos données.")}</p>
       ${snaps.length ? `<ul class="rows">${snaps.slice().reverse().map(d => `<li class="row"><span class="chip emo" aria-hidden="true"><span class="e">🕘</span></span><span class="t"><b>${esc(cap1(longDate(d)))}</b></span><button type="button" class="btn ghost sm" data-act="snap-restore" data-d="${d}" aria-label="${esc(L("Restaurer la copie du") + " " + longDate(d))}">${L("Restaurer")}</button></li>`).join("")}</ul>` : `<p class="empty" style="padding:8px">${L("Aucune copie pour l'instant.")}</p>`}
     </div>
