@@ -126,7 +126,7 @@ function toast(m) { const t = $("#toast"); t.textContent = m; t.setAttribute("ar
 function toastUndo(m, fn) {
   const t = $("#toast"); t.innerHTML = `<span>${esc(m)}</span><button type="button" id="toast-undo">${L("Annuler")}</button>`; t.removeAttribute("aria-hidden"); t.hidden = false; undoFn = fn;
   $("#toast-undo").onclick = runUndo;
-  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; t.setAttribute("aria-hidden", "true"); undoFn = null; }, 10000);
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; t.setAttribute("aria-hidden", "true"); undoFn = null; }, 5000);
   announce(m + ". " + L("Pour annuler, touchez le bouton Annuler en bas de l'écran."));
 }
 function runUndo() { const f = undoFn; undoFn = null; clearTimeout(toastT); $("#toast").hidden = true; if (f) f(); }
