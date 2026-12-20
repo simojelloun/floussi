@@ -1088,3 +1088,6 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 :root[data-style="fissa"] h3.day{color:color-mix(in srgb,var(--rule) 48%,var(--ink))}
 nav.tabs a[aria-current]{color:color-mix(in srgb,var(--tc) 60%,var(--ink))}
 .pend .btn.sm:not(.ghost){color:#fff}
+
+/* Signature simojelloun (logo SJ), comme dans Geo Quizz */
+.sjf{display:flex;justify-content:center;margin:26px 0 10px;color:var(--ink);line-height:0;opacity:.9}.sjf svg{display:block;height:52px;width:auto}
