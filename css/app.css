@@ -800,6 +800,7 @@ svg{direction:ltr}
 .pro-ban .pb-i{display:grid;place-items:center;color:#F2C14E}.pro-ban .pb-i svg{width:28px;height:28px}
 .pro-ban b{display:block;font-family:var(--display);font-weight:700;font-size:17px}.pro-ban small{color:var(--hero-muted);font-size:13px}.pro-ban .chev{color:var(--hero-muted)}
 .card.menu{padding:2px 14px}
+.pro-web{margin:0;color:var(--ink-2)}.pro-codebox[open]{display:flex;flex-direction:column;gap:10px}.pro-codebox .f{margin-top:10px}.pro-codebox input{text-transform:uppercase;letter-spacing:.06em}
 .pro-sheet{display:flex;flex-direction:column;gap:12px}
 .pro-lead{margin:0;color:var(--ink-2)}.pro-on{margin:0;font-weight:700;color:#1baf7a}
 .pro-hero{background:var(--hero);color:var(--hero-ink);border-radius:20px;padding:18px 18px 16px;border-bottom:3px solid var(--rule)}

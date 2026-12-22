@@ -109,7 +109,7 @@ Les réglages nécessaires (dossier visible dans Fichiers, autorisations, iPhone
 
 ## 7. Floussi Pro (abonnement)
 
-La version web reste entièrement gratuite. Dans les applis App Store et Google Play, le téléchargement est gratuit et **Floussi Pro** (abonnement annuel) débloque :
+La version web est limitée comme la version gratuite (Pro ne s'y achète pas ; seul votre code d'accès personnel l'y active). Dans les applis App Store et Google Play, le téléchargement est gratuit et **Floussi Pro** (abonnement annuel) débloque :
 comptes, devises, budgets et darets illimités (version gratuite : 3 comptes, 2 devises, 3 budgets, 1 daret), statistiques avancées (évolution du solde, par mois, analyse), photo du ticket, répartition d'une dépense, étiquettes, prévisions de solde, bilan PDF, style « verre liquide », couleurs et images de catégories.
 Restent gratuits : opérations illimitées, catégories, statistiques par catégorie, récurrentes, prêts et dettes, une daret, zakat, import CSV, code et Face ID, sauvegardes. Une nouvelle installation gratuite démarre avec 3 comptes et 2 devises. Les données déjà saisies (par exemple après la fin d'un abonnement ou la restauration d'une sauvegarde) restent toujours visibles et utilisables ; seuls les ajouts au-delà des limites sont bloqués.
 
