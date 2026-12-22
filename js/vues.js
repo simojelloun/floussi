@@ -576,7 +576,7 @@ function vAccueil() {
   const recent = allTx().sort(txCmp).slice(0, 6);
   const fold = (key, title, extra, body, defOpen) => { const o = P.fold && key in P.fold ? P.fold[key] : defOpen; return `<details class="fold" data-fold="${key}" ${o ? "open" : ""}><summary><span class="ft">${title}</span>${extra ? `<span class="fx">${extra}</span>` : ""}<span class="chev" aria-hidden="true">›</span></summary><div class="fold-b">${body}</div></details>`; };
   const overviewBody = overview ? overview.slice(overview.indexOf('<div class="card">')) : "";
-  return (isFissa() ? fisHero(oc, list, nowYm) + fisActions() : `<section class="ledger ${list.length === 1 ? "one" : ""}" aria-label="${L("Soldes par devise")}">${list.map(colH).join("")}${eyeBtn()}</section>`) + overdueBlock() + accCards() + quickBlock() + banner() + yrBanner() + installBlock() + dailyBlock() + (overviewBody ? fold("overview", L("Vue d'ensemble en ") + esc(plural(oc)), `<span class="num">${fmtH(net, oc)}</span>`, overviewBody, false) : "") + pendingBlock(3, true) + upcomingBlock() +
+  return (isFissa() ? fisHero(oc, list, nowYm) + fisActions() : `<section class="ledger ${list.length === 1 ? "one" : ""}" aria-label="${L("Soldes par devise")}">${list.map(colH).join("")}${eyeBtn()}</section>`) + overdueBlock() + accCards() + quickBlock() + banner() + eomCard() + yrBanner() + installBlock() + dailyBlock() + (overviewBody ? fold("overview", L("Vue d'ensemble en ") + esc(plural(oc)), `<span class="num">${fmtH(net, oc)}</span>`, overviewBody, false) : "") + pendingBlock(3, true) + upcomingBlock() +
     `<div class="sec-h"><h2>${L("Dernières opérations")}</h2><a class="link" href="#operations">${L("Toutes les opérations")}</a></div><div class="card">${recent.length ? `<ul class="rows">${recent.slice(0, 5).map(t => txRow(t, true)).join("")}</ul>` : `<p class="empty">${L("Aucune opération. Utilisez le bouton Ajouter une opération pour saisir la première.")}</p>`}</div>` +
     (al.length ? fold("budgets", L("Budgets à surveiller"), `<span class="state ${al.some(x => x.s.cls === "crit") ? "crit" : "warn"}">${al.length}</span>`, `<ul class="card rows">${al.map(x => `<li class="alert"><span>${esc(budName(x.b))} <small class="num" style="color:var(--muted)">${fmt(x.s.spent, x.b.cur)}${L(" sur ")}${fmt(x.s.lim, x.b.cur)}</small></span><span class="state ${x.s.cls}">${x.s.label}</span></li>`).join("")}</ul><a class="link" href="#budgets">${L("Voir les budgets")}</a>`, true) : "") +
     (GOALS().length ? fold("goals", L("Objectifs d'épargne"), plur(GOALS().length, L("objectif"), L("objectifs")), `<ul class="card rows">${GOALS().map(goalRow).join("")}</ul><a class="link" href="#budgets">${L("Voir les objectifs")}</a>`, true) : "") +
@@ -1087,7 +1087,7 @@ function vStats() {
   else body = `<h2 class="sr">${L("Revenus et dépenses par mois")}</h2><div class="card fsw" ${fsA("months", L("Revenus et dépenses par mois"))}><div class="legend" aria-hidden="true"><span><i style="background:var(--s1)"></i>${L("Revenus")}</span><span><i style="background:var(--s2)"></i>${L("Dépenses")}</span></div>${zoomWrap(svg, "months", L("Revenus et dépenses par mois"))}
       <details class="tbl-more"${fsKey === "months" ? " open" : ""}><summary>${L("Voir le détail en tableau")}</summary><table class="mini"><caption class="sr">${L("Revenus, dépenses et solde par mois, en ")}${esc(word)}</caption><thead><tr><th scope="col">${L("Mois")}</th><th scope="col">${L("Revenus")}</th><th scope="col">${L("Dépenses")}</th><th scope="col">${L("Solde")}</th><th scope="col">${L("Épargne")}</th></tr></thead><tbody>${ms.map((m, i) => `<tr><th scope="row"><button type="button" class="linkbtn" data-act="pick-month" data-m="${m}" aria-label="${esc(monthName(m))}${L(", limiter la période à ce mois")}">${monthName(m, true)}${ms.length > 1 && m.slice(5) === "01" || i === 0 ? " " + m.slice(0, 4) : ""}</button></th><td>${NF.format(data[i].rev / 100)}</td><td>${NF.format(data[i].dep / 100)}</td><td>${NF.format((data[i].rev - data[i].dep) / 100)}</td><td class="${data[i].rev && data[i].rev >= data[i].dep ? "pos" : "neg"}">${data[i].rev ? Math.round((data[i].rev - data[i].dep) / data[i].rev * 100) + " %" : "–"}</td></tr>`).join("")}</tbody></table></details>
       <small class="hint">${L("Choisissez un mois pour limiter la période à ce mois.")}${cut ? L(" Seuls les 12 derniers mois de la période sont affichés.") : ""}</small></div>`;
-  if (!isPro() && (statView === "bal" || statView === "months")) body = proTeaser(statView === "bal" ? L("Évolution du solde") : L("Revenus et dépenses par mois"), L("Les statistiques avancées font partie de Floussi Pro. La répartition par catégorie reste gratuite."), "stats");
+  if (!isPro() && (statView === "bal" || statView === "months")) body = proPeek(statView === "bal" ? L("Évolution du solde") : L("Revenus et dépenses par mois"), statView === "bal" ? balanceChart(F) : svg, L("Ce graphique est calculé avec vos opérations. Floussi Pro l'affiche en entier.") + " " + L("La répartition par catégorie reste gratuite."), L("Voir mon graphique avec Pro"), "stats");
   const al = statAccLabel(F);
   return `<div class="bar-line"><button type="button" class="period" data-act="period" aria-label="${esc(presetLabel() + L(", du ") + longDate(range.from) + L(" au ") + longDate(range.to) + L(". Changer"))}"><b>${esc(presetLabel())}</b><small>${dm(range.from)} – ${dm(range.to)}</small><span aria-hidden="true">▾</span></button>
       <button type="button" class="period" data-act="stat-accs" aria-label="${esc(al + L(". Changer"))}"><b>${esc(al)}</b><small>${plur(F.ids.length, L("compte"), L("comptes"))} · ${esc(sym(dc))}</small><span aria-hidden="true">▾</span></button></div>
@@ -1159,20 +1159,23 @@ function vReglages() {
   const SC = {"s:pro": "#b8860b", "s:cur": "#1c8a6a", "s:cat": "#c2571a", "s:rec": "#2a78d6", "s:zak": "#6a4fc4", "s:tpl": "#c79100", "s:app": "#c0398a", "s:lock": "#44566c", "s:bell": "#d4572a", "s:data": "#1b7fa3", "s:move": "#3d7a2e", "s:sync": "#0e7c86"};
   const ico = k => `<span class="chip ic set-ic" style="--cc:${SC[k]}" aria-hidden="true">${svgIcon(k)}</span>`;
   const item = (h, e, t, d) => `<li><a href="#${h}">${ico(e)}<span><b>${t}</b><small>${d}</small></span><span class="chev" aria-hidden="true">›</span></a></li>`;
-  const proItem = NATIVE ? `<li><button type="button" class="menu-b" data-act="pro" data-why="menu">${ico("s:pro")}<span><b>Floussi Pro</b><small>${isPro() ? L("Actif") : L("Prévisions, aucune limite, personnalisation")}</small></span><span class="chev" aria-hidden="true">›</span></button></li>` : "";
-  return `<ul class="card plain menu">${proItem}
-    ${item("devises", "s:cur", L("Devises et cours"), `${plur(ncur, L("devise"), L("devises"))}${L(", référence : ")}${esc(L(curOf(base()).name))}`)}
-    ${item("categories", "s:cat", L("Catégories"), `${plur(nc, L("catégorie"), L("catégories"))}${L(", sous-catégories, icônes et couleurs")}`)}
-    ${item("recurrentes", "s:rec", L("Opérations récurrentes"), plur(nr, L("récurrence"), L("récurrences")))}
-    ${item("zakat", "s:zak", L("Zakat"), (() => { const r = zakatCalc(ZK()); return r.noPrice ? L("Calculer ma zakat") : r.due ? L("À verser : ") + fmt(r.due, ZK().cur) : L("Pas de zakat due"); })())}
-    ${item("modeles", "s:tpl", L("Modèles d'opérations"), plur(TPL().length, L("modèle"), L("modèles")) + L(" pour la saisie rapide"))}
-    ${item("apparence", "s:app", L("Apparence"), `${L("Thème ")}${P.mode === "auto" ? L("automatique") : P.mode === "dark" ? L("sombre") : L("clair")}${L(", couleurs ")}${esc(THEMES[accentKey()].name)}`)}
-    ${item("verrouillage", "s:lock", L("Verrouillage"), LOCK() ? L("Code activé") + (P.lock.bio ? " · Face ID" : "") : L("Désactivé"))}
-    ${item("rappels", "s:bell", L("Rappels"), notifSummary())}
-    ${item("donnees", "s:data", L("Sauvegarde et import"), L("Fichier de sauvegarde, import et export CSV"))}
-    ${SYP() ? item("synchro", "s:sync", L("Synchronisation"), sySummary()) : ""}
-    ${item("transfert", "s:move", L("Changer de téléphone"), NATIVE ? L("Transférer vos données et retrouver Floussi Pro") : L("Transférer vos données sur un autre appareil"))}
-  </ul>` + SJL;
+  const proBan = NATIVE ? `<button type="button" class="pro-ban" data-act="pro" data-why="menu"><span class="pb-i" aria-hidden="true">${svgIcon("s:pro")}</span><span><b>${isPro() ? "Floussi Pro" : L("Passer à Floussi Pro")}</b><small>${isPro() ? L("Actif") : L("Prévisions, aucune limite, personnalisation")}</small></span><span class="chev" aria-hidden="true">›</span></button>` : "";
+  const group = (t, rows) => `<h2 class="sec-h">${t}</h2><ul class="card plain menu">${rows.join("")}</ul>`;
+  return proBan + group(L("Mon argent"), [
+    item("devises", "s:cur", L("Devises et cours"), `${plur(ncur, L("devise"), L("devises"))}${L(", référence : ")}${esc(L(curOf(base()).name))}`),
+    item("categories", "s:cat", L("Catégories"), `${plur(nc, L("catégorie"), L("catégories"))}${L(", sous-catégories, icônes et couleurs")}`),
+    item("recurrentes", "s:rec", L("Opérations récurrentes"), plur(nr, L("récurrence"), L("récurrences"))),
+    item("modeles", "s:tpl", L("Modèles d'opérations"), plur(TPL().length, L("modèle"), L("modèles")) + L(" pour la saisie rapide")),
+    item("zakat", "s:zak", L("Zakat"), (() => { const r = zakatCalc(ZK()); return r.noPrice ? L("Calculer ma zakat") : r.due ? L("À verser : ") + fmt(r.due, ZK().cur) : L("Pas de zakat due"); })())
+  ]) + group(L("Mes données"), [
+    item("donnees", "s:data", L("Sauvegarde et import"), L("Fichier de sauvegarde, import et export CSV")),
+    SYP() ? item("synchro", "s:sync", L("Synchronisation"), sySummary()) : "",
+    item("transfert", "s:move", L("Changer de téléphone"), NATIVE ? L("Transférer vos données et retrouver Floussi Pro") : L("Transférer vos données sur un autre appareil"))
+  ]) + group(L("L'appli"), [
+    item("apparence", "s:app", L("Apparence"), `${L("Thème ")}${P.mode === "auto" ? L("automatique") : P.mode === "dark" ? L("sombre") : L("clair")}${L(", couleurs ")}${esc(THEMES[accentKey()].name)}`),
+    item("verrouillage", "s:lock", L("Verrouillage"), LOCK() ? L("Code activé") + (P.lock.bio ? " · Face ID" : "") : L("Désactivé")),
+    item("rappels", "s:bell", L("Rappels"), notifSummary())
+  ]) + SJL;
 }
 function setBase(code) {
   const obj = S.meta.currencies.find(x => x.code === code); if (!obj || code === base()) return;

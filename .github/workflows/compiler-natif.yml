@@ -1,0 +1,56 @@
+# Compile les versions iPhone et Android (sans signature, rien n'est publié) quand une pull request touche à mobile/.
+# Les projets natifs sont recréés à neuf, comme avec « npm run preparer-android » et « preparer-ios ».
+name: Compiler iPhone et Android
+
+on:
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/compiler-natif.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: natif-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm install
+      - run: npm run copier-web && npx cap add android && npm run mettre-a-jour
+      - run: ./gradlew assembleDebug --console=plain
+        working-directory: mobile/android
+      - name: Vérifier les règles de sauvegarde automatique
+        run: |
+          m=$(find android/app/build/intermediates/merged_manifests/debug -name AndroidManifest.xml | head -1)
+          grep 'android:allowBackup="true"' "$m"
+          grep 'android:dataExtractionRules="@xml/floussi_sauvegarde"' "$m"
+          grep 'android:fullBackupContent="@xml/floussi_sauvegarde_11"' "$m"
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run copier-web && npx cap add ios && npm run mettre-a-jour
+      - run: xcodebuild -version && xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+        working-directory: mobile/ios/App
