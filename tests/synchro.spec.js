@@ -134,6 +134,7 @@ test("rien ne bouge pendant une saisie ; la fusion attend la fermeture de la feu
   const c = nuage(), a = await appareil(browser, c, "A"), b = await appareil(browser, c, "B", { commence: false });
   await ajoute(a, "x", 100); await active(a); await active(b);
   await ajoute(a, "nouveau", 5); await passe(a);
+  await b.evaluate(() => { location.hash = "accueil"; });
   await b.click("#fab"); await b.fill("#f-amt", "42");
   await b.evaluate(() => { syCycle(); }); await b.waitForTimeout(900);
   expect(await ops(b)).toEqual(["x:100"]); await expect(b.locator("#f-amt")).toHaveValue("42");

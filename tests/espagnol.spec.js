@@ -23,7 +23,8 @@ test("l'interface est en espagnol, sans texte français oublié", async ({ page 
     const txt = await page.locator("#view").innerText();
     expect(txt, "vue " + v).not.toMatch(FRANCAIS);
   }
-  // formulaire de saisie
+  // formulaire de saisie (le bouton + n'est pas affiché dans les Réglages)
+  await page.evaluate(() => { location.hash = "accueil"; });
   await page.click("#fab");
   const f = await page.locator("#sheet").innerText();
   expect(f).toContain("Importe"); expect(f).not.toMatch(FRANCAIS);
