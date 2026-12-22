@@ -5,7 +5,7 @@
      @capgo/native-purchases (StoreKit 2 / Google Play Billing), sans serveur.
      L'état est gardé dans les préférences (P.pro) pour fonctionner hors connexion.
    - Ce qui est Pro : outils avancés (photo du ticket, répartition, étiquettes, prévisions,
-     analyse détaillée, bilan PDF, import CSV) et personnalisation (style, couleurs, images de catégories).
+     analyse détaillée, bilan PDF), au-delà de 3 comptes, 2 devises, 3 budgets et 1 daret, et personnalisation (style, couleurs, images de catégories).
      Les données déjà saisies restent toujours visibles et modifiables. */
 const PRO_IOS = "floussi_pro_annuel", PRO_AND = "floussi_pro", PRO_PLAN = "annuel", PRO_LIFE = "floussi_pro_a_vie";
 /* conditions d'utilisation : contrat standard d'Apple sur iPhone ; page de Floussi ailleurs (jamais de lien Apple dans l'appli Android) */
@@ -13,11 +13,11 @@ const PLATFORM = NATIVE && typeof window.Capacitor.getPlatform === "function" ? 
 const PRO_TERMS = PLATFORM === "android" ? "https://simojelloun.github.io/floussi/conditions.html" : "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/", PRO_PRIVACY = "https://simojelloun.github.io/floussi/confidentialite.html";
 const PRO_GRACE = 3 * 864e5;
 /* limites de la version gratuite (appli installée) */
-const FREE = {acc: 3, cur: 2, bud: 1};
+const FREE = {acc: 3, cur: 2, bud: 3, dar: 1};
 /* adresse affichée aux utilisateurs qui changent de marque de téléphone ; vide : renvoi vers la politique de confidentialité */
 const SUPPORT_MAIL = "simojelloun@gmail.com";
 const NPUR = () => NP("NativePurchases");
-let proProd = null, proLife = null, proBack = null, proBusy = false;
+let proProd = null, proLife = null, proBack = null, proBusy = false, proPlan = "an";
 
 function isPro() {
   if (!NATIVE) return true;
@@ -57,10 +57,20 @@ function proTrialDays() {
   const sp = d.subscriptionPeriod || {}, u = sp.unitString || ["day", "week", "month", "year"][sp.unit] || "day";
   return (sp.numberOfUnits || 0) * (d.numberOfPeriods || 1) * ({day: 1, week: 7, month: 30, year: 365}[u] || 1);
 }
+/* durée de l'essai en clair : « 14 jours », « 1 mois » */
+const proTrialText = tr => tr === 30 ? L("1 mois") : tr % 30 === 0 ? tr / 30 + " " + L("mois") : plur(tr, L("jour"), L("jours"));
+/* choix de la formule (deux cartes) puis un seul bouton d'achat ; sans achat à vie au magasin, seul l'abonnement est proposé */
 function proOffersHtml() {
-  const tr = proTrialDays(), yr = proProd && proProd.priceString ? `${esc(proProd.priceString)} ${L("par an")}` : "", dis = proBusy ? "disabled" : "";
-  return `<button type="button" class="btn pro-offer" id="pro-buy" data-act="pro-buy" data-plan="an" ${dis}><b>${tr ? L("Essayer gratuitement pendant ") + plur(tr, L("jour"), L("jours")) : L("S'abonner à Floussi Pro")}</b><small>${yr ? (tr ? L("puis ") : "") + yr : L("Prix affiché par") + " " + (PLATFORM === "android" ? "Google Play" : "App Store") + "."}</small></button>
-    ${proLife ? `<button type="button" class="btn ghost pro-offer" id="pro-buy-life" data-act="pro-buy" data-plan="vie" ${dis}><b>${L("Acheter à vie")}${proLife.priceString ? " · " + esc(proLife.priceString) : ""}</b><small>${L("Un seul paiement, sans abonnement.")}</small></button>` : ""}`;
+  const tr = proTrialDays(), yp = proProd && proProd.priceString ? esc(proProd.priceString) : "", lp = proLife && proLife.priceString ? esc(proLife.priceString) : "", dis = proBusy ? "disabled" : "";
+  const life = proLife && proPlan === "vie", yr = yp ? `${yp} ${L("par an")}` : "";
+  const card = (k, t, price, sub) => `<button type="button" class="pro-plan" role="radio" aria-checked="${proPlan === k}" data-act="pro-plan" data-plan="${k}" ${dis}><span class="pp-t">${t}</span><b class="num">${price}</b><small>${sub}</small></button>`;
+  return `${proLife ? `<div class="pro-plans" role="radiogroup" aria-label="${L("Formule")}">${card("an", L("Annuel"), yp, tr ? L("Essai gratuit") : L("Renouvelé chaque année"))}${card("vie", L("À vie"), lp, L("Un seul paiement"))}</div>` : ""}
+    <button type="button" class="btn pro-offer" id="pro-buy" data-act="pro-buy" data-plan="${life ? "vie" : "an"}" ${dis}><b>${life ? L("Acheter à vie") : tr ? L("Essayer gratuitement pendant ") + proTrialText(tr) : L("S'abonner à Floussi Pro")}</b><small>${life ? (lp ? lp + " · " : "") + L("Un seul paiement, sans abonnement.") : yr ? (tr ? L("puis ") : "") + yr : L("Prix affiché par") + " " + (PLATFORM === "android" ? "Google Play" : "App Store") + "."}</small></button>`;
+}
+function proPick(plan) {
+  proPlan = plan === "vie" ? "vie" : "an";
+  const el = $("#pro-price"); if (!el) return;
+  el.innerHTML = proOffersHtml(); const b = el.querySelector(`.pro-plan[data-plan="${proPlan}"]`); if (b) b.focus();
 }
 /* bouton « Pro » à la place d'une fonction réservée ; realHtml = ce qui s'affiche une fois Pro activé */
 function proLock(realHtml, label, why) {
@@ -85,31 +95,43 @@ function startMeta() {
 /* true si la fonction est bloquée (et ouvre alors la présentation de Pro) */
 function needPro(why) { if (isPro()) return false; openPro(why); return true; }
 
+const PRO_ICO = {
+  eye: '<path d="M4 17l5-6 4 3 7-8"/><path d="M15 6h5v5"/>',
+  inf: '<path d="M12 12c-2-3-3.600-4-5.300-4a4 4 0 0 0 0 8c1.700 0 3.300-1 5.300-4zm0 0c2 3 3.600 4 5.300 4a4 4 0 0 0 0-8c-1.700 0-3.300 1-5.300 4z"/>',
+  pal: '<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.300-.5-1.500.5-2.700 2-2.700H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10z"/><path d="M8 10h.01M12 7h.01M16 10h.01"/>'
+};
+const proIco = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PRO_ICO[k]}</svg>`;
+/* les trois raisons mises en avant ; le détail complet est replié dessous */
+const PRO_TOP = () => [
+  ["eye", L("Prévisions et statistiques avancées"), L("Solde prévu, évolution, analyse et bilan PDF.")],
+  ["inf", L("Aucune limite"), L("Comptes, devises, budgets et darets illimités.")],
+  ["pal", L("Votre appli, à votre goût"), L("Styles, couleurs et images de catégories.")]
+];
 const PRO_LIST = () => [
-  ["∞", L("Comptes, devises et budgets illimités"), L("Version gratuite : 3 comptes, 2 devises, 1 budget.")],
-  ["📊", L("Statistiques avancées"), L("Évolution du solde, mois par mois, analyse et taux d'épargne.")],
-  ["👪", L("Daret"), L("Tours, cotisations et cagnotte, membre par membre.")],
-  ["📷", L("Photo du ticket"), L("Gardez la preuve de chaque achat.")],
-  ["⑂", L("Répartir une dépense"), L("Une addition entre catégories, comptes et amis.")],
-  ["#", L("Étiquettes"), L("Retrouvez tout un voyage ou des travaux.")],
-  ["📈", L("Prévisions de solde"), L("Voyez venir la fin du mois.")],
-  ["📄", L("Bilan du mois en PDF"), L("À imprimer ou à partager.")],
-  ["⇪", L("Import CSV"), L("Reprenez l'historique de votre banque.")],
-  ["🎨", L("Personnalisation"), L("Style verre liquide, couleurs, images de catégories.")]
+  [L("Comptes, devises, budgets et darets illimités"), L("Version gratuite : 3 comptes, 2 devises, 3 budgets, 1 daret.")],
+  [L("Statistiques avancées"), L("Évolution du solde, mois par mois, analyse et taux d'épargne.")],
+  [L("Prévisions de solde"), L("Voyez venir la fin du mois.")],
+  [L("Bilan du mois en PDF"), L("À imprimer ou à partager.")],
+  [L("Photo du ticket"), L("Gardez la preuve de chaque achat.")],
+  [L("Répartir une dépense"), L("Une addition entre catégories, comptes et amis.")],
+  [L("Étiquettes"), L("Retrouvez tout un voyage ou des travaux.")],
+  [L("Personnalisation"), L("Style verre liquide, couleurs, images de catégories.")]
 ];
 function proHtml(why) {
   const p = P.pro, on = isPro();
-  const lim = {acc: L("La version gratuite est limitée à 3 comptes."), cur: L("La version gratuite est limitée à 2 devises."), bud: L("La version gratuite est limitée à 1 budget.")}[why];
+  const lim = {acc: L("La version gratuite est limitée à 3 comptes."), cur: L("La version gratuite est limitée à 2 devises."), bud: L("La version gratuite est limitée à 3 budgets."), dar: L("La version gratuite est limitée à 1 daret.")}[why];
   const status = on ? `<p class="pro-on">✓ ${L("Floussi Pro est actif")}${p && p.life ? L(" à vie") : ""}${p && p.until ? `${p.renew === 0 ? L(" jusqu'au ") : L(", renouvellement le ")}${esc(longDate(p.until.slice(0, 10)))}` : ""}.</p>` : "";
   const store = PLATFORM === "android" ? "Google Play" : "Apple";
   return head("Floussi Pro") + `<div class="pro-sheet">
-    ${lim && !on ? `<p class="pro-why">${lim}</p>` : ""}<p class="pro-lead">${L("Floussi reste gratuit. Pro ajoute les outils avancés et la personnalisation.")}</p>${status}
-    <ul class="plain pro-list">${PRO_LIST().map(([i, t, d]) => `<li><span class="pi" aria-hidden="true">${i}</span><span><b>${t}</b><small>${d}</small></span></li>`).join("")}</ul>
-    <p class="pro-free">${L("Toujours gratuits : opérations illimitées, catégories, statistiques par catégorie, récurrentes, prêts et dettes, zakat, code et Face ID, sauvegardes.")}</p>
+    ${lim && !on ? `<p class="pro-why">${lim}</p>` : ""}<div class="pro-hero"><p class="pro-h">${L("Voyez venir la fin du mois")}</p><p class="pro-lead">${L("Floussi reste gratuit. Pro ajoute les outils avancés et la personnalisation.")}</p></div>${status}
+    <ul class="plain pro-top">${PRO_TOP().map(([i, t, d]) => `<li><span class="pi">${proIco(i)}</span><span><b>${t}</b><small>${d}</small></span></li>`).join("")}</ul>
+    <details class="pro-all"><summary>${L("Voir tout ce que comprend Pro")}</summary>
+      <ul class="pro-list">${PRO_LIST().map(([t, d]) => `<li><b>${t}</b><small>${d}</small></li>`).join("")}</ul>
+      <p class="pro-free">${L("Toujours gratuits : opérations illimitées, catégories, statistiques par catégorie, récurrentes, prêts et dettes, zakat, import CSV, code et Face ID, sauvegardes.")}</p></details>
     ${on ? (p && p.life ? "" : `<button type="button" class="btn ghost" data-act="pro-manage">${L("Gérer mon abonnement")}</button>`)
       : `<div class="pro-offers" id="pro-price" aria-live="polite">${proOffersHtml()}</div>
     <button type="button" class="link pro-rest" data-act="pro-restore">${L("Restaurer mes achats")}</button>`}
-    <button type="button" class="link pro-rest" data-act="go-transfer">📲 ${L("Vous changez de téléphone ?")}</button>
+    <button type="button" class="link pro-rest" data-act="go-transfer">${L("Vous changez de téléphone ?")}</button>
     <p class="pro-legal">${L("Abonnement annuel renouvelé automatiquement, payé avec votre compte")} ${store}. ${L("Résiliable à tout moment dans les réglages de votre compte, au plus tard 24 heures avant la date de renouvellement.")} ${L("S'il y a un essai gratuit, il devient un abonnement payant à la fin de l'essai, sauf résiliation avant. L'achat à vie est un paiement unique.")}
       <a href="${PRO_TERMS}" target="_blank" rel="noopener">${L("Conditions d'utilisation")}</a> · <a href="${PRO_PRIVACY}" target="_blank" rel="noopener">${L("Confidentialité")}</a></p>
   </div>`;
@@ -122,7 +144,8 @@ function openPro(why) {
     const frag = document.createDocumentFragment(); [...$("#sheet").childNodes].forEach(n => frag.appendChild(n));
     proBack = {frag, sub: onSubmit, draft, catDraft, focus: trigger && trigger.dataset && trigger.dataset.why ? `[data-why="${trigger.dataset.why}"]` : null};
   }
-  openSheet(proHtml(why), null, isPro() ? "#sheet-title" : "#pro-buy");
+  proPlan = "an";
+  openSheet(proHtml(why), null, "#sheet-title");
   proLoadProduct();
 }
 /* appelée par closeSheet : retour à la feuille mise de côté (true si elle a été rétablie) */

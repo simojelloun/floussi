@@ -10,7 +10,7 @@ async function natif(page, { actif = false, expire = false, essai = true } = {})
     window.__achats = actif ? [{productIdentifier: "floussi_pro_annuel", isActive: true, expirationDate: dans(300), willCancel: false}] : expire ? [{productIdentifier: "floussi_pro_annuel", isActive: false, expirationDate: dans(-10), subscriptionState: "expired"}] : [];
     window.__appels = [];
     window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {NativePurchases: {
-      getProducts: async o => { __appels.push(["produits", o]); const tous = {floussi_pro_annuel: {identifier: "floussi_pro_annuel", priceString: "4,99 €", introductoryPrice: essai ? {price: 0, numberOfPeriods: 1, subscriptionPeriod: {numberOfUnits: 2, unit: 1, unitString: "week"}} : null}, floussi_pro_a_vie: {identifier: "floussi_pro_a_vie", priceString: "14,99 €", introductoryPrice: null}};
+      getProducts: async o => { __appels.push(["produits", o]); const tous = {floussi_pro_annuel: {identifier: "floussi_pro_annuel", priceString: "7,99 €", introductoryPrice: essai ? {price: 0, numberOfPeriods: 1, subscriptionPeriod: {numberOfUnits: 2, unit: 1, unitString: "week"}} : null}, floussi_pro_a_vie: {identifier: "floussi_pro_a_vie", priceString: "19,99 €", introductoryPrice: null}};
         return {products: o.productIdentifiers.map(i => tous[i]).filter(Boolean)}; },
       getPurchases: async () => ({purchases: __achats}),
       purchaseProduct: async o => { __appels.push(["achat", o]); __achats = [o.productIdentifier === "floussi_pro_a_vie" ? {productIdentifier: o.productIdentifier} : {productIdentifier: o.productIdentifier, isActive: true, expirationDate: dans(365), willCancel: false}]; return __achats[0]; },
@@ -48,7 +48,7 @@ test("appli installée sans abonnement : outils avancés verrouillés, la saisie
   await expect(page.locator("#f-split")).toHaveCount(0);
   await page.click('#sheet [data-why="split"]');
   await expect(page.locator("#sheet-title")).toHaveText(/Floussi Pro/);
-  await expect(page.locator("#pro-price")).toContainText("4,99 €");
+  await expect(page.locator("#pro-price")).toContainText("7,99 €");
   await expect(page.locator("#sheet")).toContainText("Restaurer mes achats");
   await expect(page.locator("#sheet a", { hasText: "Conditions d'utilisation" })).toHaveCount(1);
   // retour : la saisie est intacte
@@ -96,7 +96,7 @@ test("abonnement expiré : retour à la version gratuite, style et couleurs par 
   sansErreur(page);
 });
 
-test("vues réservées : prévisions, analyse, bilan, import CSV", async ({ page }) => {
+test("vues réservées : prévisions, analyse, bilan ; l'import CSV est gratuit", async ({ page }) => {
   await natif(page);
   await expect(page.locator("#view .pro-teaser")).toContainText("Prévisions de solde");
   await page.evaluate(() => { location.hash = "stats"; });
@@ -110,8 +110,8 @@ test("vues réservées : prévisions, analyse, bilan, import CSV", async ({ page
   await page.evaluate(() => { location.hash = "bilan"; });
   await expect(page.locator("#view .pro-teaser")).toContainText("Bilan du mois");
   await page.evaluate(() => { location.hash = "donnees"; });
-  await expect(page.locator('#view [data-why="csv"]')).toBeVisible();
-  await expect(page.locator("#csv-file")).toHaveCount(0);
+  await expect(page.locator('#view [data-why="csv"]')).toHaveCount(0);
+  await expect(page.locator("#csv-file")).toHaveCount(1);
   sansErreur(page);
 });
 
@@ -150,20 +150,23 @@ test("version gratuite : on démarre avec 3 comptes et 2 devises, et on ne peut 
   sansErreur(page);
 });
 
-test("version gratuite : un seul budget", async ({ page }) => {
+test("version gratuite : trois budgets", async ({ page }) => {
   await natif(page);
   await commencer(page);
   await page.evaluate(() => { location.hash = "budgets"; });
-  await page.click('#view [data-act="new-budget"]');
-  await page.fill("#f-lim", "500");
-  await page.click('#sheet button[type="submit"]');
-  await expect.poll(() => page.evaluate(() => S.meta.budgets.length)).toBe(1);
-  await expect(page.locator('#view [data-why="bud"]')).toContainText("Version gratuite : 1 budget");
+  for (let i = 1; i <= 3; i++) {
+    await page.click('#view [data-act="new-budget"]');
+    await page.evaluate(n => { const c = cats("dep").filter(c => !c.parent)[n], el = document.querySelector("#f-cat"); el.value = c.id; el.dispatchEvent(new Event("change", {bubbles: true})); }, i);
+    await page.fill("#f-lim", "500");
+    await page.click('#sheet button[type="submit"]');
+    await expect.poll(() => page.evaluate(() => S.meta.budgets.length)).toBe(i);
+  }
+  await expect(page.locator('#view [data-why="bud"]')).toContainText("Version gratuite : 3 budgets");
   await expect(page.locator('#view [data-act="new-budget"]')).toHaveCount(0);
   sansErreur(page);
 });
 
-test("version gratuite : statistiques avancées et daret réservés à Pro, zakat gratuite", async ({ page }) => {
+test("version gratuite : statistiques avancées réservées à Pro, une daret et la zakat gratuites", async ({ page }) => {
   await natif(page);
   await page.evaluate(() => { location.hash = "stats"; });
   await expect(page.locator("#view .pro-teaser")).toHaveCount(0); // catégories : gratuit
@@ -178,14 +181,31 @@ test("version gratuite : statistiques avancées et daret réservés à Pro, zaka
   await expect(page.locator("#sheet svg.ce")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.evaluate(() => { location.hash = "prets"; });
-  await expect(page.locator('#view [data-why="daret"]')).toBeVisible();
+  // une daret est gratuite : l'exemple en a déjà une, la suivante demande Pro
+  await expect(page.locator('#view [data-why="dar"]')).toContainText("Version gratuite : 1 daret");
   await expect(page.locator('#view [data-act="dar-new"]')).toHaveCount(0);
+  await page.click('#view [data-why="dar"]');
+  await expect(page.locator("#sheet .pro-why")).toContainText("limitée à 1 daret");
+  // la feuille s'ouvre en haut : le titre et le bouton d'achat sont visibles sans défiler
+  await expect(page.locator("#sheet-title")).toBeInViewport();
+  await expect(page.locator("#pro-buy")).toBeInViewport();
+  await page.keyboard.press("Escape");
   // une daret existante reste consultable
   await page.evaluate(() => { darSel = DARETS()[0].id; location.hash = "daret"; });
   await expect(page.locator("#view")).toContainText("Daret de la famille");
   await page.evaluate(() => { location.hash = "zakat"; });
   await expect(page.locator("#view .pro-teaser")).toHaveCount(0);
   await expect(page.locator("#z-gold, #view input").first()).toBeVisible();
+  sansErreur(page);
+});
+
+test("version gratuite : la première daret se crée sans Pro", async ({ page }) => {
+  await natif(page);
+  await commencer(page);
+  await page.evaluate(() => { location.hash = "prets"; });
+  await expect(page.locator('#view [data-act="dar-new"]')).toBeVisible();
+  await page.click('#view [data-act="dar-new"]');
+  await expect(page.locator("#sheet-title")).not.toHaveText(/Floussi Pro/);
   sansErreur(page);
 });
 
@@ -205,7 +225,7 @@ test("essai gratuit : affiché quand le magasin en propose un, sinon simple abon
   await page.evaluate(() => { location.hash = "reglages"; });
   await page.click('[data-act="pro"]');
   await expect(page.locator("#pro-buy")).toContainText("Essayer gratuitement pendant 14 jours");
-  await expect(page.locator("#pro-buy")).toContainText("puis 4,99 € par an");
+  await expect(page.locator("#pro-buy")).toContainText("puis 7,99 € par an");
   await expect(page.locator("#sheet .pro-legal")).toContainText("essai gratuit");
   sansErreur(page);
 });
@@ -215,7 +235,7 @@ test("sans essai : bouton « S'abonner »", async ({ page }) => {
   await page.evaluate(() => { location.hash = "reglages"; });
   await page.click('[data-act="pro"]');
   await expect(page.locator("#pro-buy")).toContainText("S'abonner à Floussi Pro");
-  await expect(page.locator("#pro-buy")).toContainText("4,99 € par an");
+  await expect(page.locator("#pro-buy")).toContainText("7,99 € par an");
   sansErreur(page);
 });
 
@@ -223,8 +243,13 @@ test("achat à vie : un seul paiement, Pro sans date de fin ni abonnement à gé
   await natif(page);
   await page.evaluate(() => { location.hash = "reglages"; });
   await page.click('[data-act="pro"]');
-  await expect(page.locator("#pro-buy-life")).toContainText("Acheter à vie · 14,99 €");
-  await page.click("#pro-buy-life");
+  // deux formules au choix, l'annuel par défaut ; un seul bouton d'achat
+  await expect(page.locator('.pro-plan[data-plan="an"]')).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator('.pro-plan[data-plan="vie"]')).toContainText("19,99 €");
+  await page.click('.pro-plan[data-plan="vie"]');
+  await expect(page.locator('.pro-plan[data-plan="vie"]')).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator("#pro-buy")).toContainText("Acheter à vie");
+  await page.click("#pro-buy");
   await expect.poll(() => toast(page)).toContain("Floussi Pro est activé");
   expect(await page.evaluate(() => __appels.find(a => a[0] === "achat")[1])).toMatchObject({productIdentifier: "floussi_pro_a_vie", productType: "inapp"});
   expect(await page.evaluate(() => [isPro(), P.pro.life, P.pro.until])).toEqual([true, 1, ""]);
