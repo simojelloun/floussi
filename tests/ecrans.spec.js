@@ -21,6 +21,9 @@ for (const lang of ["fr", "en", "es", "ar"]) {
 test("mode sombre et style verre liquide", async ({ page }) => {
   await ouvrir(page, "fr", { mode: "dark", style: "glass" });
   for (const e of ["accueil", "operations", "stats", "reglages"]) { await page.evaluate(e => { location.hash = e; }, e); await expect(page.locator("#view")).not.toBeEmpty(); }
+  // le bouton + n'est pas affiché dans les Réglages ni les Statistiques
+  await expect(page.locator("#fab")).toBeHidden();
+  await page.evaluate(() => { location.hash = "accueil"; });
   await page.click("#fab"); await expect(page.locator("#f-amt")).toBeVisible();
   sansErreur(page);
 });
@@ -68,5 +71,20 @@ test("style Majorelle : ses couleurs se choisissent à part de celles du style c
   await page.locator('label:has(#pstyle-classic)').click();
   await expect(page.locator("#paccent-ocean")).toBeChecked();
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim())).toBe("#1D5FA6");
+  sansErreur(page);
+});
+
+test("le bouton + s'efface quand on descend dans la page et revient quand on remonte", async ({ page }) => {
+  await ouvrir(page);
+  await page.evaluate(() => { location.hash = "operations"; });
+  const fab = page.locator("#fab");
+  await expect(fab).not.toHaveClass(/away/);
+  await page.evaluate(() => { document.querySelector("#view").scrollTop = 300; });
+  await expect(fab).toHaveClass(/away/);
+  await page.evaluate(() => { document.querySelector("#view").scrollTop = 200; });
+  await expect(fab).not.toHaveClass(/away/);
+  // les revenus sont en vert dans les listes, comme dans la saisie et le calendrier
+  const c = await page.evaluate(() => { const g = e => getComputedStyle(e).color, p = document.createElement("i"); p.style.color = "var(--pos)"; document.body.append(p); return [g(document.querySelector("#tx-list .amt.rev")), g(p)]; });
+  expect(c[0]).toBe(c[1]);
   sansErreur(page);
 });

@@ -13,6 +13,8 @@ function render() {
   const navTab = PARENT[tab] || tab;
   document.querySelectorAll("nav.tabs a").forEach(a => a.getAttribute("href") === "#" + navTab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   IN_SETTINGS.includes(tab) ? $("#gear").setAttribute("aria-current", "page") : $("#gear").removeAttribute("aria-current");
+  /* le bouton + ne sert pas dans les Statistiques ni dans les Réglages : on n'y cache pas les chiffres pour rien */
+  $("#fab").hidden = navTab === "stats" || IN_SETTINGS.includes(tab);
   $("#title").textContent = TITLES[tab];
   document.title = (tab === "accueil" ? "" : TITLES[tab] + " – ") + "Floussi";
   const v = $("#view");
@@ -23,10 +25,18 @@ function render() {
   v.scrollTop = top; if (fsKey) fb.scrollTop = ftop;
   if (k) { const el = (fsKey && $("#fs").querySelector(k)) || v.querySelector(k); if (el) el.focus({preventScroll: true}); else (fsKey ? $("#fs-close") : $("#title")).focus({preventScroll: true}); }
 }
+/* bouton + : s'efface quand on descend dans la page, revient quand on remonte ou qu'on arrive en bas */
+let fabY = 0;
+function fabShow() { fabY = 0; $("#fab").classList.remove("away"); }
+$("#view").addEventListener("scroll", () => {
+  const v = $("#view"), y = v.scrollTop, end = y + v.clientHeight >= v.scrollHeight - 24;
+  if (Math.abs(y - fabY) < 6 && !end) return;
+  $("#fab").classList.toggle("away", y > fabY && y > 40 && !end); fabY = y;
+}, {passive: true});
 let first = true;
 function route() {
   const h = location.hash.slice(1), next = TITLES[h] ? h : "accueil", changed = next !== tab;
-  if (changed) { tab = next; fsKey = ""; const v = $("#view"); v.scrollTop = 0; v.classList.add("enter"); clearTimeout(route.t); route.t = setTimeout(() => v.classList.remove("enter"), 700); }
+  if (changed) { tab = next; fsKey = ""; fabShow(); const v = $("#view"); v.scrollTop = 0; v.classList.add("enter"); clearTimeout(route.t); route.t = setTimeout(() => v.classList.remove("enter"), 700); }
   render();
   if (changed && !first) $("#title").focus();
   first = false;

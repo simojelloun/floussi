@@ -152,9 +152,11 @@ let animKey = "";
 const cntLast = new Map();
 /* attributs d'un montant animé : v en centimes ; k = clé de suivi ; o.cur (symbole après), o.sign (+/−), o.pre (préfixe fixe), o.f = "int" (partie entière seule) */
 const cntA = (v, k, o = {}) => ` data-count="${Math.round(v)}"${k ? ` data-ck="${esc(k)}"` : ""}${o.cur ? ` data-cur="${esc(o.cur)}"` : ""}${o.sign ? ' data-sign="1"' : ""}${o.pre ? ` data-pre="${o.pre}"` : ""}${o.f ? ` data-f="${o.f}"` : ""}`;
+/* montant arrondi à l'unité, sans centimes (tuiles de résumé : le détail au centime est dans les listes) */
+const fmtInt = v => NF.format(Math.round(Math.abs(v) / 100)).replace(/\D\d{2}$/, "");
 function cntFmt(el, v) {
   const d = el.dataset, n = NF.format(Math.abs(v) / 100), s = d.pre != null ? d.pre : d.sign ? (v < 0 ? "−" : "+") : v < 0 ? "−" : "";
-  return s + (d.f === "int" ? n.match(/^(.*?)(\D\d{1,2})?$/)[1] : n) + (d.cur ? " " + sym(d.cur) : "");
+  return s + (d.f === "int" ? fmtInt(v) : n) + (d.cur ? " " + sym(d.cur) : "");
 }
 function countUp(el, from, to) {
   const tn = el.firstChild; if (!tn || tn.nodeType !== 3) return;
@@ -663,7 +665,7 @@ function vOperations() {
       <div class="ah-io"><span><small>${L("Entrées")}</small><b class="num pos">+${fmt(inn, a.cur)}</b></span><span><small>${L("Sorties")}</small><b class="num neg">−${fmt(out, a.cur)}</b></span><button type="button" class="btn ghost sm" data-act="edit-acc" data-id="${esc(a.id)}">${L("Modifier le compte")}</button></div></div>`;
   }
   return opViewSeg() + `<div class="bar-line nowrap"><button type="button" class="navb" data-act="op-month" data-n="-1" aria-label="${esc(L("Mois précédent"))}">‹</button>
-      <button type="button" class="period" data-act="period" data-t="ops" aria-label="${esc(lab + L(", du ") + longDate(opRange.from) + L(" au ") + longDate(opRange.to) + L(". Changer"))}"><b>${esc(lab)}</b><small>${dm(opRange.from)} – ${dm(opRange.to)}</small><span aria-hidden="true">▾</span></button>
+      <button type="button" class="period" data-act="period" data-t="ops" aria-label="${esc(lab + L(", du ") + longDate(opRange.from) + L(" au ") + longDate(opRange.to) + L(". Changer"))}"><b>${esc(lab)}</b><small>${dm(opRange.from)} – ${dm(opRange.to)}</small><span aria-hidden="true">${CHEV}</span></button>
       <button type="button" class="navb" data-act="op-month" data-n="1" aria-label="${esc(L("Mois suivant"))}">›</button></div>
     <div class="bar-line"><label class="f accsel"><span class="sr">${L("Filtrer par compte")}</span><select id="op-acc"><option value="">${L("Tous les comptes")}</option>${accOpts(opAcc)}</select></label>
       <a class="pill-btn" href="#recurrentes" aria-label="${esc(L("Opérations récurrentes : ") + nr + (np ? L(", dont ") + np + L(" à payer") : ""))}"><span aria-hidden="true">↻</span>${np ? ` ${np} ${L("À payer").toLowerCase()}` : nr ? ` ${nr}` : ""}</a></div>
@@ -1073,7 +1075,7 @@ function vStats() {
   const evo = (now, before, goodUp) => { if (!before) return ""; const p = Math.round((now - before) / before * 100); if (!p) return `<span class="evo">= ${L("comme avant")}</span>`;
     const good = goodUp ? p > 0 : p < 0; return `<span class="evo ${good ? "pos" : "neg"}" title="${esc(L("Par rapport à la période précédente"))}">${p > 0 ? "▲" : "▼"} ${Math.abs(p)} %<span class="sr"> ${L("par rapport à la période précédente")}</span></span>`; };
   const rate = f.rev > 0 ? Math.round(net / f.rev * 100) : null;
-  const tiles = `<div class="tiles"><div class="tile"><small>${L("Revenus")}</small><b data-count="${f.rev}">${NF.format(f.rev / 100)}<span>${esc(sym(dc))}</span></b>${evo(f.rev, pf.rev, true)}</div><div class="tile"><small>${L("Dépenses")}</small><b data-count="${f.dep}">${NF.format(f.dep / 100)}<span>${esc(sym(dc))}</span></b>${evo(f.dep, pf.dep, false)}</div><div class="tile"><small>${L("Solde")}</small><b data-count="${net}" data-sign="1">${net < 0 ? "−" : "+"}${NF.format(Math.abs(net) / 100)}<span>${esc(sym(dc))}</span></b>${rate !== null ? `<span class="evo ${rate >= 0 ? "pos" : "neg"}">${L("Épargne")} ${rate} %</span>` : ""}</div></div>`;
+  const tiles = `<div class="tiles"><div class="tile"><small>${L("Revenus")}</small><b data-count="${f.rev}" data-f="int">${fmtInt(f.rev)}<span>${esc(sym(dc))}</span></b>${evo(f.rev, pf.rev, true)}</div><div class="tile"><small>${L("Dépenses")}</small><b data-count="${f.dep}" data-f="int">${fmtInt(f.dep)}<span>${esc(sym(dc))}</span></b>${evo(f.dep, pf.dep, false)}</div><div class="tile"><small>${L("Solde")}</small><b data-count="${net}" data-sign="1" data-f="int">${net < 0 ? "−" : "+"}${fmtInt(Math.abs(net))}<span>${esc(sym(dc))}</span></b>${rate !== null ? `<span class="evo ${rate >= 0 ? "pos" : "neg"}">${L("Épargne")} ${rate} %</span>` : ""}</div></div>`;
   const V = [["cat", L("Catégories")], ["bal", L("Solde")], ["months", L("Par mois")], ["more", L("Analyse")]];
   let body;
   const fsS = presetLabel() + " · " + dm(range.from) + " – " + dm(range.to) + " · " + statAccLabel(F), fsA = (k, t) => `data-fs="${k}" data-fs-t="${esc(t)}" data-fs-s="${esc(fsS)}"`;
@@ -1089,8 +1091,8 @@ function vStats() {
       <small class="hint">${L("Choisissez un mois pour limiter la période à ce mois.")}${cut ? L(" Seuls les 12 derniers mois de la période sont affichés.") : ""}</small></div>`;
   if (!isPro() && (statView === "bal" || statView === "months")) body = proPeek(statView === "bal" ? L("Évolution du solde") : L("Revenus et dépenses par mois"), statView === "bal" ? balanceChart(F) : svg, L("Ce graphique est calculé avec vos opérations. Floussi Pro l'affiche en entier.") + " " + L("La répartition par catégorie reste gratuite."), L("Voir mon graphique avec Pro"), "stats");
   const al = statAccLabel(F);
-  return `<div class="bar-line"><button type="button" class="period" data-act="period" aria-label="${esc(presetLabel() + L(", du ") + longDate(range.from) + L(" au ") + longDate(range.to) + L(". Changer"))}"><b>${esc(presetLabel())}</b><small>${dm(range.from)} – ${dm(range.to)}</small><span aria-hidden="true">▾</span></button>
-      <button type="button" class="period" data-act="stat-accs" aria-label="${esc(al + L(". Changer"))}"><b>${esc(al)}</b><small>${plur(F.ids.length, L("compte"), L("comptes"))} · ${esc(sym(dc))}</small><span aria-hidden="true">▾</span></button></div>
+  return `<div class="bar-line"><button type="button" class="period" data-act="period" aria-label="${esc(presetLabel() + L(", du ") + longDate(range.from) + L(" au ") + longDate(range.to) + L(". Changer"))}"><b>${esc(presetLabel())}</b><small>${dm(range.from)} – ${dm(range.to)}</small><span aria-hidden="true">${CHEV}</span></button>
+      <button type="button" class="period" data-act="stat-accs" aria-label="${esc(al + L(". Changer"))}"><b>${esc(al)}</b><small>${plur(F.ids.length, L("compte"), L("comptes"))} · ${esc(sym(dc))}</small><span aria-hidden="true">${CHEV}</span></button></div>
     <h2 class="sr">${L("Résumé de la période, en ")}${esc(word)}</h2>${statCarousel(F, f, dc, isFissa() ? fisSave(F, f, dc, rate) : tiles)}
     <div class="seg wide" role="group" aria-label="${L("Vue")}">${V.map(([k, l]) => `<button type="button" data-act="statview" data-v="${k}" aria-pressed="${statView === k}">${l}</button>`).join("")}</div>
     ${body}
