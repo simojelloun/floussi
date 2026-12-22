@@ -166,6 +166,7 @@ document.addEventListener("click", e => {
   else if (a === "go-transfer") { proBack = null; closeSheet(); location.hash = "transfert"; }
   else if (a === "pro-restore") proRestore();
   else if (a === "pro-manage") proManage();
+  else if (a === "pro-code") proCode();
   else if (a === "fs-close") fsClose();
   else if (a === "zoom") { const z = el.parentElement.previousElementSibling; if (!z || !z.classList.contains("zoomable")) return; const r = z.getBoundingClientRect(), s = zGet(z).s; el.dataset.z === "reset" ? zSet(z, 1, 0, 0) : zAround(z, el.dataset.z === "in" ? s * 1.5 : s / 1.5, r.width / 2, r.height / 2); }
   else if (a === "new-acc") { if (!overLimit("acc", S.meta.accounts.length)) openAcc(); }

@@ -26,7 +26,26 @@ async function natif(page, { actif = false, expire = false, essai = true } = {})
   await page.waitForTimeout(600);
 }
 
-test("sur le web, tout est gratuit : aucun cadenas Pro", async ({ page }) => {
+test("sur le web sans code : version gratuite, Pro ne s'y achète pas, un mauvais code est refusé", async ({ page }) => {
+  await ouvrir(page, "fr", { wp: "" }); await commencer(page);
+  expect(await page.evaluate(() => isPro())).toBe(false);
+  await page.click("#fab"); await page.locator("#f-more summary").click();
+  await expect(page.locator("#sheet .pro-lock")).not.toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => { location.hash = "reglages"; });
+  await page.click("#view .pro-ban");
+  await expect(page.locator("#sheet")).toContainText("s'achète dans l'appli Floussi pour iPhone ou Android");
+  await expect(page.locator("#pro-buy")).toHaveCount(0);
+  await expect(page.locator('#sheet [data-act="pro-restore"]')).toHaveCount(0);
+  await page.locator("#sheet .pro-codebox summary").click();
+  await page.fill("#pro-code", "AAAA-BBBB-CCCC-DDDD");
+  await page.click('#sheet [data-act="pro-code"]');
+  await expect.poll(() => toast(page)).toContain("pas reconnu");
+  expect(await page.evaluate(() => isPro())).toBe(false);
+  sansErreur(page);
+});
+
+test("sur le web avec le code d'accès : aucun cadenas Pro", async ({ page }) => {
   await ouvrir(page); await commencer(page);
   expect(await page.evaluate(() => isPro())).toBe(true);
   await page.click("#fab"); await page.locator("#f-more summary").click();
@@ -34,7 +53,7 @@ test("sur le web, tout est gratuit : aucun cadenas Pro", async ({ page }) => {
   await expect(page.locator("#f-split")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await page.evaluate(() => { location.hash = "reglages"; });
-  await expect(page.locator('[data-act="pro"]')).toHaveCount(0);
+  await expect(page.locator("#view .pro-ban")).toContainText("Actif");
   sansErreur(page);
 });
 
