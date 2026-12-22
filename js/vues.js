@@ -594,9 +594,16 @@ const opsList = () => {
   return allTx().filter(t => (wide || (t.date >= opRange.from && t.date <= opRange.to)) && (!opAcc || t.acc === opAcc || t.to === opAcc) && (filter === "all" || t.t === filter) && (!opTag || tagsOf(t).includes(opTag))
     && (!q || norm([t.note, t.pn, catLabel(t.cat), acc(t.acc)?.name, loan(t.loan)?.person, t.dar && daret(t.dar)?.name, tagsOf(t).map(x => "#" + x).join(" ")].join(" ")).includes(q) || (/\d/.test(qa) && amtTxt(t).includes(qa))));
 };
-function opViewSeg() {
-  const v = P.opView === "cal" ? "cal" : "list";
-  return `<div class="seg viewseg" role="group" aria-label="${esc(L("Affichage des opérations"))}"><button type="button" data-act="op-view" data-v="list" aria-pressed="${v === "list"}"><span aria-hidden="true">☰</span> ${L("Liste")}</button><button type="button" data-act="op-view" data-v="cal" aria-pressed="${v === "cal"}"><span aria-hidden="true">▦</span> ${L("Calendrier")}</button></div>`;
+/* Opérations : boutons-icônes du haut (recherche, bascule liste / calendrier) */
+let opSearch = false;
+const IC_SEARCH = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>`,
+  IC_CAL = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>`,
+  IC_LIST = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="17.5" r="1.2"/></svg>`,
+  IC_BARS = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h7"/></svg>`,
+  IC_PIE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path d="M15.5 3.6a8.5 8.5 0 0 1 4.9 4.9h-4.9z"/></svg>`;
+function opViewBtn() {
+  const cal = P.opView === "cal";
+  return `<button type="button" class="icb" data-act="op-view" data-v="${cal ? "list" : "cal"}" aria-label="${esc(L("Affichage des opérations") + " : " + (cal ? L("Liste") : L("Calendrier")))}">${cal ? IC_LIST : IC_CAL}</button>`;
 }
 let calM = today().slice(0, 7), calDay = today();
 function calData(ym) {
@@ -633,7 +640,7 @@ function vCalendar() {
     return `<li class="with-pay">${txRow(t).replace(/^<li[^>]*>/, "").replace(/<\/li>$/, "").replace(/<span class="sw-bg"[^>]*>.*?<\/span>/, "")}<button type="button" class="btn sm ghost paybtn paid" data-act="rec-unpay" data-id="${esc(r.id)}" data-d="${rd}" data-tx="${esc(t.id)}" aria-label="${esc((r.t === "rev" ? L("Reçue. Marquer non reçue : ") : L("Payée. Marquer impayée : ")) + recTitle(r) + L(" du ") + longDate(rd))}">✓ ${paidW(r)}</button></li>`; });
   const plain = txs.filter((t, i) => txRows[i] === null), recPaid = txRows.filter(Boolean).join("");
   const sums = {}; x.tx.forEach(t => { if (t.t !== "dep" && t.t !== "rev") return; const a = acc(t.acc); if (!a) return; sums[a.cur] = (sums[a.cur] || 0) + (t.t === "rev" ? t.amt : -t.amt); });
-  return `<div class="bar-line"><label class="f accsel"><span class="sr">${L("Filtrer par compte")}</span><select id="op-acc"><option value="">${L("Tous les comptes")}</option>${accOpts(opAcc)}</select></label></div>
+  return `<div class="bar-line nowrap"><label class="f accsel"><span class="sr">${L("Filtrer par compte")}</span><select id="op-acc"><option value="">${L("Tous les comptes")}</option>${accOpts(opAcc)}</select></label>${opViewBtn()}</div>
     <div class="card mcal">
       <div class="cal-h"><button type="button" class="cal-n" data-act="calm" data-n="-1" aria-label="${esc(L("Mois précédent"))}">‹</button><h2 aria-live="polite">${esc(cap1(monthName(ym)))}</h2><button type="button" class="cal-n" data-act="calm" data-n="1" aria-label="${esc(L("Mois suivant"))}">›</button></div>
       <div class="mc-g" role="group" aria-label="${esc(cap1(monthName(ym)) + ". " + L("Flèches pour changer de jour."))}">${wd.map(w => `<span class="cal-w" aria-hidden="true">${esc(w)}</span>`).join("")}${cells}</div>
@@ -648,7 +655,7 @@ function vCalendar() {
 }
 function vOperations() {
   if (opAcc && !acc(opAcc)) opAcc = "";
-  if (P.opView === "cal") return opViewSeg() + vCalendar();
+  if (P.opView === "cal") return vCalendar();
   if (opTag && !allTags().includes(opTag)) opTag = "";
   const tagsAll = allTags();
   const list = opsList(), q = query.trim(), nr = S.meta.recurring.length, np = pendingRecs().length, a = acc(opAcc);
@@ -664,17 +671,18 @@ function vOperations() {
     head2 = `<div class="card acc-head" style="--ac:${esc(a.color || "var(--accent)")}"><div class="ah-top">${accChip(a)}<div class="t"><b>${esc(a.name)}</b><small>${L("Solde actuel")}</small></div><b class="num ah-bal">${fmt(balance(a), a.cur)}</b></div>
       <div class="ah-io"><span><small>${L("Entrées")}</small><b class="num pos">+${fmt(inn, a.cur)}</b></span><span><small>${L("Sorties")}</small><b class="num neg">−${fmt(out, a.cur)}</b></span><button type="button" class="btn ghost sm" data-act="edit-acc" data-id="${esc(a.id)}">${L("Modifier le compte")}</button></div></div>`;
   }
-  return opViewSeg() + `<div class="bar-line nowrap"><button type="button" class="navb" data-act="op-month" data-n="-1" aria-label="${esc(L("Mois précédent"))}">‹</button>
-      <button type="button" class="period" data-act="period" data-t="ops" aria-label="${esc(lab + L(", du ") + longDate(opRange.from) + L(" au ") + longDate(opRange.to) + L(". Changer"))}"><b>${esc(lab)}</b><small>${dm(opRange.from)} – ${dm(opRange.to)}</small><span aria-hidden="true">${CHEV}</span></button>
-      <button type="button" class="navb" data-act="op-month" data-n="1" aria-label="${esc(L("Mois suivant"))}">›</button></div>
-    <div class="bar-line"><label class="f accsel"><span class="sr">${L("Filtrer par compte")}</span><select id="op-acc"><option value="">${L("Tous les comptes")}</option>${accOpts(opAcc)}</select></label>
-      <a class="pill-btn" href="#recurrentes" aria-label="${esc(L("Opérations récurrentes : ") + nr + (np ? L(", dont ") + np + L(" à payer") : ""))}"><span aria-hidden="true">↻</span>${np ? ` ${np} ${L("À payer").toLowerCase()}` : nr ? ` ${nr}` : ""}</a></div>
-    ${head2}
-    <div class="filters scroll" role="group" aria-label="${L("Type d'opération")}">${F.map(([k, l]) => `<button type="button" class="pill-btn" data-act="filter" data-f="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}</div>
-    <label class="f"><span class="sr">${L("Rechercher une opération")}</span><input type="search" id="q" placeholder="${esc(L("Rechercher : libellé, montant, catégorie, #étiquette"))}" value="${esc(query)}"></label>
-    ${tagsAll.length ? `<div class="filters scroll" role="group" aria-label="${esc(L("Étiquettes"))}">${tagsAll.slice(0, 15).map(g => `<button type="button" class="pill-btn" data-act="op-tag" data-v="${esc(g)}" aria-pressed="${opTag === g}">#${esc(g)}</button>`).join("")}</div>` : ""}
+  const srch = opSearch || q || opTag, recLab = np ? np + " " + L("À payer").toLowerCase() : nr ? plur(nr, L("récurrence"), L("récurrences")) : L("Opérations récurrentes");
+  return `<div class="bar-line nowrap opbar"><button type="button" class="navb" data-act="op-month" data-n="-1" aria-label="${esc(L("Mois précédent"))}">‹</button>
+      <button type="button" class="period" data-act="period" data-t="ops" aria-label="${esc(lab + L(", du ") + longDate(opRange.from) + L(" au ") + longDate(opRange.to) + L(". Changer"))}"><b>${esc(lab)}</b><small>${esc(rangeShort(opRange.from, opRange.to))}</small><span aria-hidden="true">${CHEV}</span></button>
+      <button type="button" class="navb" data-act="op-month" data-n="1" aria-label="${esc(L("Mois suivant"))}">›</button>
+      <button type="button" class="icb" data-act="op-search" aria-expanded="${!!srch}" aria-label="${esc(L("Rechercher une opération"))}">${IC_SEARCH}</button>${opViewBtn()}</div>
+    ${srch ? `<label class="f"><span class="sr">${L("Rechercher une opération")}</span><input type="search" id="q" placeholder="${esc(L("Rechercher : libellé, montant, catégorie, #étiquette"))}" value="${esc(query)}"></label>
+    ${tagsAll.length ? `<div class="filters scroll" role="group" aria-label="${esc(L("Étiquettes"))}">${tagsAll.slice(0, 15).map(g => `<button type="button" class="pill-btn" data-act="op-tag" data-v="${esc(g)}" aria-pressed="${opTag === g}">#${esc(g)}</button>`).join("")}</div>` : ""}` : ""}
     ${q || opTag ? `<div class="srch-info"><label class="check"><input type="checkbox" id="q-all" ${searchAll ? "checked" : ""}><span>${L("Chercher sur toutes les dates")}</span></label><b role="status">${plur(list.length, L("résultat"), L("résultats"))}</b></div>${tagSum}` : ""}
-    <h2 class="sr">${plur(list.length, L("opération"), L("opérations"))}</h2>
+    <div class="filters scroll opf"><label class="f accsel${opAcc ? " on" : ""}"><span class="sr">${L("Filtrer par compte")}</span><select id="op-acc"><option value="">${L("Tous les comptes")}</option>${accOpts(opAcc)}</select></label>
+      <span class="opf-g" role="group" aria-label="${L("Type d'opération")}">${F.map(([k, l]) => `<button type="button" class="pill-btn" data-act="filter" data-f="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}</span></div>
+    ${head2}
+    <div class="op-sum"><h2>${plur(list.length, L("opération"), L("opérations"))}</h2><a class="link" href="#recurrentes" aria-label="${esc(L("Opérations récurrentes : ") + nr + (np ? L(", dont ") + np + L(" à payer") : ""))}"><span aria-hidden="true">↻ ${esc(recLab)} <span class="chev">›</span></span></a></div>
     <div class="card" id="tx-list">${list.length ? txByDay(list.sort(txCmp).slice(0, 300)) : `<p class="empty">${L("Aucune opération sur cette période")}${q || filter !== "all" || opAcc ? L(" avec ces filtres") : ""}.</p>`}</div>
     ${list.length > 300 ? `<p class="hint" style="text-align:center">${L("Seules les 300 premières opérations sont affichées. Réduisez la période pour voir le reste.")}</p>` : list.length ? `<p class="hint" style="text-align:center">${L("Astuce : balayez une opération vers la gauche pour la supprimer (touche Suppr au clavier).")}</p>` : ""}`;
 }
@@ -1080,9 +1088,8 @@ function vStats() {
   let body;
   const fsS = presetLabel() + " · " + dm(range.from) + " – " + dm(range.to) + " · " + statAccLabel(F), fsA = (k, t) => `data-fs="${k}" data-fs-t="${esc(t)}" data-fs-s="${esc(fsS)}"`;
   const catT = statKind === "dep" ? L("Dépenses par catégorie") : L("Revenus par catégorie");
-  if (statView === "cat") body = `<div class="fsw" ${fsA("cat", catT)}><div class="sec-h" style="align-items:center;margin-bottom:-4px;flex-wrap:wrap"><h2>${L("Par catégorie")}</h2>${sp.length ? fsBtn("cat", catT) : ""}
-      <div class="filters"><div class="seg" role="group" aria-label="${L("Dépenses ou revenus")}"><button type="button" data-act="statkind" data-v="dep" aria-pressed="${statKind === "dep"}">${L("Dépenses")}</button><button type="button" data-act="statkind" data-v="rev" aria-pressed="${statKind === "rev"}">${L("Revenus")}</button></div>
-      <div class="seg" role="group" aria-label="${L("Type de graphique")}"><button type="button" data-act="catview" data-v="bars" aria-pressed="${catView === "bars"}">${L("Barres")}</button><button type="button" data-act="catview" data-v="pie" aria-pressed="${catView === "pie"}">${L("Camembert")}</button></div></div></div>
+  if (statView === "cat") body = `<div class="fsw" ${fsA("cat", catT)}><h2 class="sr">${L("Par catégorie")}</h2><div class="stat-bar"><div class="seg" role="group" aria-label="${L("Dépenses ou revenus")}"><button type="button" data-act="statkind" data-v="dep" aria-pressed="${statKind === "dep"}">${L("Dépenses")}</button><button type="button" data-act="statkind" data-v="rev" aria-pressed="${statKind === "rev"}">${L("Revenus")}</button></div>
+      <div class="seg icseg" role="group" aria-label="${L("Type de graphique")}"><button type="button" data-act="catview" data-v="bars" aria-pressed="${catView === "bars"}" aria-label="${esc(L("Barres"))}">${IC_BARS}</button><button type="button" data-act="catview" data-v="pie" aria-pressed="${catView === "pie"}" aria-label="${esc(L("Camembert"))}">${IC_PIE}</button></div>${sp.length ? fsBtn("cat", catT, true) : ""}</div>
     <div class="card">${!sp.length ? `<p class="empty">${statKind === "dep" ? L("Aucune dépense") : L("Aucun revenu")}${L(" sur cette période pour ces comptes.")}</p>` : (catView === "pie" ? pieChart(sp.filter(x => x[1] > 0), sp.reduce((z, x) => z + Math.max(0, x[1]), 0) || 1, dc) : "") + rankList(sp, tot, dc, fsKey === "cat" || catAll ? 0 : 6) + `<small class="hint" aria-hidden="true">${L("Touchez une catégorie pour voir ses sous-catégories et ses opérations.")}</small>`}${f.byTop[statKind] && Object.keys(f.byTop[statKind]).length ? hideBar(F, dc) : ""}</div></div>`;
   else if (statView === "bal") body = `<div class="card fsw" ${fsA("bal", balMode === "nw" && S.meta.loans.length ? L("Patrimoine net") : L("Évolution du solde"))}>${balanceChart(F)}</div>`;
   else if (statView === "more") body = anaView(F, f, dc);
@@ -1091,7 +1098,7 @@ function vStats() {
       <small class="hint">${L("Choisissez un mois pour limiter la période à ce mois.")}${cut ? L(" Seuls les 12 derniers mois de la période sont affichés.") : ""}</small></div>`;
   if (!isPro() && (statView === "bal" || statView === "months")) body = proPeek(statView === "bal" ? L("Évolution du solde") : L("Revenus et dépenses par mois"), statView === "bal" ? balanceChart(F) : svg, L("Ce graphique est calculé avec vos opérations. Floussi Pro l'affiche en entier.") + " " + L("La répartition par catégorie reste gratuite."), L("Voir mon graphique avec Pro"), "stats");
   const al = statAccLabel(F);
-  return `<div class="bar-line"><button type="button" class="period" data-act="period" aria-label="${esc(presetLabel() + L(", du ") + longDate(range.from) + L(" au ") + longDate(range.to) + L(". Changer"))}"><b>${esc(presetLabel())}</b><small>${dm(range.from)} – ${dm(range.to)}</small><span aria-hidden="true">${CHEV}</span></button>
+  return `<div class="bar-line"><button type="button" class="period" data-act="period" aria-label="${esc(presetLabel() + L(", du ") + longDate(range.from) + L(" au ") + longDate(range.to) + L(". Changer"))}"><b>${esc(presetLabel())}</b><small>${esc(rangeShort(range.from, range.to))}</small><span aria-hidden="true">${CHEV}</span></button>
       <button type="button" class="period" data-act="stat-accs" aria-label="${esc(al + L(". Changer"))}"><b>${esc(al)}</b><small>${plur(F.ids.length, L("compte"), L("comptes"))} · ${esc(sym(dc))}</small><span aria-hidden="true">${CHEV}</span></button></div>
     <h2 class="sr">${L("Résumé de la période, en ")}${esc(word)}</h2>${statCarousel(F, f, dc, isFissa() ? fisSave(F, f, dc, rate) : tiles)}
     <div class="seg wide" role="group" aria-label="${L("Vue")}">${V.map(([k, l]) => `<button type="button" data-act="statview" data-v="${k}" aria-pressed="${statView === k}">${l}</button>`).join("")}</div>

@@ -43,7 +43,7 @@ document.addEventListener("click", e => {
     else { readTx(); draft.cat = c; draft.catTouched = true; markTiles(); const tb = $("#sheet").querySelector(`.ctile[data-id="${CSS.escape(c)}"]`); if (tb) tb.focus(); announce(L("Catégorie : ") + catLabel(c)); } }
   else if (a === "acc-pill") { if (!draft) return; readTx(); draft.acc = el.dataset.id; renderTx(`.apill[data-id="${CSS.escape(el.dataset.id)}"]`); announce(L("Compte : ") + acc(el.dataset.id).name); }
   else if (a === "date-q") { setDateField("f-date", el.dataset.d); if (draft) draft.date = el.dataset.d; announce(longDate(el.dataset.d)); }
-  else if (a === "op-view") { P.opView = el.dataset.v; savePrefs(); render(); const b = $("#view").querySelector(`[data-act="op-view"][data-v="${el.dataset.v}"]`); if (b) b.focus(); announce(el.dataset.v === "cal" ? L("Calendrier") : L("Liste")); }
+  else if (a === "op-view") { P.opView = el.dataset.v; savePrefs(); render(); const b = $("#view").querySelector('[data-act="op-view"]'); if (b) b.focus(); announce(el.dataset.v === "cal" ? L("Calendrier") : L("Liste")); }
   else if (a === "cal-day") { calDay = el.dataset.d; render(); const b = $("#view").querySelector(`.mc-d[data-d="${calDay}"]`); if (b) b.focus(); const x = calData(calM)[calDay]; announce(x ? plur(x.tx.length, L("opération"), L("opérations")) + (x.due.length ? ", " + plur(x.due.length, L("échéance à payer"), L("échéances à payer")) : "") : L("Rien ce jour-là")); }
   else if (a === "calm") { calM = shiftMonth(calM, +el.dataset.n); calDay = calM === today().slice(0, 7) ? today() : calM + "-01"; render(); const b = $("#view").querySelector(`[data-act="calm"][data-n="${el.dataset.n}"]`); if (b) b.focus(); }
   else if (a === "cal-today") { calM = today().slice(0, 7); calDay = today(); render(); const b = $("#view").querySelector(".mc-d.sel"); if (b) b.focus(); }
@@ -55,6 +55,7 @@ document.addEventListener("click", e => {
     toastUndo(L("Modèle supprimé"), () => { TPL().splice(i, 0, tp); touch("meta"); render(); announce(L("Modification annulée")); }); }
   else if (a === "sug") { const t = allTx().find(x => x.id === id); if (!t || !draft) return; readTx(); draft.note = t.note; if (cats(draft.t).some(c => c.id === t.cat)) draft.cat = t.cat; if (acc(t.acc)) draft.acc = t.acc; if (!parseAmt(draft.amtS)) draft.amtS = plain(Math.abs(t.amt)); draft.catTouched = true; if (!draft.tagsS && tagsOf(t).length) draft.tagsS = tagsOf(t).join(", "); renderTx("f-amt"); announce(L("Repris : ") + t.note + ", " + catLabel(draft.cat)); }
   else if (a === "tag-add") { readTx(); const cur0 = parseTags(draft.tagsS); cur0.push(el.dataset.v); draft.tagsS = parseTags(cur0.join(",")).join(", "); renderTx("f-tags"); announce(L("Étiquette ajoutée : ") + el.dataset.v); }
+  else if (a === "op-search") { const on = !(opSearch || query.trim() || opTag); opSearch = on; if (!on) { query = ""; opTag = ""; } render(); const t = on ? $("#q") : $("#view").querySelector('[data-act="op-search"]'); if (t) t.focus(); if (!on) announce(plur(opsList().length, L("opération"), L("opérations"))); }
   else if (a === "op-tag") { opTag = opTag === el.dataset.v ? "" : el.dataset.v; render(); announce(opTag ? "#" + opTag + ", " + plur(opsList().length, L("opération"), L("opérations")) : L("Toutes les étiquettes")); }
   else if (a === "ph-view") openPhoto(draft && draft.photo);
   else if (a === "phv-close") closePhoto();
@@ -286,7 +287,7 @@ document.addEventListener("input", e => {
   }
   if (draft && e.target.id === "f-note") { updateSugs(); return; }
   if (e.target.id !== "q") return;
-  query = e.target.value; const pos = e.target.selectionStart; render();
+  query = e.target.value; opSearch = true; const pos = e.target.selectionStart; render();
   const q = $("#q"); q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {}
   clearTimeout(searchT); searchT = setTimeout(() => { const n = opsList().length; announce(n ? plur(n, L("opération trouvée"), L("opérations trouvées")) : L("Aucune opération trouvée")); }, 800);
 });

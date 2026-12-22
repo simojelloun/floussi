@@ -438,6 +438,25 @@ nav.tabs a[aria-current] .ti{background:color-mix(in srgb,var(--tc) 20%,transpar
 .ah-io{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.ah-io span{display:flex;flex-direction:column}.ah-io small{color:var(--muted);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}.ah-io .btn{margin-inline-start:auto}
 .bar-line.nowrap{flex-wrap:nowrap}
 .navb{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:20px}
+/* boutons-icônes (recherche, calendrier, plein écran) : même gabarit que les flèches de mois */
+.icb{width:44px;height:44px;min-height:44px;padding:0;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);display:grid;place-items:center}
+.icb svg,.icseg svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.icb[aria-expanded="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.opbar{gap:6px}.opbar .navb{width:40px}.opbar .period{flex:1 1 0}.opbar .period > span{display:none}
+@media (max-width:370px){.opbar .navb{width:34px}.opbar .icb{width:40px}.opbar .period{padding:7px 8px}}
+/* filtres des Opérations : le compte est une pastille comme les autres */
+.opf .accsel{flex:none}.opf .accsel .selbtn{width:auto;max-width:200px;min-height:40px;padding:7px 12px;border-radius:999px;font-size:13px;gap:4px;color:var(--ink-2)}
+.opf .accsel .selbtn svg{width:16px;height:16px}
+.opf .accsel.on .selbtn{border-color:var(--accent);color:var(--accent);font-weight:600;background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.opf-g{display:flex;gap:6px;flex:none}
+.op-sum{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:-4px 4px -8px}
+.op-sum h2{margin:0;font:500 13px var(--body);color:var(--muted)}
+.op-sum .link{white-space:nowrap}.op-sum .chev{color:inherit}
+/* Statistiques : les commandes du graphique sur une seule ligne */
+.stat-bar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.stat-bar > .seg:first-child{flex:1;display:flex;flex-wrap:nowrap;min-width:0}.stat-bar > .seg:first-child button{flex:1;min-width:0;padding-inline:6px}.stat-bar .icseg{flex:none;flex-wrap:nowrap}
+.icseg button{padding:0;width:42px;display:grid;place-items:center}
+.fs-b .stat-bar .fs-btn{display:none}
 [dir="rtl"] .navb{transform:scaleX(-1)}
 .accsel{flex:1;min-width:0}
 li.grp > .row{border-bottom:0}
@@ -468,7 +487,7 @@ li.grp > .row{border-bottom:0}
 .wkc.top i{background:var(--s2)}.wkc.top small{color:var(--ink)}
 @media (prefers-reduced-motion:no-preference){.wkc i{transform-origin:50% 100%;animation:barup .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 60ms)}.acard,.aspark{animation:tilein .4s cubic-bezier(.2,.8,.2,1) both}}
 div.rank{display:grid}
-:root[data-style="glass"] .acard,:root[data-style="glass"] .navb{background:var(--glass-bg);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);border:1px solid var(--glass-brd);box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-sh)}
+:root[data-style="glass"] .acard,:root[data-style="glass"] .navb,:root[data-style="glass"] .icb{background:var(--glass-bg);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);border:1px solid var(--glass-brd);box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-sh)}
 /* sections repliables de l'accueil */
 .fold > summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;padding:12px 16px;border-radius:16px;background:var(--surface);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:var(--shadow);-webkit-user-select:none;user-select:none;min-height:48px}
 .fold > summary::-webkit-details-marker{display:none}
@@ -574,7 +593,6 @@ li.with-pay{display:flex;align-items:center;gap:6px}li.with-pay > .row{flex:1;mi
 .paybtn{flex:none;margin-inline-end:8px;white-space:nowrap}.paybtn.paid{color:var(--pos,#1a7f4b);border-color:color-mix(in srgb,var(--pos,#1a7f4b) 45%,transparent)}
 .pay-st{font-weight:700}.pay-st.due{color:var(--warn,#b26a00)}.pay-st.late{color:var(--neg,#c0392b)}
 /* calendrier des opérations */
-.viewseg{display:flex;width:100%}.viewseg button{flex:1;padding:9px;border-radius:9px;font-weight:600;font-size:14px;color:var(--ink-2)}
 .mcal{display:flex;flex-direction:column;gap:6px;padding:12px}
 .mc-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .mc-d{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:6px 0 5px;min-height:50px;border-radius:12px;font-variant-numeric:tabular-nums}
@@ -934,7 +952,7 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 .check.hide-op .amt{flex:none;font-weight:600}
 
 /* carrousel du premier graphe des statistiques */
-.car{margin:0 0 14px}
+.car{margin:0 0 -4px}
 .car-t{overflow:hidden;overflow:clip;touch-action:pan-y;margin:0 -16px;padding:0 16px;transition:height .25s ease}
 .car-r{display:flex;align-items:flex-start;transition:transform .32s cubic-bezier(.2,.8,.2,1);will-change:transform}
 .car-s{flex:0 0 100%;min-width:0;padding-bottom:2px;user-select:none;-webkit-user-select:none}
@@ -964,7 +982,7 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 :root[data-style="fissa"]{--surface:#FFFDF8;--ink:#1C1B2E;--ink-2:#4E4860;--muted:#6B6577;--line:#E6DDCD;--track:#EDE5D6;--rule:#E8A33D;--hero-ink:#FFFFFF;--hero-muted:#D9DAFF;--other:#A39CAF;--fis-lift:var(--accent);--fissa-nav:#1C1B2E;--fissa-on:#F4EFE6;--fissa-veil:color-mix(in srgb,var(--bg) 92%,transparent);--shadow:none}
 :root[data-style="fissa"][data-mode="dark"],:root[data-style="fissa"][data-theme="dark"]:not([data-mode="light"]){--ink:#F1EDE4;--ink-2:#CBC5D6;--muted:#A9A3B8;--line:#2E2C42;--track:#28263A;--other:#6F6982;--fis-lift:#FFFFFF;--fissa-nav:#2A2940;--fissa-on:#F1EDE4;--fissa-veil:color-mix(in srgb,var(--bg) 92%,transparent)}
 @media (prefers-color-scheme:dark){:root[data-style="fissa"]:not([data-theme="light"]):not([data-mode="light"]){--ink:#F1EDE4;--ink-2:#CBC5D6;--muted:#A9A3B8;--line:#2E2C42;--track:#28263A;--other:#6F6982;--fis-lift:#FFFFFF;--fissa-nav:#2A2940;--fissa-on:#F1EDE4;--fissa-veil:color-mix(in srgb,var(--bg) 92%,transparent)}}
-:root[data-style="fissa"] .card,:root[data-style="fissa"] .tile,:root[data-style="fissa"] .acard,:root[data-style="fissa"] .navb{border-radius:22px;border:1px solid var(--line);box-shadow:none}
+:root[data-style="fissa"] .card,:root[data-style="fissa"] .tile,:root[data-style="fissa"] .acard,:root[data-style="fissa"] .navb,:root[data-style="fissa"] .icb{border-radius:22px;border:1px solid var(--line);box-shadow:none}
 :root[data-style="fissa"] .gear{border-radius:22px;border:1px solid var(--line);box-shadow:none}
 :root[data-style="fissa"] .ledger{position:relative;background:var(--hero);border-radius:28px;box-shadow:0 14px 30px color-mix(in srgb,var(--hero) 30%,transparent)}
 :root[data-style="fissa"] .ledger > div{position:relative}
