@@ -172,7 +172,11 @@ test("version gratuite : statistiques avancées réservées à Pro, une daret et
   await expect(page.locator("#view .pro-teaser")).toHaveCount(0); // catégories : gratuit
   for (const v of ["bal", "months"]) {
     await page.click(`[data-act="statview"][data-v="${v}"]`);
-    await expect(page.locator("#view .pro-teaser")).toContainText("statistiques avancées");
+    // le vrai graphique de l'utilisateur est là, en partie flouté et inactif
+    await expect(page.locator("#view .pro-teaser")).toContainText("calculé avec vos opérations");
+    await expect(page.locator("#view .pro-teaser .pp-real svg").first()).toBeVisible();
+    expect(await page.locator("#view .pro-teaser .pp-real").evaluate(e => e.inert && e.getAttribute("aria-hidden") === "true")).toBe(true);
+    await expect(page.locator('#view .pro-teaser [data-act="pro"][data-why="stats"]')).toContainText("Voir mon graphique avec Pro");
   }
   // fiche d'une catégorie : la répartition reste gratuite, l'évolution sur 12 mois est Pro
   await page.click('[data-act="statview"][data-v="cat"]');
@@ -291,4 +295,43 @@ test("version gratuite : un compte dans une 3e devise ouvre l'offre Pro", async 
   expect(await page.evaluate(() => S.meta.currencies.length)).toBe(2);
   expect(await page.evaluate(() => S.meta.accounts.length)).toBe(1);
   expect(page.erreurs).toEqual([]);
+});
+
+test("accueil : la carte de fin de mois s'affiche les premiers jours du mois et se referme", async ({ page }) => {
+  await natif(page);
+  await expect(page.locator("#view .eom")).toHaveCount(0); // le 15 du mois : rien
+  const n = new Date();
+  await page.clock.setFixedTime(new Date(n.getFullYear(), n.getMonth(), 3, 10, 0, 0));
+  await page.evaluate(() => { demo = false; render(); });
+  const carte = page.locator("#view .eom");
+  await expect(carte).toContainText("est bouclé");
+  await expect(carte.locator(".eom-r li")).not.toHaveCount(0);
+  await expect(carte).toContainText("Bilan complet en PDF");
+  await carte.locator('[data-act="pro"]').click();
+  await expect(page.locator("#sheet")).toContainText("Floussi Pro");
+  await page.keyboard.press("Escape");
+  await carte.locator('[data-act="eom-later"]').click();
+  await expect(page.locator("#view .eom")).toHaveCount(0);
+  expect(await page.evaluate(() => P.eomSeen)).toBe(await page.evaluate(() => shiftMonth(today().slice(0, 7), -1)));
+  sansErreur(page);
+});
+
+test("accueil : pas de carte de fin de mois pour un abonné", async ({ page }) => {
+  await natif(page, { actif: true });
+  const n = new Date();
+  await page.clock.setFixedTime(new Date(n.getFullYear(), n.getMonth(), 3, 10, 0, 0));
+  await page.evaluate(() => { demo = false; render(); });
+  await expect(page.locator("#view .eom")).toHaveCount(0);
+  sansErreur(page);
+});
+
+test("réglages : bandeau Pro en tête et trois groupes", async ({ page }) => {
+  await natif(page);
+  await page.evaluate(() => { location.hash = "reglages"; });
+  await expect(page.locator("#view .pro-ban")).toContainText("Passer à Floussi Pro");
+  await expect(page.locator("#view h2.sec-h")).toHaveText(["Mon argent", "Mes données", "L'appli"]);
+  await expect(page.locator("#view .menu a")).toHaveCount(10);
+  await page.click("#view .pro-ban");
+  await expect(page.locator("#sheet")).toContainText("Floussi Pro");
+  sansErreur(page);
 });

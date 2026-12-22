@@ -79,6 +79,25 @@ function proLock(realHtml, label, why) {
 }
 /* encart d'une vue réservée (prévisions, analyse, bilan) */
 const proTeaser = (title, text, why) => `<div class="card pro-teaser"><div class="pt-h"><b>${title}</b><span class="pro-badge">Pro</span></div><p>${text}</p><button type="button" class="btn" data-act="pro" data-why="${esc(why || "")}">${L("Découvrir Floussi Pro")}</button></div>`;
+/* encart Pro qui montre le vrai contenu de l'utilisateur : net au début, flouté ensuite (real = le graphique ou les chiffres) */
+const proPeek = (title, real, text, cta, why) => `<div class="card pro-teaser"><div class="pt-h"><b>${title}</b><span class="pro-badge">Pro</span></div>
+  <div class="pro-peek"><div class="pp-real" inert aria-hidden="true">${real}</div><div class="pp-veil" aria-hidden="true"></div></div>
+  <p>${text}</p><button type="button" class="btn" data-act="pro" data-why="${esc(why || "")}">${cta}</button></div>`;
+/* Accueil, les 5 premiers jours du mois (appli installée sans Pro) : le mois écoulé en trois lignes, et le bilan complet avec Pro.
+   « Plus tard » la referme jusqu'au mois suivant (P.eomSeen). */
+function eomCard() {
+  if (!NATIVE || isPro() || demo) return "";
+  const t = today(); if (+t.slice(8) > 5) return "";
+  const ym = shiftMonth(t.slice(0, 7), -1); if (P.eomSeen === ym) return "";
+  const F = statF(), dc = F.out, f = flowsBetween(ym + "-01", lastDay(ym), F); if (!(f.dep > 0)) return "";
+  const sp = Object.entries(f.byTop.dep).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3); if (!sp.length) return "";
+  const rate = f.rev > 0 ? Math.round((f.rev - f.dep) / f.rev * 100) : null;
+  return `<section class="card eom" aria-label="${esc(L("Bilan du mois"))}"><h2>${esc(Lf("{m} est bouclé", {m: cap1(monthName(ym))}))}</h2>
+    <p class="eom-l">${rate > 0 ? esc(Lf("Vous avez gardé {n} % de vos revenus.", {n: rate})) : esc(Lf("Vous avez dépensé {v}.", {v: fmtH(f.dep, dc)}))}</p>
+    <ul class="plain eom-r">${sp.map(([c, v]) => `<li style="--cc:${esc(cat(c)?.color || "var(--s2)")}"><span>${esc(catName(c))}</span><span class="track" aria-hidden="true"><i style="width:${Math.max(4, v / sp[0][1] * 100)}%"></i></span><b class="num">${fmtH(v, dc)}</b></li>`).join("")}</ul>
+    <p class="eom-p"><span>${L("Bilan complet en PDF")}</span><span class="pro-badge">Pro</span></p>
+    <div class="actions"><button type="button" class="btn ghost" data-act="eom-later">${L("Plus tard")}</button><button type="button" class="btn" data-act="pro" data-why="bilan">${L("Découvrir Floussi Pro")}</button></div></section>`;
+}
 /* bouton d'ajout limité : au-delà de `max` éléments, il devient un bouton Pro */
 function proLimit(realHtml, label, why, n, max, one, many) {
   if (isPro() || n < max) return realHtml;
