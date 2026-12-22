@@ -8,12 +8,14 @@ async function jourFixe(page) {
 }
 
 /** Ouvre l'appli à neuf (données d'exemple) dans la langue voulue et surveille les erreurs JavaScript. */
+/** Empreinte du code d'accès web (lue dans js/pro.js) : les tests tournent avec Pro actif, comme avant, sauf demande contraire (prefs {wp: ""}). */
+const WP = /WEB_KEY = "([0-9a-f]{64})"/.exec(require("fs").readFileSync(require("path").join(__dirname, "../js/pro.js"), "utf8"))[1];
 async function ouvrir(page, lang = "fr", prefs = {}) {
   const erreurs = [];
   page.on("pageerror", e => erreurs.push(e.message));
   await jourFixe(page);
   await page.goto("/index.html");
-  await page.evaluate(([lang, prefs]) => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({lang, ...prefs})); indexedDB.deleteDatabase("flousi"); }, [lang, prefs]);
+  await page.evaluate(([lang, prefs, wp]) => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({lang, wp, ...prefs})); indexedDB.deleteDatabase("flousi"); }, [lang, prefs, WP]);
   await page.reload();
   await expect(page.locator("#view")).not.toBeEmpty();
   page.erreurs = erreurs;

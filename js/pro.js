@@ -19,8 +19,19 @@ const SUPPORT_MAIL = "simojelloun@gmail.com";
 const NPUR = () => NP("NativePurchases");
 let proProd = null, proLife = null, proBack = null, proBusy = false, proPlan = "an";
 
+/* Version web : pas d'achat possible (aucun magasin), donc version gratuite pour tous. Seul un code d'accès personnel y active Pro :
+   on ne garde ici que son empreinte SHA-256, jamais le code. Sans effet dans l'appli installée, où seul l'achat compte. */
+const WEB_KEY = "b5071640c4cc41e59e960ded02152250de91fd07084b9718f9c2e150d2c71868";
+async function proCode() {
+  const el = $("#pro-code"); if (!el || NATIVE) return;
+  const v = el.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!v) return el.focus();
+  let h = "";
+  try { h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v)))].map(b => b.toString(16).padStart(2, "0")).join(""); } catch (e) {}
+  if (h !== WEB_KEY) { toast(L("Ce code n'est pas reconnu.")); return el.focus(); }
+  P.wp = h; savePrefs(); applyPrefs(); closeSheet(); render(); toast(L("Merci ! Floussi Pro est activé."));
+}
 function isPro() {
-  if (!NATIVE) return true;
+  if (!NATIVE) return P.wp === WEB_KEY;
   const p = P.pro; if (!p || !p.on) return false;
   return !p.until || Date.parse(p.until) + PRO_GRACE > Date.now();
 }
@@ -86,7 +97,7 @@ const proPeek = (title, real, text, cta, why) => `<div class="card pro-teaser"><
 /* Accueil, les 5 premiers jours du mois (appli installée sans Pro) : le mois écoulé en trois lignes, et le bilan complet avec Pro.
    « Plus tard » la referme jusqu'au mois suivant (P.eomSeen). */
 function eomCard() {
-  if (!NATIVE || isPro() || demo) return "";
+  if (isPro() || demo) return "";
   const t = today(); if (+t.slice(8) > 5) return "";
   const ym = shiftMonth(t.slice(0, 7), -1); if (P.eomSeen === ym) return "";
   const F = statF(), dc = F.out, f = flowsBetween(ym + "-01", lastDay(ym), F); if (!(f.dep > 0)) return "";
@@ -151,16 +162,18 @@ function proHtml(why) {
     <details class="pro-all"><summary>${L("Voir tout ce que comprend Pro")}</summary>
       <ul class="pro-list">${PRO_LIST().map(([t, d]) => `<li><b>${t}</b><small>${d}</small></li>`).join("")}</ul>
       <p class="pro-free">${L("Toujours gratuits : opérations illimitées, catégories, statistiques par catégorie, récurrentes, prêts et dettes, zakat, import CSV, code et Face ID, sauvegardes.")}</p></details>
-    ${on ? (p && p.life ? "" : `<button type="button" class="btn ghost" data-act="pro-manage">${L("Gérer mon abonnement")}</button>`)
+    ${!NATIVE ? (on ? "" : `<p class="pro-web">${L("Floussi Pro s'achète dans l'appli Floussi pour iPhone ou Android. Sur le web, Floussi reste en version gratuite.")}</p>
+    <details class="pro-all pro-codebox"><summary>${L("J'ai un code d'accès")}</summary><div class="f"><label for="pro-code">${L("Code d'accès")}</label><input id="pro-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"></div>
+      <button type="button" class="btn" data-act="pro-code">${L("Activer Floussi Pro")}</button></details>`)
+      : on ? (p && p.life ? "" : `<button type="button" class="btn ghost" data-act="pro-manage">${L("Gérer mon abonnement")}</button>`)
       : `<div class="pro-offers" id="pro-price" aria-live="polite">${proOffersHtml()}</div>
     <button type="button" class="link pro-rest" data-act="pro-restore">${L("Restaurer mes achats")}</button>`}
-    <button type="button" class="link pro-rest" data-act="go-transfer">${L("Vous changez de téléphone ?")}</button>
+    ${NATIVE ? `<button type="button" class="link pro-rest" data-act="go-transfer">${L("Vous changez de téléphone ?")}</button>
     <p class="pro-legal">${L("Abonnement annuel renouvelé automatiquement, payé avec votre compte")} ${store}. ${L("Résiliable à tout moment dans les réglages de votre compte, au plus tard 24 heures avant la date de renouvellement.")} ${L("S'il y a un essai gratuit, il devient un abonnement payant à la fin de l'essai, sauf résiliation avant. L'achat à vie est un paiement unique.")}
-      <a href="${PRO_TERMS}" target="_blank" rel="noopener">${L("Conditions d'utilisation")}</a> · <a href="${PRO_PRIVACY}" target="_blank" rel="noopener">${L("Confidentialité")}</a></p>
+      <a href="${PRO_TERMS}" target="_blank" rel="noopener">${L("Conditions d'utilisation")}</a> · <a href="${PRO_PRIVACY}" target="_blank" rel="noopener">${L("Confidentialité")}</a></p>` : ""}
   </div>`;
 }
 function openPro(why) {
-  if (!NATIVE) return;
   const trigger = document.activeElement, sheetOpen = !$("#wrap").hidden;
   if (sheetOpen && !proBack) {
     /* on met de côté la feuille en cours (saisie, catégorie) avec ce qui y est tapé, pour y revenir ensuite */
@@ -169,7 +182,7 @@ function openPro(why) {
   }
   proPlan = "an";
   openSheet(proHtml(why), null, "#sheet-title");
-  proLoadProduct();
+  if (NATIVE) proLoadProduct();
 }
 /* appelée par closeSheet : retour à la feuille mise de côté (true si elle a été rétablie) */
 function proRestoreSheet() {
