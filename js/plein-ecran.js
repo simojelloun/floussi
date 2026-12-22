@@ -4,7 +4,7 @@
    à chaque rendu, la vue le recrée et fsSync() le replace dans #fs. */
 let fsKey = "";
 const FS_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>`;
-const fsBtn = (k, title) => `<button type="button" class="fs-btn" data-act="fs" data-k="${k}" aria-label="${esc(L("Plein écran") + " : " + title)}">${FS_SVG}<span>${L("Plein écran")}</span></button>`;
+const fsBtn = (k, title, ico) => `<button type="button" class="${ico ? "icb fs-btn" : "fs-btn"}" data-act="fs" data-k="${k}" aria-label="${esc(L("Plein écran") + " : " + title)}">${FS_SVG}${ico ? "" : `<span>${L("Plein écran")}</span>`}</button>`;
 /* hauteur du graphique (unités du dessin) : plus grand en plein écran, pour remplir l'écran */
 function fsH(k, base) {
   if (fsKey !== k) return base;

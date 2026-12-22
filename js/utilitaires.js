@@ -40,6 +40,9 @@ const monthName = (ym, short) => { const [y, m] = ym.split("-").map(Number); ret
 const dayName = s => { const [y, m, d] = s.split("-").map(Number); return new Intl.DateTimeFormat(LOCALE, {weekday: "long", day: "numeric", month: "long"}).format(new Date(y, m - 1, d)); };
 const longDate = s => { const [y, m, d] = s.split("-").map(Number); return new Intl.DateTimeFormat(LOCALE, {day: "numeric", month: "long", year: "numeric"}).format(new Date(y, m - 1, d)); };
 const lastDay = ym => { const [y, m] = ym.split("-").map(Number); return ym + "-" + pad(new Date(y, m, 0).getDate()); };
+/* période en court, dans la langue de l'appli : « 1–31 déc. 2026 » */
+const rangeShort = (a, b) => { const d = s => { const [y, m, j] = s.split("-").map(Number); return new Date(y, m - 1, j); };
+  try { return new Intl.DateTimeFormat(LOCALE, {day: "numeric", month: "short", year: "numeric"}).formatRange(d(a), d(b)); } catch (e) { return dm(a) + " – " + dm(b); } };
 const dm = s => s.slice(8) + "/" + s.slice(5, 7) + "/" + s.slice(0, 4);
 const nextDay = s => { const [y, m, d] = s.split("-").map(Number); return ymd(new Date(y, m - 1, d + 1)); };
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
