@@ -102,12 +102,6 @@ function upcoming(days, withToday) {
     pay: `<button type="button" class="btn sm ghost paybtn" data-act="${x.kind === "pay" ? "dar-pay" : "dar-recv"}" data-id="${esc(x.d.id)}" data-k="${x.k}" aria-label="${esc((x.kind === "pay" ? L("Marquer payée") + " : " : L("Marquer reçue") + " : ") + x.d.name + ", " + say(x.amt, x.c))}">${x.kind === "pay" ? L("Marquer payée") : L("Marquer reçue")}</button>`});
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
-function whenLabel(d) { const n = Math.round((new Date(d + "T12:00:00") - new Date(today() + "T12:00:00")) / 864e5); return n < 0 ? L("En retard") : n === 0 ? L("Aujourd'hui") : n === 1 ? L("Demain") : Lf("Dans {n} jours", {n: n}); }
-function upcomingBlock() {
-  const u = upcoming(1); if (!u.length) return "";
-  return `<div class="sec-h"><h2>${L("À venir")}</h2><small class="hint" style="margin:0">${L("Jusqu'à demain")}</small></div>
-    <ul class="card rows">${u.slice(0, 6).map(x => `<li class="${x.kind === "rec" || x.pay ? "with-pay" : ""}"><button type="button" class="row" data-act="${x.act || (x.kind === "rec" ? "edit-rec" : "loan")}" data-id="${esc(x.id)}" aria-label="${esc(x.title + ", " + x.amt.replace("−", L("moins") + " ") + ", " + whenLabel(x.date) + ", " + longDate(x.date))}">${x.chip}<span class="t"><b>${esc(x.title)}</b><small><span class="when${x.late || x.date <= addDays(today(), 2) ? " soon" : ""}">${whenLabel(x.date)}</span> · ${dm(x.date)}</small></span><span class="amt ${x.cls}">${esc(x.amt)}</span></button>${x.kind === "rec" ? `<button type="button" class="btn sm ghost paybtn" data-act="rec-pay" data-id="${esc(x.id)}" data-d="${x.date}" aria-label="${esc((x.cls === "rev" ? L("Marquer reçue : ") : L("Marquer payée : ")) + x.title + L(" du ") + longDate(x.date))}">${(x.cls === "rev" ? L("Marquer reçue") : L("Marquer payée"))}</button>` : x.pay || ""}</li>`).join("")}</ul>`;
-}
 /* échéances dépassées : récurrentes non payées, remboursements de prêts, cotisations de daret */
 function overdue() {
   const t0 = today(), out = [];
@@ -119,16 +113,45 @@ function overdue() {
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 const lateSince = d => { const n = Math.round((new Date(today() + "T12:00:00") - new Date(d + "T12:00:00")) / 864e5); const [y, m, x] = d.split("-").map(Number); return L("En retard") + " · " + plur(n, L("jour"), L("jours")) + " · " + new Intl.DateTimeFormat(LOCALE, {day: "numeric", month: "short"}).format(new Date(y, m - 1, x)); };
-function overdueBlock() {
-  const o = overdue(); if (!o.length) return "";
+/* Accueil : une seule liste « Échéances » (retards, aujourd'hui, demain), une ligne par échéance.
+   La coche règle l'échéance ; toucher la ligne montre les autres actions (ignorer, voir la daret). */
+let dueOpen = "";
+function duesBlock() {
+  const t0 = today(), t1 = addDays(t0, 1), rows = [];
+  const recRow = (r, d, n) => ({key: "rec:" + r.id + ":" + d, date: d, kind: "rec", id: r.id, n, title: recTitle(r), amt: recSign(r), cls: r.t === "vir" ? "vir" : r.t, chip: r.t === "vir" ? chipHtml(null, "⇄") : chipHtml(cat(r.cat)), ok: payW(r)});
+  const lateRec = new Set();
+  for (const x of overdue()) {
+    if (x.kind === "rec") { lateRec.add(x.id); rows.push({...recRow(recOf(x.id), x.date, x.n)}); }
+    else if (x.kind === "dar") rows.push({...x, key: "dar:" + x.id + ":" + x.k + x.pk, ok: x.pk === "pay" ? L("Marquer payée") : L("Marquer reçue")});
+    else rows.push({...x, key: "loan:" + x.id});
+  }
+  for (const {r, ds} of pendingRecs()) if (!lateRec.has(r.id) && ds.some(d => d.date === t0)) rows.push(recRow(r, t0, 1));
+  for (const x of upcoming(1)) {
+    if (x.kind === "rec") rows.push(recRow(recOf(x.id), x.date, 1));
+    else if (x.kind === "loan") rows.push({...x, key: "loan:" + x.id});
+  }
+  for (const x of darDue(t0, t1)) rows.push({key: "dar:" + x.d.id + ":" + x.k + x.kind, date: x.date, kind: "dar", id: x.d.id, k: x.k, pk: x.kind, dname: x.d.name, sayAmt: say(x.amt, x.c), title: x.d.name + " · " + (x.kind === "pay" ? L("ma cotisation") : L("je reçois la cagnotte")), amt: (x.kind === "pay" ? "−" : "+") + fmt(x.amt, x.c), cls: x.kind === "pay" ? "dep" : "rev", chip: chipHtml(null, "👪"), ok: x.kind === "pay" ? L("Marquer payée") : L("Marquer reçue")});
+  if (!rows.length) return "";
+  rows.sort((a, b) => a.date.localeCompare(b.date));
+  const nLate = rows.filter(x => x.date < t0).length;
   const row = x => {
-    const paid = x.cls === "rev" ? L("Marquer reçue") : L("Marquer payée"), more = x.n > 1 ? L(", et ") + plur(x.n - 1, L("autre échéance"), L("autres échéances")) : "";
-    const acts = x.kind === "rec" ? `<button type="button" class="btn sm ghost" data-act="rec-skip" data-id="${esc(x.id)}" data-d="${x.date}" aria-label="${esc(L("Ignorer ") + x.title + L(" du ") + longDate(x.date))}">${L("Ignorer")}</button><button type="button" class="btn sm" data-act="rec-ok" data-id="${esc(x.id)}" data-d="${x.date}" aria-label="${esc((x.cls === "rev" ? L("Marquer reçue : ") : L("Marquer payée : ")) + x.title + L(" du ") + longDate(x.date))}">${paid}</button>`
-      : x.kind === "dar" ? `<button type="button" class="btn sm ghost" data-act="dar-open" data-id="${esc(x.id)}">${L("Voir la daret")}</button><button type="button" class="btn sm" data-act="${x.pk === "pay" ? "dar-pay" : "dar-recv"}" data-id="${esc(x.id)}" data-k="${x.k}" aria-label="${esc((x.pk === "pay" ? L("Marquer payée") + " : " : L("Marquer reçue") + " : ") + x.dname + ", " + x.sayAmt)}">${x.pk === "pay" ? L("Marquer payée") : L("Marquer reçue")}</button>`
-      : `<button type="button" class="btn sm" data-act="loan" data-id="${esc(x.id)}">${L("Enregistrer un remboursement")}</button>`;
-    return `<li class="pend"><div class="top-l">${x.chip}<div class="t"><b>${esc(x.title)}</b><small><span class="when soon">${esc(lateSince(x.date))}</span>${esc(more)}</small></div><span class="amt ${x.cls === "rev" ? "rev" : x.cls === "vir" ? "mv" : "dep"}">${esc(x.amt)}</span></div><div class="pend-act">${acts}</div></li>`;
+    const late = x.date < t0, nd = Math.round((new Date(t0 + "T12:00:00") - new Date(x.date + "T12:00:00")) / 864e5);
+    const when = late ? L("En retard") + " · " + plur(nd, L("jour"), L("jours")) : x.date === t0 ? L("Aujourd'hui") : L("Demain");
+    const more = x.n > 1 ? L(", et ") + plur(x.n - 1, L("autre échéance"), L("autres échéances")) : "";
+    const say0 = x.title + ", " + x.amt.replace("−", L("moins") + " ") + ", " + when + ", " + longDate(x.date) + more;
+    const main = `${x.chip}<span class="t"><b>${esc(x.title)}</b><small>${esc(when + more)}</small></span><span class="amt ${x.cls}">${esc(x.amt)}</span>`;
+    if (x.kind === "loan") return `<li class="pend due${late ? " late" : ""}"><div class="due-l"><button type="button" class="due-m" data-act="loan" data-id="${esc(x.id)}" aria-label="${esc(say0 + ". " + L("Enregistrer un remboursement"))}">${main}<span class="chev" aria-hidden="true">›</span></button></div></li>`;
+    const open = dueOpen === x.key, okLab = x.ok + " : " + (x.kind === "dar" ? x.dname + ", " + x.sayAmt : x.title + ", " + x.amt.replace("−", L("moins") + " ") + L(", du ") + longDate(x.date));
+    const okA = x.kind === "dar" ? `data-act="${x.pk === "pay" ? "dar-pay" : "dar-recv"}" data-id="${esc(x.id)}" data-k="${x.k}"` : `data-act="${x.date > t0 ? "rec-pay" : "rec-ok"}" data-id="${esc(x.id)}" data-d="${x.date}"`;
+    const other = x.kind === "dar" ? `<button type="button" class="btn sm ghost" data-act="dar-open" data-id="${esc(x.id)}">${L("Voir la daret")}</button>`
+      : x.date > t0 ? `<button type="button" class="btn sm ghost" data-act="edit-rec" data-id="${esc(x.id)}">${L("Modifier")}</button>`
+      : `<button type="button" class="btn sm ghost" data-act="rec-skip" data-id="${esc(x.id)}" data-d="${x.date}" aria-label="${esc(L("Ignorer ") + x.title + L(" du ") + longDate(x.date))}">${L("Ignorer")}</button>`;
+    return `<li class="pend due${late ? " late" : ""}"><div class="due-l"><button type="button" class="due-m" data-act="due-x" data-k="${esc(x.key)}" aria-expanded="${open}" aria-label="${esc(say0)}">${main}</button>${open ? "" : `<button type="button" class="due-ok" ${okA}><span aria-hidden="true">✓</span><span class="sr">${esc(okLab)}</span></button>`}</div>
+      ${open ? `<div class="pend-act">${other}<button type="button" class="btn sm" ${okA} aria-label="${esc(okLab)}">${esc(x.ok)}</button></div>` : ""}</li>`;
   };
-  return `<section class="card late-box" aria-labelledby="late-t"><div class="late-h"><span class="late-ic" aria-hidden="true">!</span><div><h2 id="late-t">${plur(o.length, L("échéance dépassée"), L("échéances dépassées"))}</h2><small>${L("Réglez-les, ou ignorez-les si elles n'ont plus lieu d'être.")}</small></div></div><ul class="rows">${o.slice(0, 3).map(row).join("")}</ul>${o.length > 3 ? `<details class="late-more" data-fold="late" ${P.fold && P.fold.late ? "open" : ""}><summary>${Lf("Voir les {n} autres", {n: o.length - 3})}</summary><ul class="rows">${o.slice(3).map(row).join("")}</ul></details>` : ""}</section>`;
+  const N = 4;
+  return `<section class="dues" aria-labelledby="dues-t"><div class="sec-h"><h2 id="dues-t">${L("Échéances")}</h2>${nLate ? `<span class="due-n">${Lf("{n} en retard", {n: nLate})}</span>` : ""}</div>
+    <div class="card"><ul class="rows">${rows.slice(0, N).map(row).join("")}</ul>${rows.length > N ? `<details class="late-more" data-fold="late" ${P.fold && P.fold.late ? "open" : ""}><summary>${Lf("Voir les {n} autres", {n: rows.length - N})}</summary><ul class="rows">${rows.slice(N).map(row).join("")}</ul></details>` : ""}</div></section>`;
 }
 /* rappel à l'ouverture (une fois par jour) */
 function remindLate() {
@@ -578,7 +601,7 @@ function vAccueil() {
   const recent = allTx().sort(txCmp).slice(0, 6);
   const fold = (key, title, extra, body, defOpen) => { const o = P.fold && key in P.fold ? P.fold[key] : defOpen; return `<details class="fold" data-fold="${key}" ${o ? "open" : ""}><summary><span class="ft">${title}</span>${extra ? `<span class="fx">${extra}</span>` : ""}<span class="chev" aria-hidden="true">›</span></summary><div class="fold-b">${body}</div></details>`; };
   const overviewBody = overview ? overview.slice(overview.indexOf('<div class="card">')) : "";
-  return (isFissa() ? fisHero(oc, list, nowYm) + fisActions() : `<section class="ledger ${list.length === 1 ? "one" : ""}" aria-label="${L("Soldes par devise")}">${list.map(colH).join("")}${eyeBtn()}</section>`) + overdueBlock() + accCards() + quickBlock() + banner() + eomCard() + yrBanner() + installBlock() + dailyBlock() + (overviewBody ? fold("overview", L("Vue d'ensemble en ") + esc(plural(oc)), `<span class="num">${fmtH(net, oc)}</span>`, overviewBody, false) : "") + pendingBlock(3, true) + upcomingBlock() +
+  return (isFissa() ? fisHero(oc, list, nowYm) + fisActions() : `<section class="ledger ${list.length === 1 ? "one" : ""}" aria-label="${L("Soldes par devise")}">${list.map(colH).join("")}${eyeBtn()}</section>`) + duesBlock() + accCards() + quickBlock() + banner() + eomCard() + yrBanner() + installBlock() + dailyBlock() + (overviewBody ? fold("overview", L("Vue d'ensemble en ") + esc(plural(oc)), `<span class="num">${fmtH(net, oc)}</span>`, overviewBody, false) : "") +
     `<div class="sec-h"><h2>${L("Dernières opérations")}</h2><a class="link" href="#operations">${L("Toutes les opérations")}</a></div><div class="card">${recent.length ? `<ul class="rows">${recent.slice(0, 5).map(t => txRow(t, true)).join("")}</ul>` : `<p class="empty">${L("Aucune opération. Utilisez le bouton Ajouter une opération pour saisir la première.")}</p>`}</div>` +
     (al.length ? fold("budgets", L("Budgets à surveiller"), `<span class="state ${al.some(x => x.s.cls === "crit") ? "crit" : "warn"}">${al.length}</span>`, `<ul class="card rows">${al.map(x => `<li class="alert"><span>${esc(budName(x.b))} <small class="num" style="color:var(--muted)">${fmt(x.s.spent, x.b.cur)}${L(" sur ")}${fmt(x.s.lim, x.b.cur)}</small></span><span class="state ${x.s.cls}">${x.s.label}</span></li>`).join("")}</ul><a class="link" href="#budgets">${L("Voir les budgets")}</a>`, true) : "") +
     (GOALS().length ? fold("goals", L("Objectifs d'épargne"), plur(GOALS().length, L("objectif"), L("objectifs")), `<ul class="card rows">${GOALS().map(goalRow).join("")}</ul><a class="link" href="#budgets">${L("Voir les objectifs")}</a>`, true) : "") +

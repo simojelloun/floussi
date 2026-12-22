@@ -55,6 +55,7 @@ document.addEventListener("click", e => {
     toastUndo(L("Modèle supprimé"), () => { TPL().splice(i, 0, tp); touch("meta"); render(); announce(L("Modification annulée")); }); }
   else if (a === "sug") { const t = allTx().find(x => x.id === id); if (!t || !draft) return; readTx(); draft.note = t.note; if (cats(draft.t).some(c => c.id === t.cat)) draft.cat = t.cat; if (acc(t.acc)) draft.acc = t.acc; if (!parseAmt(draft.amtS)) draft.amtS = plain(Math.abs(t.amt)); draft.catTouched = true; if (!draft.tagsS && tagsOf(t).length) draft.tagsS = tagsOf(t).join(", "); renderTx("f-amt"); announce(L("Repris : ") + t.note + ", " + catLabel(draft.cat)); }
   else if (a === "tag-add") { readTx(); const cur0 = parseTags(draft.tagsS); cur0.push(el.dataset.v); draft.tagsS = parseTags(cur0.join(",")).join(", "); renderTx("f-tags"); announce(L("Étiquette ajoutée : ") + el.dataset.v); }
+  else if (a === "due-x") { dueOpen = dueOpen === el.dataset.k ? "" : el.dataset.k; render(); }
   else if (a === "op-search") { const on = !(opSearch || query.trim() || opTag); opSearch = on; if (!on) { query = ""; opTag = ""; } render(); const t = on ? $("#q") : $("#view").querySelector('[data-act="op-search"]'); if (t) t.focus(); if (!on) announce(plur(opsList().length, L("opération"), L("opérations"))); }
   else if (a === "op-tag") { opTag = opTag === el.dataset.v ? "" : el.dataset.v; render(); announce(opTag ? "#" + opTag + ", " + plur(opsList().length, L("opération"), L("opérations")) : L("Toutes les étiquettes")); }
   else if (a === "ph-view") openPhoto(draft && draft.photo);
