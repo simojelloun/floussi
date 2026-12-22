@@ -1159,7 +1159,7 @@ function vReglages() {
   const SC = {"s:pro": "#b8860b", "s:cur": "#1c8a6a", "s:cat": "#c2571a", "s:rec": "#2a78d6", "s:zak": "#6a4fc4", "s:tpl": "#c79100", "s:app": "#c0398a", "s:lock": "#44566c", "s:bell": "#d4572a", "s:data": "#1b7fa3", "s:move": "#3d7a2e"};
   const ico = k => `<span class="chip ic set-ic" style="--cc:${SC[k]}" aria-hidden="true">${svgIcon(k)}</span>`;
   const item = (h, e, t, d) => `<li><a href="#${h}">${ico(e)}<span><b>${t}</b><small>${d}</small></span><span class="chev" aria-hidden="true">›</span></a></li>`;
-  const proItem = NATIVE ? `<li><button type="button" class="menu-b" data-act="pro" data-why="menu">${ico("s:pro")}<span><b>Floussi Pro</b><small>${isPro() ? L("Actif") : L("Outils avancés et personnalisation")}</small></span><span class="chev" aria-hidden="true">›</span></button></li>` : "";
+  const proItem = NATIVE ? `<li><button type="button" class="menu-b" data-act="pro" data-why="menu">${ico("s:pro")}<span><b>Floussi Pro</b><small>${isPro() ? L("Actif") : L("Prévisions, aucune limite, personnalisation")}</small></span><span class="chev" aria-hidden="true">›</span></button></li>` : "";
   return `<ul class="card plain menu">${proItem}
     ${item("devises", "s:cur", L("Devises et cours"), `${plur(ncur, L("devise"), L("devises"))}${L(", référence : ")}${esc(L(curOf(base()).name))}`)}
     ${item("categories", "s:cat", L("Catégories"), `${plur(nc, L("catégorie"), L("catégories"))}${L(", sous-catégories, icônes et couleurs")}`)}
@@ -1255,7 +1255,7 @@ function vDonnees() {
     </div>
     <h2 class="sec-h">${L("Importer et exporter")}</h2>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
-      ${proLock(`<label class="filebtn"><input type="file" id="csv-file" accept=".csv,text/csv,text/plain"><span class="btn">${L("Importer un fichier CSV…")}</span></label>`, L("Importer un fichier CSV…"), "csv")}<p class="hint">${L("Relevé bancaire, export Excel ou d'une autre appli : vous indiquerez ensuite à quoi correspond chaque colonne.")}</p>
+      <label class="filebtn"><input type="file" id="csv-file" accept=".csv,text/csv,text/plain"><span class="btn">${L("Importer un fichier CSV…")}</span></label><p class="hint">${L("Relevé bancaire, export Excel ou d'une autre appli : vous indiquerez ensuite à quoi correspond chaque colonne.")}</p>
       <button type="button" class="btn ghost" data-act="export">${L("Exporter les opérations (CSV pour Excel)")}</button>
     </div>
     ${demo ? "" : `<h2 class="sec-h">${L("Zone sensible")}</h2><button type="button" class="btn danger" data-act="reset">${L("Tout effacer")}</button>`}`;

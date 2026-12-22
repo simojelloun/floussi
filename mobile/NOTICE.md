@@ -110,8 +110,8 @@ Les réglages nécessaires (dossier visible dans Fichiers, autorisations, iPhone
 ## 7. Floussi Pro (abonnement)
 
 La version web reste entièrement gratuite. Dans les applis App Store et Google Play, le téléchargement est gratuit et **Floussi Pro** (abonnement annuel) débloque :
-comptes, devises et budgets illimités (version gratuite : 3 comptes, 2 devises, 1 budget), statistiques avancées (évolution du solde, par mois, analyse), daret, photo du ticket, répartition d'une dépense, étiquettes, prévisions de solde, bilan PDF, import CSV, style « verre liquide », couleurs et images de catégories.
-Restent gratuits : opérations illimitées, catégories, statistiques par catégorie, récurrentes, prêts et dettes, zakat, code et Face ID, sauvegardes. Une nouvelle installation gratuite démarre avec 3 comptes et 2 devises. Les données déjà saisies (par exemple après la fin d'un abonnement ou la restauration d'une sauvegarde) restent toujours visibles et utilisables ; seuls les ajouts au-delà des limites sont bloqués.
+comptes, devises, budgets et darets illimités (version gratuite : 3 comptes, 2 devises, 3 budgets, 1 daret), statistiques avancées (évolution du solde, par mois, analyse), photo du ticket, répartition d'une dépense, étiquettes, prévisions de solde, bilan PDF, style « verre liquide », couleurs et images de catégories.
+Restent gratuits : opérations illimitées, catégories, statistiques par catégorie, récurrentes, prêts et dettes, une daret, zakat, import CSV, code et Face ID, sauvegardes. Une nouvelle installation gratuite démarre avec 3 comptes et 2 devises. Les données déjà saisies (par exemple après la fin d'un abonnement ou la restauration d'une sauvegarde) restent toujours visibles et utilisables ; seuls les ajouts au-delà des limites sont bloqués.
 
 L'achat passe par le module `@capgo/native-purchases` (licence MPL-2.0, utilisé sans modification) : StoreKit 2 sur iPhone, Google Play Billing sur Android. Pas de serveur : l'abonnement est vérifié sur le téléphone, et l'état est gardé pour fonctionner hors connexion (3 jours de tolérance après l'échéance).
 
@@ -125,9 +125,9 @@ L'achat passe par le module `@capgo/native-purchases` (licence MPL-2.0, utilisé
 | App Store Connect | Votre appli › **Achats intégrés** › type **Non consommable** | ID produit : `floussi_pro_a_vie` |
 | Google Play Console | Votre appli › **Monétiser › Produits intégrés à l'application** (produit ponctuel) | ID produit : `floussi_pro_a_vie` |
 
-**Essai gratuit de 14 jours** : sur l'abonnement, ajoutez une offre de lancement gratuite. Apple : fiche de l'abonnement › **Prix de l'abonnement › Offre de lancement › Gratuit, 2 semaines**. Google : dans l'offre de base `annuel`, **Ajouter une offre › Essai gratuit, 14 jours**. L'appli lit cette offre dans le magasin et affiche alors « Essayer gratuitement pendant 14 jours, puis 4,99 € par an » ; sans offre, elle affiche simplement « S'abonner ». L'achat à vie n'apparaît que si le produit `floussi_pro_a_vie` existe.
+**Essai gratuit d'un mois** : sur l'abonnement, ajoutez une offre de lancement gratuite. Apple : fiche de l'abonnement › **Prix de l'abonnement › Offre de lancement › Gratuit, 1 mois**. Google : dans l'offre de base `annuel`, **Ajouter une offre › Essai gratuit, 30 jours**. L'appli lit cette offre dans le magasin et affiche alors « Essayer gratuitement pendant 1 mois, puis 7,99 € par an » ; sans offre, elle affiche simplement « S'abonner ». L'achat à vie n'apparaît que si le produit `floussi_pro_a_vie` existe.
 
-Prix conseillés : **4,99 € par an**, et **14,99 € à vie** ; Apple et Google proposent ensuite le prix équivalent dans chaque pays (vous pouvez l'ajuster pays par pays). Le prix affiché dans l'appli vient toujours du magasin.
+Prix conseillés : **7,99 € par an**, et **19,99 € à vie** au lancement (au Maroc, où le magasin d'Apple affiche des dollars : 4,99 $ et 14,99 $) ; Apple et Google proposent ensuite le prix équivalent dans chaque pays (vous pouvez l'ajuster pays par pays). Le prix affiché dans l'appli vient toujours du magasin.
 
 **À faire une seule fois :**
 1. **Apple** : App Store Connect › **Accords, taxes et banques** › signer l'accord « Applications payantes » et renseigner votre compte bancaire et vos informations fiscales. Sans cela, les achats ne fonctionnent pas.
