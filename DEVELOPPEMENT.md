@@ -48,6 +48,7 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 | `evenements.js` | clics, saisies, clavier (`data-act="…"`) |
 | `gestes.js` | balayer pour supprimer, glisser pour trier |
 | `widget.js` | widget de l'écran d'accueil (appli installée) : résumé du solde, ouverture par floussi://depense |
+| `synchro.js` | synchronisation entre appareils (Pro, appli installée) : découpage en fiches, fusion, pierres tombales ; le transport est dans `mobile/plugins/floussi-sync` |
 | `demarrage.js` | lancement de l'appli |
 
 ## 2. Les règles d'or
@@ -67,6 +68,7 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 3. Ajouter les textes dans `js/traductions.js`.
 4. Si de nouvelles données sont enregistrées : valeur par défaut dans `migrate()`.
 5. Ajouter un test dans `tests/` (copier un test existant).
+   Une nouvelle liste dans `S.meta` s'ajoute aussi à `SY_ARR` (`js/synchro.js`), avec un identifiant par élément : sinon elle est synchronisée d'un bloc et deux ajouts simultanés s'écrasent.
 6. `npm test`, puis envoyer sur GitHub.
 7. Facultatif : augmenter `VERSION` dans `sw.js` pour nettoyer les anciens caches.
 

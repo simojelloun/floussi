@@ -198,10 +198,10 @@ async function pump(id) {
   }
   busy.delete(id);
 }
-function touch(...ids) { if (typeof flowsDirty === "function") flowsDirty(); if (demo) return; ids.forEach(id => { const d = getDoc(id); if (d) d.updatedAt = Date.now(); }); localSave(); ids.forEach(push); if (typeof notifSync === "function" && P.notif) notifSync(); }
+function touch(...ids) { if (typeof flowsDirty === "function") flowsDirty(); if (demo) return; ids.forEach(id => { const d = getDoc(id); if (d) d.updatedAt = Date.now(); }); localSave(); ids.forEach(push); if (typeof notifSync === "function" && P.notif) notifSync(); if (typeof syncSoon === "function") syncSoon(); }
 function setSync(s) {
   syncState = s;
-  $("#sync").textContent = demo ? L("Exemple") : s === "cloud" ? L("Enregistré") : s === "unsaved" ? L("Non enregistré") : s === "error" || s === "toolarge" ? L("Non synchronisé") : s === "loading" ? L("Chargement…") : L("Sur cet appareil");
+  $("#sync").textContent = demo ? L("Exemple") : s === "cloud" ? L("Enregistré") : s === "unsaved" ? L("Non enregistré") : s === "error" || s === "toolarge" ? L("Non synchronisé") : s === "loading" ? L("Chargement…") : typeof syOn === "function" && syOn() ? L("Enregistré") : L("Sur cet appareil");
 }
 async function initRemote() {
   try {

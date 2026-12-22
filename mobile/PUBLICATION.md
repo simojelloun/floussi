@@ -36,8 +36,9 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
    - https://simojelloun.github.io/floussi/conditions.html
 3. **Fabriquer l'appli** (`NOTICE.md`), puis **la tester sur un vrai téléphone** : saisir une opération, fermer et rouvrir, Face ID, photo d'un ticket, sauvegarde, achat de test, « Restaurer mes achats ». Un plantage au premier lancement est le premier motif de refus.
 4. **iPhone, une seule fois dans Xcode** : glisser `ios/App/App/PrivacyInfo.xcprivacy` sur le dossier « App » (cocher la cible App) ; ajouter la capacité **In-App Purchase** ; vérifier que « iPad » est décoché dans General › Supported Destinations.
-5. Créer les produits Floussi Pro (`NOTICE.md`, section 7) et **les joindre à la première version** : chez Apple, un achat intégré n'est examiné que s'il est envoyé avec une version de l'appli.
-6. Remplir les fiches (sections 3 à 6 ci-dessous), puis envoyer.
+5. **Préparer la synchronisation** (`NOTICE.md`, section 7 ter) : espace iCloud et schéma mis en production chez Apple, client OAuth Android chez Google. Tant que ce n'est pas fait, ne publiez pas : l'écran Pro annonce la synchronisation.
+6. Créer les produits Floussi Pro (`NOTICE.md`, section 7) et **les joindre à la première version** : chez Apple, un achat intégré n'est examiné que s'il est envoyé avec une version de l'appli.
+7. Remplir les fiches (sections 3 à 6 ci-dessous), puis envoyer.
 
 ## 3. Google Play : les étapes propres à Google
 
@@ -56,7 +57,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Annonces | Non, l'appli ne contient pas d'annonces |
 | Classification du contenu | Questionnaire : catégorie « Utilitaire, productivité… » ; « Non » à toutes les questions (violence, jeux d'argent, etc.) |
 | Public cible | **18 ans et plus** uniquement (évite les règles « Familles ») |
-| Sécurité des données | « Non » à « Votre appli collecte-t-elle ou partage-t-elle des données utilisateur ? ». Les achats sont traités par Google Play, pas par vous. |
+| Sécurité des données | « Non » à « Votre appli collecte-t-elle ou partage-t-elle des données utilisateur ? ». Les achats sont traités par Google Play, pas par vous. La synchronisation écrit dans le Google Drive de l'utilisateur, à sa demande, et vous n'y avez pas accès : relisez quand même la définition de « collecte » du formulaire au moment de répondre. |
 | Fonctionnalités financières | « Mon appli ne propose aucune fonctionnalité financière » : Floussi ne prête pas, ne détient pas d'argent, ne fait pas de paiement, ne conseille pas de placement. C'est un carnet de suivi. |
 | Applications gouvernementales, santé, actualités | Non |
 | Catégorie | Finance |
@@ -68,7 +69,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Catégorie | Finance (secondaire : Productivité) |
 | URL de la politique de confidentialité | https://simojelloun.github.io/floussi/confidentialite.html |
 | URL d'assistance | https://simojelloun.github.io/floussi/support.html |
-| Confidentialité de l'app | « Aucune donnée collectée » |
+| Confidentialité de l'app | « Aucune donnée collectée » : la synchronisation utilise la base iCloud privée de l'utilisateur, à laquelle vous n'avez pas accès |
 | Classification par âge | « Non » ou « Aucun » partout → 4+ |
 | Droits sur le contenu | Ne contient pas de contenu tiers |
 | Chiffrement (conformité à l'exportation) | Aucun chiffrement propre (déjà déclaré dans l'appli) |
