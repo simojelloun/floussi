@@ -36,6 +36,10 @@ if (existsSync(manifest)) {
     console.log("Android : icône des notifications ajoutée.");
   }
   if (!x.includes("requestLegacyExternalStorage")) x = x.replace("<application", '<application\n        android:requestLegacyExternalStorage="true"');
+  // Sauvegarde automatique d'Android : active, avec des règles qui la gardent sous la limite de 25 Mo (natif/android/res/xml/floussi_sauvegarde*.xml).
+  x = x.replace(/android:allowBackup="false"/, 'android:allowBackup="true"');
+  for (const [a, v] of [["allowBackup", "true"], ["dataExtractionRules", "@xml/floussi_sauvegarde"], ["fullBackupContent", "@xml/floussi_sauvegarde_11"]])
+    if (!x.includes(`android:${a}=`)) x = x.replace("<application", `<application\n        android:${a}="${v}"`);
   // Widget de l'écran d'accueil (solde + « + Dépense ») : voir WIDGET.md.
   if (!x.includes('android:name=".FloussiWidget"')) x = x.replace(/(\s*)<\/application>/, `$1    <receiver android:name=".FloussiWidget" android:exported="false" android:label="Floussi">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

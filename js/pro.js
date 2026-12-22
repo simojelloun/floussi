@@ -126,18 +126,22 @@ function startMeta() {
 function needPro(why) { if (isPro()) return false; openPro(why); return true; }
 
 const PRO_ICO = {
+  sync: '<path d="M4 12a8 8 0 0 1 13.700-5.600L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-13.700 5.600L4 15"/><path d="M4 20v-5h5"/>',
   eye: '<path d="M4 17l5-6 4 3 7-8"/><path d="M15 6h5v5"/>',
   inf: '<path d="M12 12c-2-3-3.600-4-5.300-4a4 4 0 0 0 0 8c1.700 0 3.300-1 5.300-4zm0 0c2 3 3.600 4 5.300 4a4 4 0 0 0 0-8c-1.700 0-3.300 1-5.300 4z"/>',
   pal: '<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.300-.5-1.500.5-2.700 2-2.700H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10z"/><path d="M8 10h.01M12 7h.01M16 10h.01"/>'
 };
 const proIco = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PRO_ICO[k]}</svg>`;
 /* les trois raisons mises en avant ; le détail complet est replié dessous */
+/* la synchronisation n'est annoncée que si le module natif est bien présent dans l'appli */
 const PRO_TOP = () => [
+  ...(NP("FloussiSync") ? [["sync", L("Synchronisation entre vos appareils"), L("Vos comptes à jour partout, même après une saisie hors connexion.")]] : []),
   ["eye", L("Prévisions et statistiques avancées"), L("Solde prévu, évolution, analyse et bilan PDF.")],
   ["inf", L("Aucune limite"), L("Comptes, devises, budgets et darets illimités.")],
   ["pal", L("Votre appli, à votre goût"), L("Styles, couleurs et images de catégories.")]
-];
+].slice(0, 3);
 const PRO_LIST = () => [
+  ...(NP("FloussiSync") ? [[L("Synchronisation entre vos appareils"), PLATFORM === "android" ? L("Entre vos appareils Android, avec votre compte Google.") : L("Entre vos appareils Apple, avec votre compte iCloud.")]] : []),
   [L("Comptes, devises, budgets et darets illimités"), L("Version gratuite : 3 comptes, 2 devises, 3 budgets, 1 daret.")],
   [L("Statistiques avancées"), L("Évolution du solde, mois par mois, analyse et taux d'épargne.")],
   [L("Prévisions de solde"), L("Voyez venir la fin du mois.")],

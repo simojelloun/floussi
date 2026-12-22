@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mêmes règles que floussi_sauvegarde.xml, pour Android 11 et avant. -->
+<full-backup-content>
+    <exclude domain="file" path="floussi/photos" />
+    <exclude domain="file" path="floussi/instantanes" />
+    <exclude domain="file" path="floussi/synchro.json" />
+    <exclude domain="root" path="app_webview/Default/IndexedDB" />
+    <exclude domain="root" path="app_webview/Default/Service Worker" />
+    <exclude domain="root" path="app_webview/Default/GPUCache" />
+    <exclude domain="root" path="app_webview/Default/Cache" />
+</full-backup-content>

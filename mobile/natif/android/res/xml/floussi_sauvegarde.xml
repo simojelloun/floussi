@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sauvegarde automatique d'Android (Android 12 et plus), gratuite pour tous. Google la refuse au-delà de 25 Mo : on laisse de côté
+     les photos de tickets, les copies quotidiennes et les caches. Le transfert direct de téléphone à téléphone, lui, emporte tout. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="floussi/photos" />
+        <exclude domain="file" path="floussi/instantanes" />
+        <exclude domain="file" path="floussi/synchro.json" />
+        <exclude domain="root" path="app_webview/Default/IndexedDB" />
+        <exclude domain="root" path="app_webview/Default/Service Worker" />
+        <exclude domain="root" path="app_webview/Default/GPUCache" />
+        <exclude domain="root" path="app_webview/Default/Cache" />
+    </cloud-backup>
+</data-extraction-rules>

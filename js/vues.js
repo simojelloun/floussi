@@ -22,7 +22,7 @@ async function toPhoto(file) {
 }
 function phSave(d, key) {
   const old = d.phKey;
-  if (d.photo) { PHOTOS[key] = d.photo; if (!demo && (d.photo !== d.photoOld || old !== key)) { IDB.set("ph-" + key, d.photo); NFS.write("floussi/photos/" + key + ".txt", d.photo); } }
+  if (d.photo) { PHOTOS[key] = d.photo; if (!demo && (d.photo !== d.photoOld || old !== key)) { IDB.set("ph-" + key, d.photo); NFS.write("floussi/photos/" + key + ".txt", d.photo); syPhotoChanged(key); } }
   if (old && (old !== key || !d.photo)) { delete PHOTOS[old]; if (!demo) { IDB.del("ph-" + old); NFS.del("floussi/photos/" + old + ".txt"); } }
 }
 function phBox(d) {
@@ -344,9 +344,9 @@ function vModeles() {
 let opTag = "", searchAll = true;
 let tab = "accueil", month = today().slice(0, 7), cur = "MAD", filter = "all", query = "", loanFilter = "open", catKind = "dep";
 const TITLES = {daret: L("Daret"), objectif: L("Objectif d'épargne"), zakat: L("Zakat"), accueil: "Floussi", operations: L("Opérations"), recurrentes: L("Opérations récurrentes"), prets: L("Prêts et emprunts"), budgets: L("Budgets"),
-  transfert: L("Changer de téléphone"), stats: L("Statistiques"), verrouillage: L("Verrouillage"), comptes: L("Comptes"), reglages: L("Réglages"), devises: L("Devises et cours"), categories: L("Catégories"), apparence: L("Apparence"), donnees: L("Sauvegarde et import"), rappels: L("Rappels"), bilan: L("Bilan imprimable"), modeles: L("Modèles d'opérations")};
+  transfert: L("Changer de téléphone"), synchro: L("Synchro"), stats: L("Statistiques"), verrouillage: L("Verrouillage"), comptes: L("Comptes"), reglages: L("Réglages"), devises: L("Devises et cours"), categories: L("Catégories"), apparence: L("Apparence"), donnees: L("Sauvegarde et import"), rappels: L("Rappels"), bilan: L("Bilan imprimable"), modeles: L("Modèles d'opérations")};
 const PARENT = {recurrentes: "operations", bilan: "stats", daret: "prets", objectif: "budgets"};
-const IN_SETTINGS = ["reglages", "devises", "categories", "apparence", "donnees", "transfert", "verrouillage", "rappels", "modeles", "zakat"];
+const IN_SETTINGS = ["reglages", "devises", "categories", "apparence", "donnees", "synchro", "transfert", "verrouillage", "rappels", "modeles", "zakat"];
 const backLink = to => `<a class="back" href="#${to}"><span aria-hidden="true">‹</span> ${esc(TITLES[to])}</a>`;
 
 function txInfo(t) {
@@ -1156,7 +1156,7 @@ function vComptes() {
 }
 function vReglages() {
   const nc = S.meta.categories.length, nr = S.meta.recurring.length, ncur = S.meta.currencies.length;
-  const SC = {"s:pro": "#b8860b", "s:cur": "#1c8a6a", "s:cat": "#c2571a", "s:rec": "#2a78d6", "s:zak": "#6a4fc4", "s:tpl": "#c79100", "s:app": "#c0398a", "s:lock": "#44566c", "s:bell": "#d4572a", "s:data": "#1b7fa3", "s:move": "#3d7a2e"};
+  const SC = {"s:pro": "#b8860b", "s:cur": "#1c8a6a", "s:cat": "#c2571a", "s:rec": "#2a78d6", "s:zak": "#6a4fc4", "s:tpl": "#c79100", "s:app": "#c0398a", "s:lock": "#44566c", "s:bell": "#d4572a", "s:data": "#1b7fa3", "s:move": "#3d7a2e", "s:sync": "#0e7c86"};
   const ico = k => `<span class="chip ic set-ic" style="--cc:${SC[k]}" aria-hidden="true">${svgIcon(k)}</span>`;
   const item = (h, e, t, d) => `<li><a href="#${h}">${ico(e)}<span><b>${t}</b><small>${d}</small></span><span class="chev" aria-hidden="true">›</span></a></li>`;
   const proBan = `<button type="button" class="pro-ban" data-act="pro" data-why="menu"><span class="pb-i" aria-hidden="true">${svgIcon("s:pro")}</span><span><b>${isPro() ? "Floussi Pro" : L("Passer à Floussi Pro")}</b><small>${isPro() ? L("Actif") : L("Prévisions, aucune limite, personnalisation")}</small></span><span class="chev" aria-hidden="true">›</span></button>`;
@@ -1169,6 +1169,7 @@ function vReglages() {
     item("zakat", "s:zak", L("Zakat"), (() => { const r = zakatCalc(ZK()); return r.noPrice ? L("Calculer ma zakat") : r.due ? L("À verser : ") + fmt(r.due, ZK().cur) : L("Pas de zakat due"); })())
   ]) + group(L("Mes données"), [
     item("donnees", "s:data", L("Sauvegarde et import"), L("Fichier de sauvegarde, import et export CSV")),
+    SYP() ? item("synchro", "s:sync", L("Synchronisation"), sySummary()) : "",
     item("transfert", "s:move", L("Changer de téléphone"), NATIVE ? L("Transférer vos données et retrouver Floussi Pro") : L("Transférer vos données sur un autre appareil"))
   ]) + group(L("L'appli"), [
     item("apparence", "s:app", L("Apparence"), `${L("Thème ")}${P.mode === "auto" ? L("automatique") : P.mode === "dark" ? L("sombre") : L("clair")}${L(", couleurs ")}${esc(THEMES[accentKey()].name)}`),

@@ -155,6 +155,32 @@ npm run mettre-a-jour
 
 Pour essayer : activez les rappels, choisissez l'heure qui suit, et créez une échéance pour aujourd'hui. La première fois, le téléphone demande l'autorisation d'afficher des notifications.
 
+## 7 ter. Synchronisation entre appareils (Floussi Pro)
+
+Réglages › **Synchronisation**. Chaque appareil dépose un fichier dans l'espace privé de l'utilisateur et lit ceux des autres : iCloud entre iPhone et iPad, dossier caché de Google Drive entre appareils Android. Aucun serveur à payer. Un iPhone et un Android ne se synchronisent pas entre eux.
+La fusion se fait opération par opération (`js/synchro.js`) ; le module natif est dans `plugins/floussi-sync`.
+
+**Après la mise à jour du code** (dans `mobile`) : `npm install`, puis `npm run mettre-a-jour`.
+
+**iPhone, une seule fois**
+1. `npm run synchro-ios` ajoute l'autorisation iCloud au projet.
+2. Xcode › cible **App** › Signing & Capabilities › **iCloud** : CloudKit coché, et `iCloud.io.github.simojelloun.floussi` coché dans Containers (bouton **+** pour le créer). Il faut le compte développeur payant.
+3. Lancez l'appli sur un iPhone connecté à iCloud et activez la synchronisation : le premier envoi crée le type « Fichier » dans l'environnement de développement.
+4. **Avant TestFlight ou l'App Store** : [CloudKit Console](https://icloud.developer.apple.com) › le conteneur › **Deploy Schema Changes** vers Production. Sans cela, la synchronisation échoue chez tous les utilisateurs.
+
+Pour revenir en arrière : `npm run synchro-ios -- --retirer`.
+
+**Android, une seule fois** ([Google Cloud Console](https://console.cloud.google.com))
+1. Créez un projet, puis activez **Google Drive API**.
+2. Google Auth Platform › Branding : nom, e-mail, adresses de `confidentialite.html` et `conditions.html`. Data Access : ajoutez `.../auth/drive.appdata` (non sensible). Audience : passez l'appli **en production**.
+3. Clients › Create client › **Android** : `io.github.simojelloun.floussi` et l'empreinte SHA-1. Il en faut un par clé : celle de votre Mac pour les essais, et celle de Play Console › Intégrité de l'appli › Signature pour la version publiée. Rien à copier dans le code.
+
+**À essayer avec deux appareils au même compte** : saisir sur l'un, voir arriver sur l'autre (à l'ouverture, puis chaque minute) ; modifier les deux en mode avion, puis reconnecter ; supprimer une opération ; photo d'un ticket.
+
+**Règle Apple 4.10** : écrire « synchronisation entre vos appareils », jamais « stockage iCloud » comme argument de vente.
+
+**Sauvegarde automatique d'Android** (gratuite, pour tous) : active dans le projet. `mettre-a-jour` en exclut les photos et les copies quotidiennes, car Google refuse les sauvegardes de plus de 25 Mo.
+
 ## 8. Quand un utilisateur change de téléphone
 
 **Ce que l'utilisateur fait (expliqué dans l'appli : Réglages › Changer de téléphone, en 4 langues)**
@@ -189,6 +215,7 @@ Lisez `PUBLICATION.md` (même dossier) : liste de contrôle, réponses aux formu
 - `assets/` : icône et écran de démarrage, déclinés automatiquement dans toutes les tailles.
 - `scripts/configurer-natif.mjs` : réglages Android et iPhone ajoutés après la création des projets.
 - `scripts/copier-web.mjs` : copie de l'appli web dans `www/`.
+- `plugins/floussi-sync/` : module de synchronisation (Swift et Java). `scripts/synchro-ios.mjs` : autorisation iCloud.
 - `natif/` et `WIDGET.md` : widget de l'écran d'accueil (code Android et iPhone, mis en place par `configurer-natif.mjs`).
 - `capacitor.config.json`, `package.json` : configuration.
 - Les dossiers `android/`, `ios/` et `node_modules/` sont créés sur votre ordinateur par les commandes ci-dessus.

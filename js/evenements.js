@@ -17,7 +17,7 @@ document.addEventListener("click", e => {
   if (a === "pin") return pinPress(el.dataset.k);
   if (a === "pin-forgot") return renderLock("forgot");
   if (a === "lock-back") { renderLock(); return $("#lock-t").focus(); }
-  if (a === "lock-erase") { try { localStorage.removeItem(LS); delete P.lock; savePrefs(); indexedDB.deleteDatabase("flousi"); } catch (x) {} return (NATIVE ? NFS.del("floussi/donnees.json").then(() => NFS.del(WIDGET_FILE)).then(() => NFS.list("floussi/instantanes")).then(ls => Promise.all(ls.map(n => NFS.del("floussi/instantanes/" + n)))).then(() => NFS.list("floussi/photos")).then(ls => Promise.all(ls.map(n => NFS.del("floussi/photos/" + n)))) : Promise.resolve()).finally(() => location.reload()); }
+  if (a === "lock-erase") { try { localStorage.removeItem(LS); delete P.lock; savePrefs(); indexedDB.deleteDatabase("flousi"); } catch (x) {} return (NATIVE ? syForget().then(() => NFS.del("floussi/donnees.json")).then(() => NFS.del(WIDGET_FILE)).then(() => NFS.list("floussi/instantanes")).then(ls => Promise.all(ls.map(n => NFS.del("floussi/instantanes/" + n)))).then(() => NFS.list("floussi/photos")).then(ls => Promise.all(ls.map(n => NFS.del("floussi/photos/" + n)))) : Promise.resolve()).finally(() => location.reload()); }
   if (a === "pin-on" || a === "pin-change" || a === "pin-off") return openPin(a.slice(4));
   if (a === "lock-now") return showLock();
   if (a === "fc") { fcH = el.dataset.v; return render(); }
@@ -158,6 +158,7 @@ document.addEventListener("click", e => {
   }
   else if (a === "cat-detail") { if (el.dataset.k) statKind = el.dataset.k; openCatDetail(id); }
   else if (a === "fs") fsOpen(el.dataset.k);
+  else if (a.startsWith("sync-")) syAction(a, el);
   else if (a === "pro") openPro(el.dataset.why);
   else if (a === "pro-buy") proBuy(el.dataset.plan);
   else if (a === "pro-plan") proPick(el.dataset.plan);
@@ -200,7 +201,8 @@ document.addEventListener("click", e => {
     month = today().slice(0, 7); setPreset("month"); statAccs = null; location.hash = "comptes"; tab = "comptes"; render(); $("#title").focus();
     toast(L("Indiquez le solde de départ de chaque compte, puis ajoutez vos opérations."));
   }
-  else if (a === "reset") confirmSheet(L("Effacer tous les comptes, opérations, prêts, récurrences et budgets, ainsi que les copies de sécurité et les photos de tickets ? Cette action est définitive. Pensez à enregistrer une sauvegarde avant.") + (NATIVE ? " " + L("Les sauvegardes rangées dans Fichiers ne sont pas effacées.") : ""), L("Tout effacer"), () => {
+  else if (a === "reset") confirmSheet(L("Effacer tous les comptes, opérations, prêts, récurrences et budgets, ainsi que les copies de sécurité et les photos de tickets ? Cette action est définitive. Pensez à enregistrer une sauvegarde avant.") + (NATIVE ? " " + L("Les sauvegardes rangées dans Fichiers ne sont pas effacées.") : "") + (syOn() ? " " + L("La synchronisation s'arrête sur cet appareil ; vos autres appareils gardent leurs données.") : ""), L("Tout effacer"), () => {
+    syForget();
     const ids = Object.keys(S.months).map(m => "tx-" + m), ph = [...new Set(rawTx().filter(t => t.ph).map(phKeyOf))];
     ids.forEach(i => getDoc(i).items = []); S.meta = startMeta(); undoSnap = null; flowsDirty(); render(); toast(L("Données effacées"));
     /* les copies de sécurité et les photos d'abord, l'enregistrement ensuite : la copie du jour repart ainsi des données vides */
