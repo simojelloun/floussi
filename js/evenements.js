@@ -161,6 +161,7 @@ document.addEventListener("click", e => {
   else if (a === "pro") openPro(el.dataset.why);
   else if (a === "pro-buy") proBuy(el.dataset.plan);
   else if (a === "pro-plan") proPick(el.dataset.plan);
+  else if (a === "eom-later") { P.eomSeen = shiftMonth(today().slice(0, 7), -1); savePrefs(); render(); $("#title").focus(); }
   else if (a === "transfer-prep") { if (canCloud()) doCloudBackup(); else doBackup(); }
   else if (a === "go-transfer") { proBack = null; closeSheet(); location.hash = "transfert"; }
   else if (a === "pro-restore") proRestore();
