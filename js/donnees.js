@@ -109,6 +109,7 @@ const IDB = {
   open() { if (!this.p) this.p = new Promise((res, rej) => { try { const r = indexedDB.open("flousi", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); return this.p; },
   async get(k) { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }); } catch (e) { return undefined; } },
   async set(k, v) { try { const db = await this.open(); return await new Promise(res => { const tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(v, k); tx.oncomplete = () => res(true); tx.onerror = () => res(false); }); } catch (e) { return false; } },
+  async keys() { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction("kv").objectStore("kv").getAllKeys(); q.onsuccess = () => res(q.result); q.onerror = () => res([]); }); } catch (e) { return []; } },
   async del(k) { try { const db = await this.open(); return await new Promise(res => { const tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").delete(k); tx.oncomplete = () => res(true); tx.onerror = () => res(false); }); } catch (e) { return false; } }
 };
 /* ===== version installée (App Store / Google Play, via Capacitor) =====

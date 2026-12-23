@@ -11,18 +11,22 @@ Floussi est une application web sans serveur ni compte à créer : les données 
 ## Fonctionnalités
 
 - **Opérations** : dépenses, revenus et virements entre comptes, avec recherche et filtres par mois et par type.
-- **Plusieurs comptes et devises** : chaque compte a sa devise et sa couleur. Les cours de change sont modifiables, une devise de référence sert aux totaux, et les virements entre devises sont convertis.
+- **Plusieurs comptes et devises** : chaque compte a sa devise et sa couleur. Les cours de change se mettent à jour une fois par jour (désactivable) ou se fixent à la main, une devise de référence sert aux totaux, et les virements entre devises sont convertis.
 - **Catégories et sous-catégories** : icônes, images personnelles et couleurs. Supprimer une catégorie utilisée la fusionne avec une autre.
 - **Opérations récurrentes** : loyer, salaire, factures… Chaque échéance apparaît « À payer » et n'est comptée qu'une fois marquée payée (ou automatiquement pour un prélèvement).
 - **Calendrier** des opérations et des échéances, avec filtre par compte.
-- **Budgets mensuels** par catégorie, avec une alerte à 80 % et en cas de dépassement.
-- **Prêts et emprunts** : montant prêté ou emprunté, remboursements partiels, reste dû et échéance.
+- **Budgets** par catégorie, mensuels ou sur une période, avec une alerte à 80 % et en cas de dépassement.
+- **Objectifs d'épargne** : montant visé, date et versements.
+- **Prêts et emprunts** : montant prêté ou emprunté, remboursements partiels, reste dû et échéance. **Daret** : tours, cotisations et cagnottes.
+- **Zakat** : aide au calcul.
+- **Catégorie proposée** d'après les libellés déjà saisis, à la saisie et à l'import.
 - **Statistiques** : période libre et choix des comptes, catégories en barres ou en camembert, évolution du solde, revenus et dépenses par mois. Les graphiques s'agrandissent en pinçant.
 - **Import CSV** (relevés bancaires, Excel), avec correspondance des colonnes et détection des doublons.
 - **Export CSV** pour Excel.
 - **Sauvegarde et restauration** complètes dans un fichier `.json`.
 - **Quatre langues** : français, anglais, espagnol et arabe, avec mise en page de droite à gauche pour l'arabe (Réglages › Apparence › Langue).
-- **Apparence** : thème clair, sombre ou automatique, style classique ou verre liquide, six jeux de couleurs.
+- **Apparence** : thème clair, sombre ou automatique, style classique, verre liquide ou Majorelle, huit jeux de couleurs.
+- **Appli installée** : rappels en notification, widget, et synchronisation entre appareils par le compte iCloud ou Google Drive de l'utilisateur (Floussi Pro).
 - **Accessibilité** : la navigation est pensée pour les lecteurs d'écran (NVDA, TalkBack, VoiceOver). Les gestes (balayer, glisser) ont tous une alternative par bouton. L'appli est structurée en titres et en listes, chaque élément porte une description parlée, les annonces sont vocales, les fenêtres retiennent le focus et chaque graphique a un équivalent textuel.
 - **Hors connexion** : une fois ouverte, l'appli fonctionne sans réseau et s'installe sur l'écran d'accueil.
 
@@ -54,13 +58,13 @@ L'appli s'ouvre alors en plein écran, avec son icône, comme une application cl
 
 Sur iPhone, ajoutez l'appli depuis l'adresse GitHub Pages dans Safari, et non depuis un autre lien : l'icône est intégrée à la page.
 
-**Attention :** supprimer l'icône de l'écran d'accueil ou effacer les données de Safari **efface aussi les données de Floussi**. Faites d'abord une sauvegarde (Réglages › Sauvegarde) si vous devez le faire.
+**Attention :** supprimer l'icône de l'écran d'accueil ou effacer les données de Safari **efface aussi les données de Floussi**. Faites d'abord une sauvegarde (Réglages › Sauvegarde et import) si vous devez le faire.
 
 ## Où sont mes données ?
 
-Les données sont enregistrées **dans le navigateur de l'appareil** (`localStorage`). Elles ne sont envoyées nulle part. En conséquence :
+Les données sont enregistrées **dans le navigateur de l'appareil** (`localStorage`). Elles ne sont envoyées à aucun serveur de Floussi. Dans l'appli installée, elles peuvent passer par le compte iCloud ou Google Drive de l'utilisateur s'il active la synchronisation (Floussi Pro). Sur le web :
 
-- deux appareils n'ont pas les mêmes données. Pour passer de l'un à l'autre, utilisez **Comptes › Sauvegarde et import › Enregistrer une sauvegarde**, puis **Restaurer** sur l'autre appareil ;
+- deux appareils n'ont pas les mêmes données. Pour passer de l'un à l'autre, utilisez **Réglages › Changer de téléphone** ;
 - effacer les données du navigateur efface aussi celles de Floussi. **Faites des sauvegardes régulières.**
 
 Au premier lancement, l'appli affiche des données d'exemple. Touchez **Commencer avec mes comptes** pour repartir à zéro.
@@ -79,6 +83,8 @@ fonts/                 polices intégrées (licence SIL OFL)
 sw.js                  fonctionnement hors connexion
 manifest.webmanifest   nom, couleurs et icônes pour l'installation
 confidentialite.html   politique de confidentialité
+conditions.html        conditions d'utilisation
+support.html           guide rapide, aide et contact
 *.png, icon.svg        icônes
 tests/, outils/        tests automatiques et vérifications (npm test)
 mobile/                version installable Android / iPhone (voir mobile/NOTICE.md)

@@ -92,12 +92,14 @@ test("« Tout effacer » supprime aussi les copies de sécurité", async ({ page
   await ajouter(page, "À effacer");
   await expect.poll(() => page.evaluate(async () => ((await IDB.get("snaps")) || []).length), { timeout: 5000 }).toBe(1);
   // une copie d'un jour précédent
-  await page.evaluate(async () => { await IDB.set("snap-2026-01-01", JSON.parse(JSON.stringify(S))); await IDB.set("snaps", ["2026-01-01", today()]); snaps = ["2026-01-01", today()]; });
+  await page.evaluate(async () => { await IDB.set("snap-2026-01-01", JSON.parse(JSON.stringify(S))); await IDB.set("snaps", ["2026-01-01", today()]); snaps = ["2026-01-01", today()];
+    await IDB.set("avant-synchro", JSON.parse(JSON.stringify(S))); await IDB.set("avant-mise-a-jour-2026-01-01", JSON.parse(JSON.stringify(S))); });
   await page.goto("/index.html#donnees");
   await page.click('[data-act="reset"]');
   await page.locator('#sheet button[type="submit"]').click();
   await expect.poll(() => page.evaluate(async () => !(await IDB.get("snap-2026-01-01")) && allTx().length === 0), { timeout: 5000 }).toBe(true);
   // la copie du jour repart des données vides
+  await expect.poll(() => page.evaluate(async () => (await IDB.keys()).filter(k => String(k).startsWith("avant-")).length), { timeout: 5000 }).toBe(0);
   await expect.poll(() => page.evaluate(async () => { const s = await IDB.get("snap-" + today()); return s ? Object.values(s.months).flatMap(m => m.items).length : -1; }), { timeout: 5000 }).toBe(0);
   sansErreur(page);
 });

@@ -61,6 +61,8 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Fonctionnalités financières | « Mon appli ne propose aucune fonctionnalité financière » : Floussi ne prête pas, ne détient pas d'argent, ne fait pas de paiement, ne conseille pas de placement. C'est un carnet de suivi. |
 | Applications gouvernementales, santé, actualités | Non |
 | Catégorie | Finance |
+| Captures d'écran | Téléphone, 1080 × 1920 pixels : `node outils/captures-stores.mjs` les crée (dossier `captures-stores/google-play`) |
+| Image de présentation | 1024 × 500 pixels, obligatoire : à créer, elle n'existe pas encore |
 
 ## 4. App Store : les étapes propres à Apple
 
@@ -75,13 +77,13 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Chiffrement (conformité à l'exportation) | Aucun chiffrement propre (déjà déclaré dans l'appli) |
 | Connexion requise pour la vérification | Décocher : aucun compte |
 | Contrat de licence | Laisser le contrat standard d'Apple |
-| Captures d'écran | iPhone 6,9 pouces : 1320 × 2868 pixels, 3 à 6 images |
+| Captures d'écran | iPhone 6,9 pouces : 1320 × 2868 pixels, 3 à 6 images : `node outils/captures-stores.mjs` les crée (dossier `captures-stores/app-store`) |
 | Capture pour chaque achat intégré | Une capture de l'écran Floussi Pro |
 
 **Notes pour l'équipe de vérification (à coller en anglais dans « App Review Information › Notes »)**
 
 ```
-Floussi is a personal expense tracker. All data stays on the device: there is no account, no server, no ads, no analytics. No login is needed.
+Floussi is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. Two optional exceptions: Pro users can turn on sync through their own private iCloud (Settings > Synchronisation), and the app downloads daily exchange rates from frankfurter.dev (the request contains no user data).
 
 HOW TO TEST
 - On first launch the app opens in "Exemple" (demo) mode with sample data, so every screen has content. Tap "Commencer avec mes comptes" on the Home banner to start with your own data.
@@ -93,7 +95,7 @@ WHAT THE APP DOES NOT DO
 - "Zakat" is a simple calculator based on amounts the user types in.
 
 IN-APP PURCHASES
-- "Floussi Pro" unlocks advanced tools: floussi_pro_annuel (auto-renewable, 1 year, with a 2-week free trial) and floussi_pro_a_vie (non-consumable, lifetime).
+- "Floussi Pro" unlocks advanced tools: floussi_pro_annuel (auto-renewable, 1 year, with a 1-month free trial) and floussi_pro_a_vie (non-consumable, lifetime).
 - Paywall: Settings > Floussi Pro. It shows price, period, auto-renewal terms, "Restaurer mes achats" (Restore purchases), Terms of Use (Apple standard EULA) and Privacy Policy links.
 - The free version stays fully usable (unlimited transactions, 3 accounts, 2 currencies, 3 budgets, 1 daret).
 
@@ -118,18 +120,23 @@ PERMISSIONS
 Floussi est un carnet de comptes simple et complet pour suivre votre argent au quotidien, en dirhams, en euros ou dans la devise de votre choix.
 
 VOS DONNÉES RESTENT SUR VOTRE TÉLÉPHONE
-Pas de compte à créer, pas de publicité, pas de connexion à votre banque. Floussi fonctionne sans Internet. Vous pouvez le verrouiller par code ou par reconnaissance du visage.
+Pas de compte à créer, pas de publicité, pas de connexion à votre banque. Floussi fonctionne sans Internet : seuls les cours des devises se mettent à jour en ligne, sans envoyer vos données. Vous pouvez le verrouiller par code ou par reconnaissance du visage, et cacher les montants d'un geste.
 
 SUIVEZ TOUT, SIMPLEMENT
-• Dépenses, revenus et virements en quelques secondes
-• Plusieurs comptes et plusieurs devises
+• Dépenses, revenus et virements en quelques secondes, avec calculette
+• Catégorie proposée d'après vos opérations passées
+• Plusieurs comptes et plusieurs devises, cours mis à jour chaque jour
 • Catégories et sous-catégories à votre façon
 • Opérations récurrentes : loyer, salaire, abonnements
-• Rappel des échéances à payer
+• Rappels en notification avant les échéances
+• Widget : votre solde sur l'écran d'accueil
+• Import et export CSV
 
 COMPRENEZ OÙ PART VOTRE ARGENT
 • Statistiques par catégorie avec pourcentages
-• Budgets mensuels avec alerte avant dépassement
+• Budgets avec alerte avant dépassement
+• Objectifs d'épargne
+• Votre année en résumé, en une image à partager
 • Sauvegarde et restauration en un fichier
 
 PENSÉ POUR LA VIE DE TOUS LES JOURS
@@ -139,7 +146,7 @@ PENSÉ POUR LA VIE DE TOUS LES JOURS
 • Français, anglais, espagnol et arabe
 
 FLOUSSI PRO (FACULTATIF)
-Floussi est gratuit. Floussi Pro ajoute les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions, les comptes et budgets illimités, les étiquettes, les photos de tickets et la personnalisation. Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
+Floussi est gratuit. Floussi Pro ajoute la synchronisation entre vos appareils, les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions, les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, les photos de tickets et la personnalisation. Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
 
 Floussi est un outil de suivi personnel. Ce n'est ni une banque, ni un service de prêt, ni un conseil financier : l'appli ne détient pas d'argent et ne fait aucun paiement.
 
@@ -165,18 +172,23 @@ Sur Google Play, remplacez la ligne « Conditions d'utilisation » par : `https:
 Floussi is a simple yet complete account book to follow your money day to day, in dirhams, euros or any currency you choose.
 
 YOUR DATA STAYS ON YOUR PHONE
-No account to create, no ads, no bank connection. Floussi works offline. You can lock it with a passcode or face recognition.
+No account to create, no ads, no bank connection. Floussi works offline: only exchange rates are updated online, without sending your data. You can lock it with a passcode or face recognition, and hide the amounts with one tap.
 
 TRACK EVERYTHING, SIMPLY
-• Expenses, income and transfers in seconds
-• Several accounts and several currencies
+• Expenses, income and transfers in seconds, with a calculator
+• Category suggested from your past transactions
+• Several accounts and currencies, with rates updated daily
 • Categories and subcategories your way
 • Recurring items: rent, salary, subscriptions
-• Reminders for payments that are due
+• Reminder notifications before due dates
+• Widget: your balance on the home screen
+• CSV import and export
 
 UNDERSTAND WHERE YOUR MONEY GOES
 • Statistics by category with percentages
-• Monthly budgets with a warning before you go over
+• Budgets with a warning before you go over
+• Savings goals
+• Your year in review, in one image to share
 • Backup and restore in a single file
 
 MADE FOR EVERYDAY LIFE
@@ -186,7 +198,7 @@ MADE FOR EVERYDAY LIFE
 • French, English, Spanish and Arabic
 
 FLOUSSI PRO (OPTIONAL)
-Floussi is free. Floussi Pro adds advanced statistics, detailed analysis, printable reports, forecasts, unlimited accounts and budgets, tags, receipt photos and personalization. Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
+Floussi is free. Floussi Pro adds sync across your devices, advanced statistics, detailed analysis, printable reports, forecasts, unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt photos and personalization. Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
 
 Floussi is a personal tracking tool. It is not a bank, a lending service or financial advice: the app holds no money and makes no payments.
 
@@ -196,6 +208,7 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 
 ## 7. Pièges à éviter dans les fiches
 
+- À chaque changement visible de l'appli : relire les descriptions ci-dessus et refaire les captures (`node outils/captures-stores.mjs`).
 - Ne citez jamais l'autre magasin ni l'autre système (« aussi sur Android », « disponible sur iPhone ») dans une fiche, une capture ou une vidéo.
 - N'écrivez nulle part que la version web est gratuite ou que Pro peut s'obtenir ailleurs.
 - Pas de prix dans les captures d'écran ni dans le nom : les prix changent selon les pays.

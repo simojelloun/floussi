@@ -2,6 +2,8 @@
 node_modules/
 test-results/
 playwright-report/
+# captures des magasins (recréées par « node outils/captures-stores.mjs »)
+captures-stores/
 # projets natifs et copie web générés dans mobile/ (voir mobile/NOTICE.md)
 mobile/www/
 mobile/android/
