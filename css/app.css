@@ -1,4 +1,4 @@
-/* Floussi — styles. Voir DEVELOPPEMENT.md. */
+/* MoneyOasis — styles. Voir DEVELOPPEMENT.md. */
 /* Idée de mise en page : un carnet de comptes de poche. Le bandeau des soldes est la page
    « reliée » (une colonne par devise, séparées par un filet doré) ; tout le reste est calme. */
 :root{
@@ -829,7 +829,7 @@ svg{direction:ltr}
 .dar-got summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2)}
 .dar-gl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 
-/* Floussi Pro */
+/* MoneyOasis Pro */
 .pro-badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;background:#F2C14E;color:#3A2600;font-size:12px;font-weight:700;flex:none}
 .pro-lock{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,#eda100 45%,var(--line));background:color-mix(in srgb,#eda100 6%,var(--surface));color:var(--ink);font-weight:600;text-align:start}
 .pro-lock .pl-t{flex:1;min-width:0}.pro-lock .pl-t small{display:block;font-weight:500;color:var(--muted);font-size:12px;margin-top:2px}

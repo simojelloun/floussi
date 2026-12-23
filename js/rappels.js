@@ -24,7 +24,7 @@ function notifPlan(now) {
   for (const x of notifItems()) { if (!byDay.has(x.date)) byDay.set(x.date, []); byDay.get(x.date).push(x); }
   for (const [d, xs] of byDay) {
     const n = xs.length, what = n === 1 && !hide ? xs[0].title : plur(n, L("échéance"), L("échéances"));
-    const body = hide ? L("Ouvrez Floussi pour voir le détail.") : n === 1 ? xs[0].amt : xs.map(x => x.title + " : " + x.amt).join("\n");
+    const body = hide ? L("Ouvrez MoneyOasis pour voir le détail.") : n === 1 ? xs[0].amt : xs.map(x => x.title + " : " + x.amt).join("\n");
     for (const eve of w === "both" ? [true, false] : [w === "eve"]) {
       const on = eve ? addDays(d, -1) : d, [y, m, j] = on.split("-").map(Number), at = new Date(y, m - 1, j, h, 0, 0);
       if (at <= now) continue;
@@ -61,8 +61,8 @@ async function notifEnable(on) {
   try { const r = await ln.checkPermissions(); st = r.display; if (st !== "granted") st = (await ln.requestPermissions()).display; } catch (e) {}
   notifPerm = st;
   P.notif = st === "granted"; savePrefs(); notifSync(); render();
-  if (P.notif) toast(L("Rappels activés : Floussi vous préviendra des échéances, à ") + hourLabel(notifH()) + ".");
-  else toast(L("Les notifications sont refusées pour Floussi. Autorisez-les dans les réglages du téléphone, puis réessayez."));
+  if (P.notif) toast(L("Rappels activés : MoneyOasis vous préviendra des échéances, à ") + hourLabel(notifH()) + ".");
+  else toast(L("Les notifications sont refusées pour MoneyOasis. Autorisez-les dans les réglages du téléphone, puis réessayez."));
 }
 function notifSummary() {
   if (!NATIVE) return L("Dans l'appli installée");
@@ -70,8 +70,8 @@ function notifSummary() {
 }
 function vRappels() {
   const ln = NATIVE && LN();
-  if (!ln) return backLink("reglages") + `<div class="card"><p style="margin:0">${NATIVE ? L("Mettez Floussi à jour pour recevoir les rappels en notification.") : L("Les rappels en notification sont disponibles dans l'appli installée (App Store, Google Play).")}</p>
-    <p class="hint">${L("Ici, les échéances dépassées vous sont rappelées à l'ouverture de Floussi, et celles de demain apparaissent sur l'Accueil.")}</p></div>`;
+  if (!ln) return backLink("reglages") + `<div class="card"><p style="margin:0">${NATIVE ? L("Mettez MoneyOasis à jour pour recevoir les rappels en notification.") : L("Les rappels en notification sont disponibles dans l'appli installée (App Store, Google Play).")}</p>
+    <p class="hint">${L("Ici, les échéances dépassées vous sont rappelées à l'ouverture de MoneyOasis, et celles de demain apparaissent sur l'Accueil.")}</p></div>`;
   const whens = [["day", L("Le jour même")], ["eve", L("La veille")], ["both", L("La veille et le jour même")]];
   const next = P.notif ? notifPlan() : [];
   return backLink("reglages") + `<div class="card" style="display:flex;flex-direction:column;gap:12px">
@@ -79,7 +79,7 @@ function vRappels() {
     <small class="hint" id="notif-hint" style="margin-top:-6px">${L("Opérations récurrentes à payer ou à recevoir, cotisations et cagnottes de daret, remboursements de prêts.")}</small>
     ${P.notif ? `<label class="f"><span>${L("Quand")}</span><select id="notif-when">${whens.map(([v, l]) => `<option value="${v}" ${notifWhen() === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
     <label class="f"><span>${L("À quelle heure")}</span><select id="notif-h">${NOTIF_HOURS.map(h => `<option value="${h}" ${notifH() === h ? "selected" : ""}>${esc(hourLabel(h))}</option>`).join("")}</select></label>` : ""}
-    ${notifPerm === "denied" && !P.notif ? `<p class="hint" role="status">${L("Les notifications sont refusées pour Floussi. Autorisez-les dans les réglages du téléphone, puis réessayez.")}</p>` : ""}
+    ${notifPerm === "denied" && !P.notif ? `<p class="hint" role="status">${L("Les notifications sont refusées pour MoneyOasis. Autorisez-les dans les réglages du téléphone, puis réessayez.")}</p>` : ""}
     <p class="hint">${L("Les rappels sont programmés sur ce téléphone : rien n'est envoyé sur Internet.")}${LOCK() ? " " + L("Le code étant activé, les notifications n'affichent ni noms ni montants.") : ""}</p></div>
     ${P.notif ? `<h2 class="sec-h">${L("Prochains rappels")}</h2>${next.length ? `<ul class="card rows notif-next">${next.slice(0, 5).map(x => `<li class="row">${icChip("🔔")}<span class="t"><b>${esc(x.title)}</b><small>${esc(cap1(longDate(x.at.getFullYear() + "-" + String(x.at.getMonth() + 1).padStart(2, "0") + "-" + String(x.at.getDate()).padStart(2, "0"))))} · ${esc(hourLabel(notifH()))}</small></span></li>`).join("")}</ul>` : `<p class="empty card">${L("Aucune échéance dans les 45 prochains jours.")}</p>`}` : ""}`;
 }

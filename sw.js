@@ -1,4 +1,4 @@
-/* Floussi : fonctionnement hors connexion.
+/* MoneyOasis : fonctionnement hors connexion.
    Les données ne passent jamais par ce fichier : elles restent sur l'appareil (localStorage, IndexedDB).
 
    Règles :
@@ -7,7 +7,7 @@
    - Polices et images : cache d'abord (elles ne changent presque jamais).
    - Tout fichier chargé par index.html doit figurer dans FILES (vérifié par « npm test »).
    - Changer VERSION à chaque mise en ligne nettoie les anciens caches (conseillé, pas obligatoire). */
-const VERSION = "106";
+const VERSION = "107";
 const CACHE = "floussi-" + VERSION;
 const FILES = ["./", "index.html", "manifest.webmanifest", "confidentialite.html",
   "css/polices.css", "css/app.css",

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget Floussi (copié par mobile/scripts/configurer-natif.mjs). -->
+<!-- Widget MoneyOasis (copié par mobile/scripts/configurer-natif.mjs). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/floussi_widget_root"
     android:layout_width="match_parent"

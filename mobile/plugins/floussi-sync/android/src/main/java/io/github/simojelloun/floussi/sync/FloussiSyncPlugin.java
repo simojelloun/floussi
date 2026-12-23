@@ -37,8 +37,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Fichiers de synchronisation de Floussi dans le dossier caché de l'appli, dans le Google Drive de l'utilisateur
- * (appDataFolder : invisible dans Drive, et Floussi n'a accès à aucun autre fichier).
+ * Fichiers de synchronisation de MoneyOasis dans le dossier caché de l'appli, dans le Google Drive de l'utilisateur
+ * (appDataFolder : invisible dans Drive, et MoneyOasis n'a accès à aucun autre fichier).
  * Codes d'erreur attendus par js/synchro.js : offline, auth, cancel, quota, setup, error.
  */
 @CapacitorPlugin(name = "FloussiSync")

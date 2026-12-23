@@ -1,4 +1,4 @@
-// Widget Floussi pour l'iPhone : solde par devise et bouton « + Dépense ».
+// Widget MoneyOasis pour l'iPhone : solde par devise et bouton « + Dépense ».
 // Copié dans ios/App/FloussiWidget/ par mobile/scripts/configurer-natif.mjs (voir mobile/WIDGET.md).
 // Les textes et montants sont préparés par l'appli (js/widget.js) ; l'appli les recopie dans le
 // groupe d'applis partagé à chaque passage en arrière-plan. Le widget ne fait que les afficher.
@@ -11,7 +11,7 @@ struct FloussiLigne: Decodable { let cur: String; let amount: String }
 struct FloussiResume: Decodable {
     var title: String? = "Solde"
     var add: String? = "+ Dépense"
-    var open: String? = "Ouvrir Floussi"
+    var open: String? = "Ouvrir MoneyOasis"
     var note: String? = nil
     var hidden: Bool? = true
     var rtl: Bool? = false
@@ -90,7 +90,7 @@ struct FloussiWidget: Widget {
                 FloussiVue(e: e).padding()
             }
         }
-        .configurationDisplayName("Floussi")
+        .configurationDisplayName("MoneyOasis")
         .description("Solde et ajout rapide d'une dépense.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }

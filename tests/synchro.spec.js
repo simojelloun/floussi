@@ -1,4 +1,4 @@
-// Synchronisation entre appareils (Floussi Pro) : plusieurs appareils simulés partagent un même espace en ligne simulé.
+// Synchronisation entre appareils (MoneyOasis Pro) : plusieurs appareils simulés partagent un même espace en ligne simulé.
 const { test, expect } = require("@playwright/test");
 const { jourFixe, toast, sansErreur, PNG } = require("./aide");
 

@@ -1,10 +1,10 @@
-# Floussi
+# MoneyOasis
 
 Application de comptabilité personnelle, pensée pour le téléphone : dépenses, revenus, budgets, prêts et emprunts, en dirhams, en euros ou dans toute autre devise.
 
-« Floussi » vient de *flouss*, l'argent en darija : *mon argent*.
+L'appli s'appelait « Floussi » jusqu'en décembre 2026. L'adresse du site, le dépôt et les identifiants techniques gardent ce nom (voir DEVELOPPEMENT.md, section 2).
 
-Floussi est une application web sans serveur ni compte à créer : les données restent sur l'appareil. Elle existe aussi en version installable (Google Play, App Store), dans le dossier `mobile/`.
+MoneyOasis est une application web sans serveur ni compte à créer : les données restent sur l'appareil. Elle existe aussi en version installable (Google Play, App Store), dans le dossier `mobile/`.
 
 **Pour modifier ou ajouter une fonctionnalité, lisez d'abord [DEVELOPPEMENT.md](DEVELOPPEMENT.md).**
 
@@ -26,7 +26,7 @@ Floussi est une application web sans serveur ni compte à créer : les données 
 - **Sauvegarde et restauration** complètes dans un fichier `.json`.
 - **Quatre langues** : français, anglais, espagnol et arabe, avec mise en page de droite à gauche pour l'arabe (Réglages › Apparence › Langue).
 - **Apparence** : thème clair, sombre ou automatique, style classique, verre liquide ou Majorelle, huit jeux de couleurs.
-- **Appli installée** : rappels en notification, widget, et synchronisation entre appareils par le compte iCloud ou Google Drive de l'utilisateur (Floussi Pro).
+- **Appli installée** : rappels en notification, widget, et synchronisation entre appareils par le compte iCloud ou Google Drive de l'utilisateur (MoneyOasis Pro).
 - **Accessibilité** : la navigation est pensée pour les lecteurs d'écran (NVDA, TalkBack, VoiceOver). Les gestes (balayer, glisser) ont tous une alternative par bouton. L'appli est structurée en titres et en listes, chaque élément porte une description parlée, les annonces sont vocales, les fenêtres retiennent le focus et chaque graphique a un équivalent textuel.
 - **Hors connexion** : une fois ouverte, l'appli fonctionne sans réseau et s'installe sur l'écran d'accueil.
 
@@ -43,13 +43,13 @@ En ligne de commande :
 ```bash
 git init
 git add .
-git commit -m "Première version de Floussi"
+git commit -m "Première version de MoneyOasis"
 git branch -M main
 git remote add origin https://github.com/<votre-nom>/<votre-depot>.git
 git push -u origin main
 ```
 
-## Installer Floussi sur un téléphone
+## Installer MoneyOasis sur un téléphone
 
 - **Android (Chrome)** : ouvrez l'adresse de l'appli, puis menu ⋮ › **Installer l'application** (ou **Ajouter à l'écran d'accueil**).
 - **iPhone (Safari)** : ouvrez l'adresse, puis bouton Partager › **Sur l'écran d'accueil**.
@@ -58,14 +58,14 @@ L'appli s'ouvre alors en plein écran, avec son icône, comme une application cl
 
 Sur iPhone, ajoutez l'appli depuis l'adresse GitHub Pages dans Safari, et non depuis un autre lien : l'icône est intégrée à la page.
 
-**Attention :** supprimer l'icône de l'écran d'accueil ou effacer les données de Safari **efface aussi les données de Floussi**. Faites d'abord une sauvegarde (Réglages › Sauvegarde et import) si vous devez le faire.
+**Attention :** supprimer l'icône de l'écran d'accueil ou effacer les données de Safari **efface aussi les données de MoneyOasis**. Faites d'abord une sauvegarde (Réglages › Sauvegarde et import) si vous devez le faire.
 
 ## Où sont mes données ?
 
-Les données sont enregistrées **dans le navigateur de l'appareil** (`localStorage`). Elles ne sont envoyées à aucun serveur de Floussi. Dans l'appli installée, elles peuvent passer par le compte iCloud ou Google Drive de l'utilisateur s'il active la synchronisation (Floussi Pro). Sur le web :
+Les données sont enregistrées **dans le navigateur de l'appareil** (`localStorage`). Elles ne sont envoyées à aucun serveur de MoneyOasis. Dans l'appli installée, elles peuvent passer par le compte iCloud ou Google Drive de l'utilisateur s'il active la synchronisation (MoneyOasis Pro). Sur le web :
 
 - deux appareils n'ont pas les mêmes données. Pour passer de l'un à l'autre, utilisez **Réglages › Changer de téléphone** ;
-- effacer les données du navigateur efface aussi celles de Floussi. **Faites des sauvegardes régulières.**
+- effacer les données du navigateur efface aussi celles de MoneyOasis. **Faites des sauvegardes régulières.**
 
 Au premier lancement, l'appli affiche des données d'exemple. Touchez **Commencer avec mes comptes** pour repartir à zéro.
 

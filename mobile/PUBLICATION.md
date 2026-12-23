@@ -1,4 +1,4 @@
-# Floussi — passer la validation de l'App Store et de Google Play
+# MoneyOasis — passer la validation de l'App Store et de Google Play
 
 Cette fiche complète `NOTICE.md` (qui explique comment fabriquer l'appli). Ici : tout ce que les deux magasins vérifient, ce qui est déjà réglé dans le code, et les textes à copier-coller dans les formulaires.
 
@@ -14,7 +14,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 
 ## 1. Ce qui est déjà réglé dans l'appli
 
-| Motif de refus fréquent | Ce que fait Floussi |
+| Motif de refus fréquent | Ce que fait MoneyOasis |
 |---|---|
 | Appli qui n'est qu'un site web emballé (Apple 4.2) | Fonctionne sans Internet, Face ID natif, copie quotidienne dans Fichiers, achats natifs |
 | Achat intégré incomplet (Apple 3.1.2) | Prix et durée affichés, renouvellement expliqué, « Restaurer mes achats », liens Conditions et Confidentialité |
@@ -37,7 +37,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 3. **Fabriquer l'appli** (`NOTICE.md`), puis **la tester sur un vrai téléphone** : saisir une opération, fermer et rouvrir, Face ID, photo d'un ticket, sauvegarde, achat de test, « Restaurer mes achats ». Un plantage au premier lancement est le premier motif de refus.
 4. **iPhone, une seule fois dans Xcode** : glisser `ios/App/App/PrivacyInfo.xcprivacy` sur le dossier « App » (cocher la cible App) ; ajouter la capacité **In-App Purchase** ; vérifier que « iPad » est décoché dans General › Supported Destinations.
 5. **Préparer la synchronisation** (`NOTICE.md`, section 7 ter) : espace iCloud et schéma mis en production chez Apple, client OAuth Android chez Google. Tant que ce n'est pas fait, ne publiez pas : l'écran Pro annonce la synchronisation.
-6. Créer les produits Floussi Pro (`NOTICE.md`, section 7) et **les joindre à la première version** : chez Apple, un achat intégré n'est examiné que s'il est envoyé avec une version de l'appli.
+6. Créer les produits MoneyOasis Pro (`NOTICE.md`, section 7) et **les joindre à la première version** : chez Apple, un achat intégré n'est examiné que s'il est envoyé avec une version de l'appli.
 7. Remplir les fiches (sections 3 à 6 ci-dessous), puis envoyer.
 
 ## 3. Google Play : les étapes propres à Google
@@ -58,7 +58,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Classification du contenu | Questionnaire : catégorie « Utilitaire, productivité… » ; « Non » à toutes les questions (violence, jeux d'argent, etc.) |
 | Public cible | **18 ans et plus** uniquement (évite les règles « Familles ») |
 | Sécurité des données | « Non » à « Votre appli collecte-t-elle ou partage-t-elle des données utilisateur ? ». Les achats sont traités par Google Play, pas par vous. La synchronisation écrit dans le Google Drive de l'utilisateur, à sa demande, et vous n'y avez pas accès : relisez quand même la définition de « collecte » du formulaire au moment de répondre. |
-| Fonctionnalités financières | « Mon appli ne propose aucune fonctionnalité financière » : Floussi ne prête pas, ne détient pas d'argent, ne fait pas de paiement, ne conseille pas de placement. C'est un carnet de suivi. |
+| Fonctionnalités financières | « Mon appli ne propose aucune fonctionnalité financière » : MoneyOasis ne prête pas, ne détient pas d'argent, ne fait pas de paiement, ne conseille pas de placement. C'est un carnet de suivi. |
 | Applications gouvernementales, santé, actualités | Non |
 | Catégorie | Finance |
 | Captures d'écran | Téléphone, 1080 × 1920 pixels : `node outils/captures-stores.mjs` les crée (dossier `captures-stores/google-play`) |
@@ -78,12 +78,12 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Connexion requise pour la vérification | Décocher : aucun compte |
 | Contrat de licence | Laisser le contrat standard d'Apple |
 | Captures d'écran | iPhone 6,9 pouces : 1320 × 2868 pixels, 3 à 6 images : `node outils/captures-stores.mjs` les crée (dossier `captures-stores/app-store`) |
-| Capture pour chaque achat intégré | Une capture de l'écran Floussi Pro |
+| Capture pour chaque achat intégré | Une capture de l'écran MoneyOasis Pro |
 
 **Notes pour l'équipe de vérification (à coller en anglais dans « App Review Information › Notes »)**
 
 ```
-Floussi is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. Two optional exceptions: Pro users can turn on sync through their own private iCloud (Settings > Synchronisation), and the app downloads daily exchange rates from frankfurter.dev (the request contains no user data).
+MoneyOasis is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. Two optional exceptions: Pro users can turn on sync through their own private iCloud (Settings > Synchronisation), and the app downloads daily exchange rates from frankfurter.dev (the request contains no user data).
 
 HOW TO TEST
 - On first launch the app opens in "Exemple" (demo) mode with sample data, so every screen has content. Tap "Commencer avec mes comptes" on the Home banner to start with your own data.
@@ -95,8 +95,8 @@ WHAT THE APP DOES NOT DO
 - "Zakat" is a simple calculator based on amounts the user types in.
 
 IN-APP PURCHASES
-- "Floussi Pro" unlocks advanced tools: floussi_pro_annuel (auto-renewable, 1 year, with a 1-month free trial) and floussi_pro_a_vie (non-consumable, lifetime).
-- Paywall: Settings > Floussi Pro. It shows price, period, auto-renewal terms, "Restaurer mes achats" (Restore purchases), Terms of Use (Apple standard EULA) and Privacy Policy links.
+- "MoneyOasis Pro" unlocks advanced tools: floussi_pro_annuel (auto-renewable, 1 year, with a 1-month free trial) and floussi_pro_a_vie (non-consumable, lifetime).
+- Paywall: Settings > MoneyOasis Pro. It shows price, period, auto-renewal terms, "Restaurer mes achats" (Restore purchases), Terms of Use (Apple standard EULA) and Privacy Policy links.
 - The free version stays fully usable (unlimited transactions, 3 accounts, 2 currencies, 3 budgets, 1 daret).
 
 PERMISSIONS
@@ -106,7 +106,7 @@ PERMISSIONS
 
 ## 5. Textes de la fiche — français
 
-**Nom** : `Floussi : budget et dépenses`
+**Nom** (30 caractères max) : `MoneyOasis : budget, dépenses`
 
 **Sous-titre (Apple, 30 caractères max)** : `Dépenses, budgets, épargne`
 
@@ -117,10 +117,10 @@ PERMISSIONS
 **Description**
 
 ```
-Floussi est un carnet de comptes simple et complet pour suivre votre argent au quotidien, en dirhams, en euros ou dans la devise de votre choix.
+MoneyOasis est un carnet de comptes simple et complet pour suivre votre argent au quotidien, en dirhams, en euros ou dans la devise de votre choix.
 
 VOS DONNÉES RESTENT SUR VOTRE TÉLÉPHONE
-Pas de compte à créer, pas de publicité, pas de connexion à votre banque. Floussi fonctionne sans Internet : seuls les cours des devises se mettent à jour en ligne, sans envoyer vos données. Vous pouvez le verrouiller par code ou par reconnaissance du visage, et cacher les montants d'un geste.
+Pas de compte à créer, pas de publicité, pas de connexion à votre banque. MoneyOasis fonctionne sans Internet : seuls les cours des devises se mettent à jour en ligne, sans envoyer vos données. Vous pouvez le verrouiller par code ou par reconnaissance du visage, et cacher les montants d'un geste.
 
 SUIVEZ TOUT, SIMPLEMENT
 • Dépenses, revenus et virements en quelques secondes, avec calculette
@@ -145,10 +145,10 @@ PENSÉ POUR LA VIE DE TOUS LES JOURS
 • Zakat : une aide au calcul à partir de vos montants
 • Français, anglais, espagnol et arabe
 
-FLOUSSI PRO (FACULTATIF)
-Floussi est gratuit. Floussi Pro ajoute la synchronisation entre vos appareils, les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions, les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, les photos de tickets et la personnalisation. Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
+MONEYOASIS PRO (FACULTATIF)
+MoneyOasis est gratuit. MoneyOasis Pro ajoute la synchronisation entre vos appareils, les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions, les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, les photos de tickets et la personnalisation. Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
 
-Floussi est un outil de suivi personnel. Ce n'est ni une banque, ni un service de prêt, ni un conseil financier : l'appli ne détient pas d'argent et ne fait aucun paiement.
+MoneyOasis est un outil de suivi personnel. Ce n'est ni une banque, ni un service de prêt, ni un conseil financier : l'appli ne détient pas d'argent et ne fait aucun paiement.
 
 Conditions d'utilisation : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Confidentialité : https://simojelloun.github.io/floussi/confidentialite.html
@@ -158,7 +158,7 @@ Sur Google Play, remplacez la ligne « Conditions d'utilisation » par : `https:
 
 ## 6. Textes de la fiche — anglais
 
-**Name** : `Floussi: Budget & Expenses`
+**Name** : `MoneyOasis: Budget & Expenses`
 
 **Subtitle (30)** : `Expenses, budgets, savings`
 
@@ -169,10 +169,10 @@ Sur Google Play, remplacez la ligne « Conditions d'utilisation » par : `https:
 **Description**
 
 ```
-Floussi is a simple yet complete account book to follow your money day to day, in dirhams, euros or any currency you choose.
+MoneyOasis is a simple yet complete account book to follow your money day to day, in dirhams, euros or any currency you choose.
 
 YOUR DATA STAYS ON YOUR PHONE
-No account to create, no ads, no bank connection. Floussi works offline: only exchange rates are updated online, without sending your data. You can lock it with a passcode or face recognition, and hide the amounts with one tap.
+No account to create, no ads, no bank connection. MoneyOasis works offline: only exchange rates are updated online, without sending your data. You can lock it with a passcode or face recognition, and hide the amounts with one tap.
 
 TRACK EVERYTHING, SIMPLY
 • Expenses, income and transfers in seconds, with a calculator
@@ -197,10 +197,10 @@ MADE FOR EVERYDAY LIFE
 • Zakat: a calculation aid based on your own amounts
 • French, English, Spanish and Arabic
 
-FLOUSSI PRO (OPTIONAL)
-Floussi is free. Floussi Pro adds sync across your devices, advanced statistics, detailed analysis, printable reports, forecasts, unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt photos and personalization. Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
+MONEYOASIS PRO (OPTIONAL)
+MoneyOasis is free. MoneyOasis Pro adds sync across your devices, advanced statistics, detailed analysis, printable reports, forecasts, unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt photos and personalization. Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
 
-Floussi is a personal tracking tool. It is not a bank, a lending service or financial advice: the app holds no money and makes no payments.
+MoneyOasis is a personal tracking tool. It is not a bank, a lending service or financial advice: the app holds no money and makes no payments.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy: https://simojelloun.github.io/floussi/confidentialite.html
@@ -215,12 +215,12 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 - Pas de « n° 1 », « la meilleure appli », « gratuit » dans le nom ou le sous-titre.
 - Les captures doivent montrer la vraie appli. Utilisez le mode Exemple, sans données personnelles.
 - Sur Google Play, n'utilisez pas de cadre d'iPhone autour des captures ; sur l'App Store, pas de cadre de téléphone Android.
-- Les vidéos promotionnelles existantes montrent toutes les fonctions comme disponibles : c'est la version Pro. Si vous les utilisez sur une fiche, ajoutez la mention « Certaines fonctions nécessitent Floussi Pro ».
+- Les vidéos promotionnelles existantes montrent toutes les fonctions comme disponibles : c'est la version Pro. Si vous les utilisez sur une fiche, ajoutez la mention « Certaines fonctions nécessitent MoneyOasis Pro ».
 - Répondez vite si Apple ou Google pose une question (messagerie de la console) : un refus n'est pas définitif, on corrige et on renvoie.
 
 ## 8. Si l'appli est refusée
 
-Envoyez-moi le message exact du magasin (numéro de règle compris). Les refus les plus probables pour Floussi et leur réponse :
+Envoyez-moi le message exact du magasin (numéro de règle compris). Les refus les plus probables pour MoneyOasis et leur réponse :
 
 | Message | Réponse |
 |---|---|

@@ -61,7 +61,7 @@ function vAnnee() {
   const facts = yrFacts(R);
   return backLink("stats") + nav + `
     <article class="yr-card" id="yr-card" aria-label="${esc(L("Votre année en résumé") + " " + yrY)}">
-      <div class="yr-h"><span class="yr-brand">Floussi</span><span class="yr-y">${yrY}</span></div>
+      <div class="yr-h"><span class="yr-brand">MoneyOasis</span><span class="yr-y">${yrY}</span></div>
       <p class="yr-k">${L("Votre année en résumé")}</p>
       <div class="yr-big ${R.net < 0 ? "neg" : ""}"><small>${yrHeadline(R)}</small><b class="num"${yrHide ? "" : cntA(R.net, "yr:net", {sign: 1})}>${yrBigAmt(R)}${yrHide ? "" : `<span> ${esc(sym(R.dc))}</span>`}</b>${yrSub(R) ? `<small>${yrSub(R)}</small>` : ""}</div>
       ${yrHide ? "" : `<dl class="yr-io"><div><dt>${L("Revenus")}</dt><dd class="num">${fmt(R.rev, R.dc)}</dd></div><div><dt>${L("Dépenses")}</dt><dd class="num">${fmt(R.dep, R.dc)}</dd></div></dl>`}
@@ -104,7 +104,7 @@ async function yrCanvas() {
   const xs = rtl ? W - P0 : P0, xe = rtl ? P0 : W - P0, inner = W - 2 * P0;
   const iso = s => rtl ? "\u2066" + s + "\u2069" : s;
   const txt = (s, x, y, font, col, align, max) => { c.font = font; c.fillStyle = col; c.textAlign = align || "start"; c.fillText(max ? yrFit(c, s, max) : s, x, y); };
-  txt("Floussi", xs, 130, `700 44px ${disp}`, ink);
+  txt("MoneyOasis", xs, 130, `700 44px ${disp}`, ink);
   txt(String(R.yr), xe, 130, `700 44px ${disp}`, rule, "end");
   txt(L("Votre année en résumé"), xs, 196, `500 32px ${body}`, muted, "start", inner);
   c.fillStyle = rule; c.fillRect(rtl ? W - P0 - 90 : P0, 226, 90, 6);
@@ -125,12 +125,12 @@ async function yrCanvas() {
     if (d) txt(d, xe, y + rowH / 2 + 26, `500 28px ${body}`, muted, "end", inner - 86 - vw - 30);
     y += rowH;
   }
-  txt(L("Fait avec Floussi"), W / 2, H - 56, `500 26px ${body}`, muted, "center");
+  txt(L("Fait avec MoneyOasis"), W / 2, H - 56, `500 26px ${body}`, muted, "center");
   return cv;
 }
 async function yrShare() {
   const cv = await yrCanvas(); if (!cv) return;
-  const name = "floussi-" + yrY + ".png", title = L("Votre année en résumé") + " " + yrY;
+  const name = "moneyoasis-" + yrY + ".png", title = L("Votre année en résumé") + " " + yrY;
   if (NATIVE) {
     const fs = NP("Filesystem"), sh = NP("Share");
     if (fs && sh) { try { const r = await fs.writeFile({path: "partage/" + name, data: cv.toDataURL("image/png").split(",")[1], directory: "CACHE", recursive: true}); await sh.share({title, files: [r.uri], dialogTitle: L("Partager l'image")}); } catch (e) {} return; }
