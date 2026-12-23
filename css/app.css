@@ -438,6 +438,11 @@ nav.tabs a[aria-current] .ti{background:color-mix(in srgb,var(--tc) 20%,transpar
 .acard .ad{font-size:12px;font-weight:600}.acard .ad small{color:var(--muted);font-weight:400}
 .pos{color:var(--pos)}.neg{color:var(--crit)}
 .acard{padding-bottom:38px}
+/* cartes des comptes : fond neutre, la couleur du compte n'est plus qu'un trait en haut (et la courbe) */
+.acard{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--ac)}
+/* bandeau d'information : mince, un seul à la fois, boutons compacts à droite */
+.banner{padding:10px 12px;gap:6px}.banner > .btn,.banner .actions .btn{min-height:36px;padding:6px 14px;font-size:13px;border-radius:11px;flex:none;box-shadow:none}
+.banner > .btn{align-self:flex-end}.banner .actions{justify-content:flex-end}
 /* petite courbe du compte : bouton à part, qui ouvre la courbe en grand */
 .aspark{position:absolute;inset:auto 1px 1px 1px;height:38px;padding:0;border:0;background:none;border-radius:0 0 17px 17px;overflow:hidden;display:block;cursor:zoom-in}
 .aspark:focus-visible{outline-offset:-2px}
@@ -1166,5 +1171,22 @@ nav.tabs a[aria-current]{color:color-mix(in srgb,var(--tc) 60%,var(--ink))}
 .car-leg li > *{padding:9px 0}
 .tbl-more summary{min-height:44px;display:flex;align-items:center;gap:4px}
 
+/* ---------- formulaires : mêmes segments, même champ de montant, même zone de texte ---------- */
+/* dans un panneau, un choix à segments prend toute la largeur (comme Dépense / Revenu / Virement) */
+#sheet .seg:not(.big){display:flex}#sheet .seg:not(.big) > *{flex:1;text-align:center}
+/* le montant principal d'un panneau (prêt, remboursement, règlement) a le style du montant d'une opération : grand, centré, souligné */
+label.f > input.amount-in{text-align:center;font-size:36px !important;letter-spacing:-.02em;border:0 !important;border-bottom:1.5px solid var(--line) !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;padding:6px 0 8px !important}
+label.f > input.amount-in:focus{border-bottom-color:var(--accent) !important}
+textarea{font:inherit;width:100%;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--ink);min-height:96px;resize:vertical;line-height:1.45}
+textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+/* icône au trait devant le texte d'un bouton */
+.bi{display:inline-flex;vertical-align:-3px}.bi svg{width:17px;height:17px}
+/* « Comment ça marche » : l'explication d'un écran, repliée */
+.how > summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--muted);font-size:13px;font-weight:600}
+.how > summary::-webkit-details-marker{display:none}
+.how > summary::before{content:"?";width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;font-size:11px;font-weight:700}
+.how > summary::after{content:"›";font-size:16px;transition:transform .2s}.how[open] > summary::after{transform:rotate(90deg)}
+[dir="rtl"] .how > summary::before{content:"؟"}[dir="rtl"] .how:not([open]) > summary::after{transform:scaleX(-1)}
+.how > .hint{margin-top:0}
 /* Signature simojelloun (logo SJ), comme dans Geo Quizz */
 .sjf{display:flex;justify-content:center;margin:26px 0 10px;color:var(--ink);line-height:0;opacity:.9}.sjf svg{display:block;height:52px;width:auto}

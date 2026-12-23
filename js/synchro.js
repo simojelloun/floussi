@@ -289,7 +289,7 @@ function vSynchro() {
     ${P.syncMsg || syErr ? `<p class="hint" role="status">${syErrText(P.syncMsg)}</p>` : ""}
     <button type="button" class="btn" data-act="sync-on">${L("Activer la synchronisation")}</button></div>`;
   const last = ST && ST.last, peers = ST ? Object.values(ST.peers).sort((a, b) => b.at - a.at) : [];
-  const row = (n, d) => `<li class="row"><span class="chip emo" aria-hidden="true"><span class="e">📱</span></span><span class="t"><b>${esc(n || L("Appareil"))}</b><small>${d}</small></span><span></span></li>`;
+  const row = (n, d) => `<li class="row">${icChip("📱")}<span class="t"><b>${esc(n || L("Appareil"))}</b><small>${d}</small></span><span></span></li>`;
   return back + `<div class="card" style="display:flex;flex-direction:column;gap:10px"><p style="margin:0" role="status" id="sync-st"><b>${syErr ? syErrText() : syBusy ? L("Synchronisation en cours…") : last ? L("Tout est à jour") : L("En attente de la première synchronisation")}</b></p>
     ${last ? `<p class="hint">${L("Dernière vérification : ")}${esc(syWhen(last))}</p>` : ""}
     ${syErr === "auth" || syErr === "noaccount" ? `<button type="button" class="btn" data-act="sync-on">${L("Se reconnecter")}</button>` : `<button type="button" class="btn ghost" data-act="sync-now" ${syBusy ? "disabled" : ""}>${L("Synchroniser maintenant")}</button>`}</div>

@@ -78,7 +78,7 @@ function vObjectif() {
     <h2 class="sec-h">${L("Mouvements")}</h2>
     ${s.moves.length || startRow ? `<ul class="card rows">${s.moves.map(mv).join("")}${startRow}</ul>` : `<p class="empty card">${L("Rien de mis de côté pour l'instant. Touchez « Mettre de côté » pour faire le premier virement.")}</p>`}
     <div class="actions"><button type="button" class="btn ghost" data-act="goal-edit" data-id="${esc(g.id)}">${L("Modifier")}</button><button type="button" class="btn danger" data-act="goal-del" data-id="${esc(g.id)}">${L("Supprimer")}</button></div>
-    <p class="hint">${L("Mettre de côté fait un virement vers le compte d'épargne choisi : vos soldes restent justes, et ce n'est compté ni comme dépense ni comme revenu.")}</p>`;
+    ${how(`${L("Mettre de côté fait un virement vers le compte d'épargne choisi : vos soldes restent justes, et ce n'est compté ni comme dépense ni comme revenu.")}`)}`;
 }
 
 /* ---------- création / modification ---------- */
