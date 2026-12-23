@@ -81,7 +81,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 **Notes pour l'équipe de vérification (à coller en anglais dans « App Review Information › Notes »)**
 
 ```
-Floussi is a personal expense tracker. All data stays on the device: there is no account, no server, no ads, no analytics. No login is needed.
+Floussi is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. Two optional exceptions: Pro users can turn on sync through their own private iCloud (Settings > Synchronisation), and the app downloads daily exchange rates from frankfurter.dev (the request contains no user data).
 
 HOW TO TEST
 - On first launch the app opens in "Exemple" (demo) mode with sample data, so every screen has content. Tap "Commencer avec mes comptes" on the Home banner to start with your own data.
@@ -93,7 +93,7 @@ WHAT THE APP DOES NOT DO
 - "Zakat" is a simple calculator based on amounts the user types in.
 
 IN-APP PURCHASES
-- "Floussi Pro" unlocks advanced tools: floussi_pro_annuel (auto-renewable, 1 year, with a 2-week free trial) and floussi_pro_a_vie (non-consumable, lifetime).
+- "Floussi Pro" unlocks advanced tools: floussi_pro_annuel (auto-renewable, 1 year, with a 1-month free trial) and floussi_pro_a_vie (non-consumable, lifetime).
 - Paywall: Settings > Floussi Pro. It shows price, period, auto-renewal terms, "Restaurer mes achats" (Restore purchases), Terms of Use (Apple standard EULA) and Privacy Policy links.
 - The free version stays fully usable (unlimited transactions, 3 accounts, 2 currencies, 3 budgets, 1 daret).
 

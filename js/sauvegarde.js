@@ -86,6 +86,7 @@ async function purgeCopies(photoKeys) {
   clearTimeout(idbT);
   for (const k of photoKeys) { delete PHOTOS[k]; await IDB.del("ph-" + k); if (NATIVE) await NFS.del("floussi/photos/" + k + ".txt"); }
   for (const d of new Set([...snaps, ...((await IDB.get("snaps")) || [])])) await IDB.del("snap-" + d);
+  for (const k of await IDB.keys()) if (String(k).startsWith("avant-")) await IDB.del(k); /* copies faites avant une mise à jour du format ou la première synchronisation */
   snaps = []; await IDB.set("snaps", []);
   if (NATIVE) for (const dir of ["floussi/instantanes", "floussi/photos"]) for (const n of await NFS.list(dir)) await NFS.del(dir + "/" + n);
 }
