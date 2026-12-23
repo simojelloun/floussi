@@ -202,6 +202,9 @@ function touch(...ids) { if (typeof flowsDirty === "function") flowsDirty(); if 
 function setSync(s) {
   syncState = s;
   $("#sync").textContent = demo ? L("Exemple") : s === "cloud" ? L("Enregistré") : s === "unsaved" ? L("Non enregistré") : s === "error" || s === "toolarge" ? L("Non synchronisé") : s === "loading" ? L("Chargement…") : typeof syOn === "function" && syOn() ? L("Enregistré") : L("Sur cet appareil");
+  /* sur une sous-page, l'état n'est affiché que s'il signale un problème (voir .top.sub dans app.css) */
+  $("#sync").classList.toggle("pb", !demo && (s === "unsaved" || s === "error" || s === "toolarge"));
+  if (typeof fitTitle === "function") fitTitle();
 }
 async function initRemote() {
   try {
