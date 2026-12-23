@@ -1,6 +1,6 @@
 "use strict";
-/* ================= synchronisation entre appareils (Floussi Pro, appli installée) =================
-   Sans serveur Floussi : chaque appareil dépose SON fichier d'état (« etat-<appareil> ») dans l'espace privé de l'utilisateur,
+/* ================= synchronisation entre appareils (MoneyOasis Pro, appli installée) =================
+   Sans serveur MoneyOasis : chaque appareil dépose SON fichier d'état (« etat-<appareil> ») dans l'espace privé de l'utilisateur,
    iCloud sur iPhone (CloudKit, base privée), dossier caché de l'appli dans Google Drive sur Android, et lit ceux des autres.
    Aucun fichier n'est écrit par deux appareils : il n'y a donc jamais d'écrasement, seulement des fusions.
    Le module natif FloussiSync (mobile/plugins/floussi-sync) ne sait que lister, lire, écrire et supprimer ces fichiers.
@@ -271,7 +271,7 @@ function syErrText(c) {
     case "gone": return L("Les données en ligne ont été supprimées ou le compte a changé : la synchronisation est arrêtée sur cet appareil. Vos données y sont toujours.");
     case "offline": return L("Pas de connexion. La synchronisation reprendra toute seule.");
     case "quota": return PLATFORM === "android" ? L("Votre espace Google Drive est plein. Libérez de la place pour reprendre la synchronisation.") : L("Votre espace iCloud est plein. Libérez de la place pour reprendre la synchronisation.");
-    case "version": return L("Un autre appareil utilise une version plus récente de Floussi. Mettez l'appli à jour ici.");
+    case "version": return L("Un autre appareil utilise une version plus récente de MoneyOasis. Mettez l'appli à jour ici.");
     case "auth": case "noaccount": return PLATFORM === "android" ? L("Reconnectez votre compte Google pour reprendre la synchronisation.") : L("Connectez-vous à iCloud dans les réglages de l'iPhone, puis réessayez.");
     default: return L("La synchronisation n'a pas abouti. Elle sera retentée automatiquement.");
   }
@@ -281,9 +281,9 @@ function syWhen(t) { const d = new Date(t), hm = new Intl.DateTimeFormat(LOCALE,
 function vSynchro() {
   const back = backLink("reglages");
   const same = PLATFORM === "android" ? L("Vos appareils Android connectés au même compte Google affichent les mêmes comptes.") : L("Vos appareils Apple connectés au même compte iCloud affichent les mêmes comptes.");
-  if (!NATIVE || !SYP()) return back + `<div class="card"><p style="margin:0">${NATIVE ? L("Mettez Floussi à jour pour synchroniser vos appareils.") : L("La synchronisation est disponible dans l'appli installée.")}</p></div>`;
+  if (!NATIVE || !SYP()) return back + `<div class="card"><p style="margin:0">${NATIVE ? L("Mettez MoneyOasis à jour pour synchroniser vos appareils.") : L("La synchronisation est disponible dans l'appli installée.")}</p></div>`;
   if (!isPro()) return back + proTeaser(L("Synchronisation entre vos appareils"), same, "sync");
-  const priv = `<p class="hint">${PLATFORM === "android" ? L("Les données passent par un dossier caché de votre propre Google Drive, réservé à Floussi. Floussi n'a pas de serveur et ne voit ni vos fichiers ni vos comptes.") : L("Les données passent par votre propre espace iCloud privé. Floussi n'a pas de serveur et ne voit pas vos comptes.")}</p>`;
+  const priv = `<p class="hint">${PLATFORM === "android" ? L("Les données passent par un dossier caché de votre propre Google Drive, réservé à MoneyOasis. MoneyOasis n'a pas de serveur et ne voit ni vos fichiers ni vos comptes.") : L("Les données passent par votre propre espace iCloud privé. MoneyOasis n'a pas de serveur et ne voit pas vos comptes.")}</p>`;
   if (!P.sync) return back + `<div class="card" style="display:flex;flex-direction:column;gap:12px"><p style="margin:0"><b>${same}</b></p>
     <p class="hint">${L("Une opération saisie sur l'un apparaît sur l'autre, même si les deux ont été modifiés hors connexion.")}</p>${priv}
     ${P.syncMsg || syErr ? `<p class="hint" role="status">${syErrText(P.syncMsg)}</p>` : ""}
@@ -294,7 +294,7 @@ function vSynchro() {
     ${last ? `<p class="hint">${L("Dernière vérification : ")}${esc(syWhen(last))}</p>` : ""}
     ${syErr === "auth" || syErr === "noaccount" ? `<button type="button" class="btn" data-act="sync-on">${L("Se reconnecter")}</button>` : `<button type="button" class="btn ghost" data-act="sync-now" ${syBusy ? "disabled" : ""}>${L("Synchroniser maintenant")}</button>`}</div>
     <h2 class="sec-h">${L("Appareils reliés")}</h2><ul class="card rows">${row(P.syncName, L("Cet appareil"))}${peers.map(p => row(p.n, L("Dernière modification reçue : ") + esc(p.at ? syWhen(p.at) : "–"))).join("")}</ul>
-    ${peers.length ? "" : `<p class="hint">${L("Sur votre autre appareil, installez Floussi, puis activez la synchronisation au même endroit.")}</p>`}
+    ${peers.length ? "" : `<p class="hint">${L("Sur votre autre appareil, installez MoneyOasis, puis activez la synchronisation au même endroit.")}</p>`}
     ${priv}<p class="hint">${L("Les couleurs, la langue, le code et les rappels restent propres à chaque appareil.")} <a class="link" href="#donnees">${L("Revenir à une copie précédente")}</a></p>
     <button type="button" class="btn ghost" data-act="sync-off">${L("Arrêter sur cet appareil")}</button>
     <button type="button" class="btn danger" data-act="sync-wipe">${L("Supprimer les données en ligne")}</button>`;

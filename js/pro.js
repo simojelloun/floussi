@@ -1,5 +1,5 @@
 "use strict";
-/* ================= Floussi Pro (abonnement, applis App Store et Google Play) =================
+/* ================= MoneyOasis Pro (abonnement, applis App Store et Google Play) =================
    - Version web : tout est gratuit, isPro() vaut toujours vrai.
    - Version installée : l'abonnement est vérifié sur le téléphone par le module
      @capgo/native-purchases (StoreKit 2 / Google Play Billing), sans serveur.
@@ -8,7 +8,7 @@
      analyse détaillée, bilan PDF), au-delà de 3 comptes, 2 devises, 3 budgets et 1 daret, et personnalisation (style, couleurs, images de catégories).
      Les données déjà saisies restent toujours visibles et modifiables. */
 const PRO_IOS = "floussi_pro_annuel", PRO_AND = "floussi_pro", PRO_PLAN = "annuel", PRO_LIFE = "floussi_pro_a_vie";
-/* conditions d'utilisation : contrat standard d'Apple sur iPhone ; page de Floussi ailleurs (jamais de lien Apple dans l'appli Android) */
+/* conditions d'utilisation : contrat standard d'Apple sur iPhone ; page de MoneyOasis ailleurs (jamais de lien Apple dans l'appli Android) */
 const PLATFORM = NATIVE && typeof window.Capacitor.getPlatform === "function" ? window.Capacitor.getPlatform() : "web";
 const PRO_TERMS = PLATFORM === "android" ? "https://simojelloun.github.io/floussi/conditions.html" : "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/", PRO_PRIVACY = "https://simojelloun.github.io/floussi/confidentialite.html";
 const PRO_GRACE = 3 * 864e5;
@@ -28,7 +28,7 @@ async function proCode() {
   let h = "";
   try { h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v)))].map(b => b.toString(16).padStart(2, "0")).join(""); } catch (e) {}
   if (h !== WEB_KEY) { toast(L("Ce code n'est pas reconnu.")); return el.focus(); }
-  P.wp = h; savePrefs(); applyPrefs(); closeSheet(); render(); toast(L("Merci ! Floussi Pro est activé."));
+  P.wp = h; savePrefs(); applyPrefs(); closeSheet(); render(); toast(L("Merci ! MoneyOasis Pro est activé."));
 }
 function isPro() {
   if (!NATIVE) return P.wp === WEB_KEY;
@@ -76,7 +76,7 @@ function proOffersHtml() {
   const life = proLife && proPlan === "vie", yr = yp ? `${yp} ${L("par an")}` : "";
   const card = (k, t, price, sub) => `<button type="button" class="pro-plan" role="radio" aria-checked="${proPlan === k}" data-act="pro-plan" data-plan="${k}" ${dis}><span class="pp-t">${t}</span><b class="num">${price}</b><small>${sub}</small></button>`;
   return `${proLife ? `<div class="pro-plans" role="radiogroup" aria-label="${L("Formule")}">${card("an", L("Annuel"), yp, tr ? L("Essai gratuit") : L("Renouvelé chaque année"))}${card("vie", L("À vie"), lp, L("Un seul paiement"))}</div>` : ""}
-    <button type="button" class="btn pro-offer" id="pro-buy" data-act="pro-buy" data-plan="${life ? "vie" : "an"}" ${dis}><b>${life ? L("Acheter à vie") : tr ? L("Essayer gratuitement pendant ") + proTrialText(tr) : L("S'abonner à Floussi Pro")}</b><small>${life ? (lp ? lp + " · " : "") + L("Un seul paiement, sans abonnement.") : yr ? (tr ? L("puis ") : "") + yr : L("Prix affiché par") + " " + (PLATFORM === "android" ? "Google Play" : "App Store") + "."}</small></button>`;
+    <button type="button" class="btn pro-offer" id="pro-buy" data-act="pro-buy" data-plan="${life ? "vie" : "an"}" ${dis}><b>${life ? L("Acheter à vie") : tr ? L("Essayer gratuitement pendant ") + proTrialText(tr) : L("S'abonner à MoneyOasis Pro")}</b><small>${life ? (lp ? lp + " · " : "") + L("Un seul paiement, sans abonnement.") : yr ? (tr ? L("puis ") : "") + yr : L("Prix affiché par") + " " + (PLATFORM === "android" ? "Google Play" : "App Store") + "."}</small></button>`;
 }
 function proPick(plan) {
   proPlan = plan === "vie" ? "vie" : "an";
@@ -89,7 +89,7 @@ function proLock(realHtml, label, why) {
   return `<button type="button" class="pro-lock" data-act="pro" data-why="${esc(why || "")}" data-unlock="${esc(realHtml)}"><span class="pl-t">${label}</span><span class="pro-badge">Pro</span></button>`;
 }
 /* encart d'une vue réservée (prévisions, analyse, bilan) */
-const proTeaser = (title, text, why) => `<div class="card pro-teaser"><div class="pt-h"><b>${title}</b><span class="pro-badge">Pro</span></div><p>${text}</p><button type="button" class="btn" data-act="pro" data-why="${esc(why || "")}">${L("Découvrir Floussi Pro")}</button></div>`;
+const proTeaser = (title, text, why) => `<div class="card pro-teaser"><div class="pt-h"><b>${title}</b><span class="pro-badge">Pro</span></div><p>${text}</p><button type="button" class="btn" data-act="pro" data-why="${esc(why || "")}">${L("Découvrir MoneyOasis Pro")}</button></div>`;
 /* encart Pro qui montre le vrai contenu de l'utilisateur : net au début, flouté ensuite (real = le graphique ou les chiffres) */
 const proPeek = (title, real, text, cta, why) => `<div class="card pro-teaser"><div class="pt-h"><b>${title}</b><span class="pro-badge">Pro</span></div>
   <div class="pro-peek"><div class="pp-real" inert aria-hidden="true">${real}</div><div class="pp-veil" aria-hidden="true"></div></div>
@@ -107,7 +107,7 @@ function eomCard() {
     <p class="eom-l">${rate > 0 ? esc(Lf("Vous avez gardé {n} % de vos revenus.", {n: rate})) : esc(Lf("Vous avez dépensé {v}.", {v: fmtH(f.dep, dc)}))}</p>
     <ul class="plain eom-r">${sp.map(([c, v]) => `<li style="--cc:${esc(cat(c)?.color || "var(--s2)")}"><span>${esc(catName(c))}</span><span class="track" aria-hidden="true"><i style="width:${Math.max(4, v / sp[0][1] * 100)}%"></i></span><b class="num">${fmtH(v, dc)}</b></li>`).join("")}</ul>
     <p class="eom-p"><span>${L("Bilan complet en PDF")}</span><span class="pro-badge">Pro</span></p>
-    <div class="actions"><button type="button" class="btn ghost" data-act="eom-later">${L("Plus tard")}</button><button type="button" class="btn" data-act="pro" data-why="bilan">${L("Découvrir Floussi Pro")}</button></div></section>`;
+    <div class="actions"><button type="button" class="btn ghost" data-act="eom-later">${L("Plus tard")}</button><button type="button" class="btn" data-act="pro" data-why="bilan">${L("Découvrir MoneyOasis Pro")}</button></div></section>`;
 }
 /* bouton d'ajout limité : au-delà de `max` éléments, il devient un bouton Pro */
 function proLimit(realHtml, label, why, n, max, one, many) {
@@ -154,17 +154,17 @@ const PRO_LIST = () => [
 function proHtml(why) {
   const p = P.pro, on = isPro();
   const lim = {acc: L("La version gratuite est limitée à 3 comptes."), cur: L("La version gratuite est limitée à 2 devises."), bud: L("La version gratuite est limitée à 3 budgets."), dar: L("La version gratuite est limitée à 1 daret.")}[why];
-  const status = on ? `<p class="pro-on">✓ ${L("Floussi Pro est actif")}${p && p.life ? L(" à vie") : ""}${p && p.until ? `${p.renew === 0 ? L(" jusqu'au ") : L(", renouvellement le ")}${esc(longDate(p.until.slice(0, 10)))}` : ""}.</p>` : "";
+  const status = on ? `<p class="pro-on">✓ ${L("MoneyOasis Pro est actif")}${p && p.life ? L(" à vie") : ""}${p && p.until ? `${p.renew === 0 ? L(" jusqu'au ") : L(", renouvellement le ")}${esc(longDate(p.until.slice(0, 10)))}` : ""}.</p>` : "";
   const store = PLATFORM === "android" ? "Google Play" : "Apple";
-  return head("Floussi Pro") + `<div class="pro-sheet">
-    ${lim && !on ? `<p class="pro-why">${lim}</p>` : ""}<div class="pro-hero"><p class="pro-h">${L("Voyez venir la fin du mois")}</p><p class="pro-lead">${L("Floussi reste gratuit. Pro ajoute les outils avancés et la personnalisation.")}</p></div>${status}
+  return head("MoneyOasis Pro") + `<div class="pro-sheet">
+    ${lim && !on ? `<p class="pro-why">${lim}</p>` : ""}<div class="pro-hero"><p class="pro-h">${L("Voyez venir la fin du mois")}</p><p class="pro-lead">${L("MoneyOasis reste gratuit. Pro ajoute les outils avancés et la personnalisation.")}</p></div>${status}
     <ul class="plain pro-top">${PRO_TOP().map(([i, t, d]) => `<li><span class="pi">${proIco(i)}</span><span><b>${t}</b><small>${d}</small></span></li>`).join("")}</ul>
     <details class="pro-all"><summary>${L("Voir tout ce que comprend Pro")}</summary>
       <ul class="pro-list">${PRO_LIST().map(([t, d]) => `<li><b>${t}</b><small>${d}</small></li>`).join("")}</ul>
       <p class="pro-free">${L("Toujours gratuits : opérations illimitées, catégories, statistiques par catégorie, récurrentes, prêts et dettes, zakat, import CSV, code et Face ID, sauvegardes.")}</p></details>
-    ${!NATIVE ? (on ? "" : `<p class="pro-web">${L("Floussi Pro s'achète dans l'appli Floussi pour iPhone ou Android. Sur le web, Floussi reste en version gratuite.")}</p>
+    ${!NATIVE ? (on ? "" : `<p class="pro-web">${L("MoneyOasis Pro s'achète dans l'appli MoneyOasis pour iPhone ou Android. Sur le web, MoneyOasis reste en version gratuite.")}</p>
     <details class="pro-all pro-codebox"><summary>${L("J'ai un code d'accès")}</summary><div class="f"><label for="pro-code">${L("Code d'accès")}</label><input id="pro-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"></div>
-      <button type="button" class="btn" data-act="pro-code">${L("Activer Floussi Pro")}</button></details>`)
+      <button type="button" class="btn" data-act="pro-code">${L("Activer MoneyOasis Pro")}</button></details>`)
       : on ? (p && p.life ? "" : `<button type="button" class="btn ghost" data-act="pro-manage">${L("Gérer mon abonnement")}</button>`)
       : `<div class="pro-offers" id="pro-price" aria-live="polite">${proOffersHtml()}</div>
     <button type="button" class="link pro-rest" data-act="pro-restore">${L("Restaurer mes achats")}</button>`}
@@ -199,7 +199,7 @@ async function proBuy(plan) {
   try {
     await np.purchaseProduct(plan === "vie" ? {productIdentifier: PRO_LIFE, productType: "inapp"} : PLATFORM === "android" ? {productIdentifier: PRO_AND, planIdentifier: PRO_PLAN, productType: "subs"} : {productIdentifier: PRO_IOS, productType: "subs"});
     await proRefresh();
-    if (isPro()) { proBusy = false; applyPrefs(); closeSheet(); render(); toast(L("Merci ! Floussi Pro est activé.")); }
+    if (isPro()) { proBusy = false; applyPrefs(); closeSheet(); render(); toast(L("Merci ! MoneyOasis Pro est activé.")); }
   } catch (e) {
     const m = String((e && (e.code || e.message)) || e);
     if (!/cancel/i.test(m)) toast(L("L'achat n'a pas abouti. Réessayez plus tard."));
@@ -209,8 +209,8 @@ async function proRestore() {
   const np = NPUR(); if (!np) return;
   try { await np.restorePurchases(); } catch (e) {}
   await proRefresh();
-  if (isPro()) { applyPrefs(); closeSheet(); render(); toast(L("Floussi Pro retrouvé")); }
-  else toast(L("Aucun achat Floussi Pro trouvé pour ce compte."));
+  if (isPro()) { applyPrefs(); closeSheet(); render(); toast(L("MoneyOasis Pro retrouvé")); }
+  else toast(L("Aucun achat MoneyOasis Pro trouvé pour ce compte."));
 }
 async function proManage() { const np = NPUR(); if (np) { try { await np.manageSubscriptions(); } catch (e) {} } }
 

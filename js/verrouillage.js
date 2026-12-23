@@ -23,7 +23,7 @@ let bioKind = "";
 const bioName = () => bioKind === "face" ? (IS_APPLE ? L("Face ID") : L("Reconnaissance du visage")) : bioKind === "finger" ? (IS_APPLE ? L("Touch ID") : L("Empreinte digitale")) : L("Face ID ou l'empreinte");
 async function nativeVerify() {
   const nb = NBIO(); if (!nb) return false;
-  try { await nb.verifyIdentity({reason: L("Déverrouiller Floussi"), title: L("Déverrouiller Floussi"), subtitle: "", description: "", negativeButtonText: L("Utiliser le code"), useFallback: false, maxAttempts: 3}); return true; }
+  try { await nb.verifyIdentity({reason: L("Déverrouiller MoneyOasis"), title: L("Déverrouiller MoneyOasis"), subtitle: "", description: "", negativeButtonText: L("Utiliser le code"), useFallback: false, maxAttempts: 3}); return true; }
   catch (e) { return false; }
 }
 /* propose Face ID tout de suite à l'ouverture (version installée seulement : le navigateur exige un geste) */
@@ -42,13 +42,13 @@ function renderLock(mode, msg) {
   const lk = $("#lock"), logo = ($(".brand .logo") || {}).outerHTML || "";
   if (mode === "forgot") {
     lk.innerHTML = `<div class="lock-in"><div class="lock-logo">${logo}</div><h2 id="lock-t" tabindex="-1">${L("Code oublié ?")}</h2>
-      <p class="lock-txt">${L("Sans le code, la seule solution est d'effacer les données de Floussi sur cet appareil. Vous pourrez ensuite restaurer un fichier de sauvegarde.")}</p>
+      <p class="lock-txt">${L("Sans le code, la seule solution est d'effacer les données de MoneyOasis sur cet appareil. Vous pourrez ensuite restaurer un fichier de sauvegarde.")}</p>
       <div class="actions vert" style="width:100%;max-width:300px"><button type="button" class="btn danger" data-act="lock-erase">${L("Effacer les données et le code")}</button><button type="button" class="btn ghost" data-act="lock-back">${L("Retour")}</button></div></div>`;
     $("#lock-t").focus(); return;
   }
   const n = P.lock.len, bio = P.lock.bio && bioAvail;
   const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", bio ? "bio" : "", "0", "del"];
-  lk.innerHTML = `<div class="lock-in"><div class="lock-logo">${logo}</div><h2 id="lock-t" tabindex="-1">${L("Floussi est verrouillée")}</h2>
+  lk.innerHTML = `<div class="lock-in"><div class="lock-logo">${logo}</div><h2 id="lock-t" tabindex="-1">${L("MoneyOasis est verrouillée")}</h2>
     <p class="lock-txt" id="lock-msg" aria-live="assertive">${esc(msg || L("Entrez votre code"))}</p>
     <div class="dots" id="dots" aria-hidden="true">${[...Array(n)].map((_, i) => `<i class="${i < pinBuf.length ? "on" : ""}"></i>`).join("")}</div>
     <p class="sr" id="lock-count" aria-live="polite"></p>
@@ -83,8 +83,8 @@ function unlock() {
 async function bioRegister() {
   if (NATIVE) { if (!(await nativeVerify())) return false; P.lock.bio = "natif"; savePrefs(); return true; }
   try {
-    const cred = await navigator.credentials.create({publicKey: {challenge: crypto.getRandomValues(new Uint8Array(32)), rp: {name: "Floussi"},
-      user: {id: crypto.getRandomValues(new Uint8Array(16)), name: "flousi", displayName: "Floussi"},
+    const cred = await navigator.credentials.create({publicKey: {challenge: crypto.getRandomValues(new Uint8Array(32)), rp: {name: "MoneyOasis"},
+      user: {id: crypto.getRandomValues(new Uint8Array(16)), name: "flousi", displayName: "MoneyOasis"},
       pubKeyCredParams: [{type: "public-key", alg: -7}, {type: "public-key", alg: -257}],
       authenticatorSelection: {authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged"}, timeout: 60000}});
     P.lock.bio = b64(cred.rawId); savePrefs(); return true;
@@ -112,13 +112,13 @@ function openPin(mode) {
     const a = $("#pin-new").value, b = $("#pin-new2").value;
     if (!/^\d{4,6}$/.test(a)) return err(L("Le code doit contenir 4 à 6 chiffres."), "pin-new");
     if (a !== b) return err(L("Les deux codes ne sont pas identiques."), "pin-new2");
-    await setPin(a); closeSheet(); render(); toast(mode === "on" ? L("Code activé : Floussi le demandera à l'ouverture.") : L("Code modifié"));
+    await setPin(a); closeSheet(); render(); toast(mode === "on" ? L("Code activé : MoneyOasis le demandera à l'ouverture.") : L("Code modifié"));
   });
 }
 function vVerrouillage() {
   const on = LOCK(), delays = [[0, L("Immédiatement")], [1, L("Après 1 minute")], [5, L("Après 5 minutes")], [15, L("Après 15 minutes")]];
   return backLink("reglages") + `<div class="card" style="display:flex;flex-direction:column;gap:12px">
-    <p style="margin:0;color:var(--ink-2)">${on ? L("Le code est activé : Floussi le demande à l'ouverture.") : L("Protégez l'accès à Floussi par un code de 4 à 6 chiffres.")}</p>
+    <p style="margin:0;color:var(--ink-2)">${on ? L("Le code est activé : MoneyOasis le demande à l'ouverture.") : L("Protégez l'accès à MoneyOasis par un code de 4 à 6 chiffres.")}</p>
     ${on ? `<label class="f"><span>${L("Verrouiller quand l'appli passe en arrière-plan")}</span><select id="lock-delay">${delays.map(([v, l]) => `<option value="${v}" ${(P.lock.delay || 0) === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       ${bioAvail ? `<label class="check"><input type="checkbox" id="lock-bio" ${P.lock.bio ? "checked" : ""}><span>${L("Déverrouiller avec")} ${esc(bioName())}</span></label>` : `<p class="hint">${NATIVE ? L("Face ID ou l'empreinte ne sont pas réglés sur ce téléphone. Activez-les dans les réglages du téléphone, puis revenez ici.") : L("Face ID ou l'empreinte ne sont pas disponibles ici. Ils fonctionnent dans la version installée depuis GitHub.")}</p>`}
       <div class="actions vert"><button type="button" class="btn" data-act="lock-now">${L("Verrouiller maintenant")}</button><button type="button" class="btn ghost" data-act="pin-change">${L("Changer le code")}</button><button type="button" class="btn danger" data-act="pin-off">${L("Désactiver le code")}</button></div>`

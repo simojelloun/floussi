@@ -1,9 +1,9 @@
-# Widget Floussi sur l'écran d'accueil
+# Widget MoneyOasis sur l'écran d'accueil
 
 Le widget affiche le **solde par devise** (jusqu'à 3) et les **dépenses du mois**, avec un bouton **« + Dépense »** qui ouvre directement la saisie d'une dépense.
 
 - Les textes suivent la langue de l'appli (français, anglais, espagnol, arabe de droite à gauche) et le bouton prend la couleur choisie dans Réglages › Apparence.
-- **Si un code de verrouillage est activé, aucun montant n'est affiché** (« •••• » et « Solde masqué : code activé ») : le solde ne doit pas être lisible sur un téléphone verrouillé par Floussi. « + Dépense » reste disponible et passe par le code.
+- **Si un code de verrouillage est activé, aucun montant n'est affiché** (« •••• » et « Solde masqué : code activé ») : le solde ne doit pas être lisible sur un téléphone verrouillé par MoneyOasis. « + Dépense » reste disponible et passe par le code.
 - Le widget se met à jour chaque fois qu'on quitte l'appli, et au plus tard toutes les 30 minutes.
 - Rien ne quitte le téléphone : l'appli écrit un petit fichier `floussi/widget.json` (déjà mis en forme, voir `js/widget.js`) que le widget se contente d'afficher.
 
@@ -19,7 +19,7 @@ npm run mettre-a-jour      (ou « npm run preparer-android » si le dossier andr
 npm run ouvrir-android
 ```
 
-Lancez l'appli (▶), quittez-la, puis sur l'écran d'accueil : appui long › **Widgets** › **Floussi**. Le script a ajouté le widget (`FloussiWidget.java`, mise en page, déclaration dans `AndroidManifest.xml`) et une `MainActivity.java` qui le redessine en quittant l'appli.
+Lancez l'appli (▶), quittez-la, puis sur l'écran d'accueil : appui long › **Widgets** › **MoneyOasis**. Le script a ajouté le widget (`FloussiWidget.java`, mise en page, déclaration dans `AndroidManifest.xml`) et une `MainActivity.java` qui le redessine en quittant l'appli.
 
 ## iPhone : automatique (recommandé)
 
@@ -33,7 +33,7 @@ npm run ouvrir-ios
 
 `npm run widget-ios` (script `scripts/ajouter-widget-ios.rb`) ajoute au projet Xcode la cible **FloussiWidgetExtension**, le groupe d'applis `group.io.github.simojelloun.floussi` sur l'appli et sur le widget, et intègre le widget dans l'appli. On peut le relancer sans risque. Il ajoute aussi `PrivacyInfo.xcprivacy` à l'appli. Avec `FLOUSSI_TEAM=<Team ID> npm run widget-ios`, il règle en plus la Team des deux cibles (sinon, choisissez-la dans Xcode). Un compte développeur payant est nécessaire pour le groupe d'applis.
 
-Il reste à faire dans Xcode : **Signing & Capabilities** › choisir votre **Team** pour la cible **App**, puis pour **FloussiWidgetExtension** ; puis ▶ sur votre iPhone. Quittez l'appli une fois, puis appui long sur l'écran d'accueil › **+** › **Floussi**.
+Il reste à faire dans Xcode : **Signing & Capabilities** › choisir votre **Team** pour la cible **App**, puis pour **FloussiWidgetExtension** ; puis ▶ sur votre iPhone. Quittez l'appli une fois, puis appui long sur l'écran d'accueil › **+** › **MoneyOasis**.
 
 ### En secours : à la main dans Xcode
 

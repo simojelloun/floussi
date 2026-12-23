@@ -5,7 +5,7 @@ import android.os.Looper;
 
 import com.getcapacitor.BridgeActivity;
 
-// Floussi : en quittant l'appli, le widget de l'écran d'accueil est redessiné avec le dernier solde.
+// MoneyOasis : en quittant l'appli, le widget de l'écran d'accueil est redessiné avec le dernier solde.
 // (Fichier écrit par mobile/scripts/configurer-natif.mjs.)
 public class MainActivity extends BridgeActivity {
     @Override

@@ -28,7 +28,7 @@ test("la carte reprend les chiffres de l'année et se partage en image", async (
   await expect.poll(() => page.evaluate(() => window.__img)).toBeTruthy();
   const img = await page.evaluate(() => window.__img);
   expect(img.type).toBe("image/png");
-  expect(img.name).toMatch(/^floussi-\d{4}\.png$/);
+  expect(img.name).toMatch(/^moneyoasis-\d{4}\.png$/);
   expect(img.size).toBeGreaterThan(20000);
   // année précédente : la flèche suivante revient à l'année du départ
   const y0 = await page.evaluate(() => yrY);

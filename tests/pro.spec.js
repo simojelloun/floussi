@@ -1,4 +1,4 @@
-// Floussi Pro : abonnement dans l'appli installée (module d'achat simulé). Sur le web, tout reste gratuit.
+// MoneyOasis Pro : abonnement dans l'appli installée (module d'achat simulé). Sur le web, tout reste gratuit.
 const { test, expect } = require("@playwright/test");
 const { jourFixe, ouvrir, commencer, toast, sansErreur } = require("./aide");
 
@@ -34,7 +34,7 @@ test("sur le web sans code : version gratuite, Pro ne s'y achète pas, un mauvai
   await page.keyboard.press("Escape");
   await page.evaluate(() => { location.hash = "reglages"; });
   await page.click("#view .pro-ban");
-  await expect(page.locator("#sheet")).toContainText("s'achète dans l'appli Floussi pour iPhone ou Android");
+  await expect(page.locator("#sheet")).toContainText("s'achète dans l'appli MoneyOasis pour iPhone ou Android");
   await expect(page.locator("#pro-buy")).toHaveCount(0);
   await expect(page.locator('#sheet [data-act="pro-restore"]')).toHaveCount(0);
   await page.locator("#sheet .pro-codebox summary").click();
@@ -66,7 +66,7 @@ test("appli installée sans abonnement : outils avancés verrouillés, la saisie
   await expect(page.locator("#sheet .pro-lock")).toHaveCount(3); // répartition, étiquettes, photo
   await expect(page.locator("#f-split")).toHaveCount(0);
   await page.click('#sheet [data-why="split"]');
-  await expect(page.locator("#sheet-title")).toHaveText(/Floussi Pro/);
+  await expect(page.locator("#sheet-title")).toHaveText(/MoneyOasis Pro/);
   await expect(page.locator("#pro-price")).toContainText("7,99 €");
   await expect(page.locator("#sheet")).toContainText("Restaurer mes achats");
   await expect(page.locator("#sheet a", { hasText: "Conditions d'utilisation" })).toHaveCount(1);
@@ -83,7 +83,7 @@ test("s'abonner débloque tout de suite, sans perdre la saisie", async ({ page }
   await page.locator("#f-more summary").click();
   await page.click('#sheet [data-why="photo"]');
   await page.click("#pro-buy");
-  await expect.poll(() => toast(page)).toContain("Floussi Pro est activé");
+  await expect.poll(() => toast(page)).toContain("MoneyOasis Pro est activé");
   expect(await page.evaluate(() => isPro())).toBe(true);
   expect(await page.evaluate(() => __appels.find(a => a[0] === "achat")[1])).toMatchObject({productIdentifier: "floussi_pro_annuel", productType: "subs"});
   await expect(page.locator("#f-amt")).toHaveValue("42");
@@ -98,7 +98,7 @@ test("abonnement déjà actif : tout est disponible, et l'abonnement se gère de
   await page.evaluate(() => { location.hash = "reglages"; });
   await expect(page.locator('[data-act="pro"]')).toContainText("Actif");
   await page.click('[data-act="pro"]');
-  await expect(page.locator("#sheet")).toContainText("Floussi Pro est actif");
+  await expect(page.locator("#sheet")).toContainText("MoneyOasis Pro est actif");
   await page.click('[data-act="pro-manage"]');
   expect(await page.evaluate(() => __appels.some(a => a[0] === "gerer"))).toBe(true);
   sansErreur(page);
@@ -124,7 +124,7 @@ test("vues réservées : prévisions, analyse, bilan ; l'import CSV est gratuit"
   await expect(page.locator('#view .ana-menu [data-act="pro"][data-why="ana"]')).toHaveCount(7);
   await expect(page.locator('#view [data-act="ana"]')).toHaveCount(0);
   await page.locator('#view .ana-menu [data-act="pro"]').first().click();
-  await expect(page.locator("#sheet")).toContainText("Floussi Pro");
+  await expect(page.locator("#sheet")).toContainText("MoneyOasis Pro");
   await page.keyboard.press("Escape");
   await page.evaluate(() => { location.hash = "bilan"; });
   await expect(page.locator("#view .pro-teaser")).toContainText("Bilan du mois");
@@ -228,7 +228,7 @@ test("version gratuite : la première daret se crée sans Pro", async ({ page })
   await page.evaluate(() => { location.hash = "prets"; });
   await expect(page.locator('#view [data-act="dar-new"]')).toBeVisible();
   await page.click('#view [data-act="dar-new"]');
-  await expect(page.locator("#sheet-title")).not.toHaveText(/Floussi Pro/);
+  await expect(page.locator("#sheet-title")).not.toHaveText(/MoneyOasis Pro/);
   sansErreur(page);
 });
 
@@ -257,7 +257,7 @@ test("sans essai : bouton « S'abonner »", async ({ page }) => {
   await natif(page, { essai: false });
   await page.evaluate(() => { location.hash = "reglages"; });
   await page.click('[data-act="pro"]');
-  await expect(page.locator("#pro-buy")).toContainText("S'abonner à Floussi Pro");
+  await expect(page.locator("#pro-buy")).toContainText("S'abonner à MoneyOasis Pro");
   await expect(page.locator("#pro-buy")).toContainText("7,99 € par an");
   sansErreur(page);
 });
@@ -273,16 +273,16 @@ test("achat à vie : un seul paiement, Pro sans date de fin ni abonnement à gé
   await expect(page.locator('.pro-plan[data-plan="vie"]')).toHaveAttribute("aria-checked", "true");
   await expect(page.locator("#pro-buy")).toContainText("Acheter à vie");
   await page.click("#pro-buy");
-  await expect.poll(() => toast(page)).toContain("Floussi Pro est activé");
+  await expect.poll(() => toast(page)).toContain("MoneyOasis Pro est activé");
   expect(await page.evaluate(() => __appels.find(a => a[0] === "achat")[1])).toMatchObject({productIdentifier: "floussi_pro_a_vie", productType: "inapp"});
   expect(await page.evaluate(() => [isPro(), P.pro.life, P.pro.until])).toEqual([true, 1, ""]);
   await page.click('[data-act="pro"]');
-  await expect(page.locator("#sheet")).toContainText("Floussi Pro est actif à vie");
+  await expect(page.locator("#sheet")).toContainText("MoneyOasis Pro est actif à vie");
   await expect(page.locator('[data-act="pro-manage"]')).toHaveCount(0);
   sansErreur(page);
 });
 
-test("changer de téléphone : lien depuis Floussi Pro, restaurer, cas iPhone vers Android", async ({ page }) => {
+test("changer de téléphone : lien depuis MoneyOasis Pro, restaurer, cas iPhone vers Android", async ({ page }) => {
   await natif(page);
   await page.evaluate(() => { location.hash = "reglages"; });
   await page.click('[data-act="pro"][data-why="menu"]');
@@ -310,7 +310,7 @@ test("version gratuite : un compte dans une 3e devise ouvre l'offre Pro", async 
   await page.evaluate(() => { const s = document.getElementById("f-cur"); s.value = "GBP"; s.dispatchEvent(new Event("change", {bubbles: true})); });
   await page.fill("#f-newrate", "12,8");
   await page.click('#sheet button[type="submit"]');
-  await expect(page.locator("#sheet")).toContainText("Floussi Pro");
+  await expect(page.locator("#sheet")).toContainText("MoneyOasis Pro");
   expect(await page.evaluate(() => S.meta.currencies.length)).toBe(2);
   expect(await page.evaluate(() => S.meta.accounts.length)).toBe(1);
   expect(page.erreurs).toEqual([]);
@@ -327,7 +327,7 @@ test("accueil : la carte de fin de mois s'affiche les premiers jours du mois et 
   await expect(carte.locator(".eom-r li")).not.toHaveCount(0);
   await expect(carte).toContainText("Bilan complet en PDF");
   await carte.locator('[data-act="pro"]').click();
-  await expect(page.locator("#sheet")).toContainText("Floussi Pro");
+  await expect(page.locator("#sheet")).toContainText("MoneyOasis Pro");
   await page.keyboard.press("Escape");
   await carte.locator('[data-act="eom-later"]').click();
   await expect(page.locator("#view .eom")).toHaveCount(0);
@@ -347,10 +347,10 @@ test("accueil : pas de carte de fin de mois pour un abonné", async ({ page }) =
 test("réglages : bandeau Pro en tête et trois groupes", async ({ page }) => {
   await natif(page);
   await page.evaluate(() => { location.hash = "reglages"; });
-  await expect(page.locator("#view .pro-ban")).toContainText("Passer à Floussi Pro");
+  await expect(page.locator("#view .pro-ban")).toContainText("Passer à MoneyOasis Pro");
   await expect(page.locator("#view h2.sec-h")).toHaveText(["Mon argent", "Mes données", "L'appli"]);
   await expect(page.locator("#view .menu a")).toHaveCount(10);
   await page.click("#view .pro-ban");
-  await expect(page.locator("#sheet")).toContainText("Floussi Pro");
+  await expect(page.locator("#sheet")).toContainText("MoneyOasis Pro");
   sansErreur(page);
 });
