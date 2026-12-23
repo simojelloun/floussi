@@ -72,7 +72,8 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 5. Ajouter un test dans `tests/` (copier un test existant).
    Une nouvelle liste dans `S.meta` s'ajoute aussi à `SY_ARR` (`js/synchro.js`), avec un identifiant par élément : sinon elle est synchronisée d'un bloc et deux ajouts simultanés s'écrasent.
 6. `npm test`, puis envoyer sur GitHub.
-7. Facultatif : augmenter `VERSION` dans `sw.js` pour nettoyer les anciens caches.
+7. Relire, et mettre à jour dans les 4 langues si besoin : `confidentialite.html` (nouvelle donnée, connexion ou permission), le guide de `support.html`, les descriptions des magasins dans `mobile/PUBLICATION.md` ; refaire les captures avec `node outils/captures-stores.mjs`.
+8. Facultatif : augmenter `VERSION` dans `sw.js` pour nettoyer les anciens caches.
 
 ## 4. Tester sur son ordinateur
 
