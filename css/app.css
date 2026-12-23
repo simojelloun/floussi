@@ -533,6 +533,8 @@ div.rank{display:grid}
 .tpls{margin:-4px 0 4px}
 .sugs{display:flex;flex-wrap:wrap;gap:6px;margin-top:-6px}.sugs[hidden]{display:none}
 .sugs .chip{width:22px;height:22px;font-size:12px;border-radius:7px}
+.cauto{flex:none;font-size:12px;font-weight:600;color:var(--ink-2);background:var(--line);border-radius:99px;padding:2px 8px}
+.imp-prev li small{display:block;color:var(--muted);font-size:12px}
 .tpl-save{align-self:flex-start;font-weight:600}
 .ph-row{display:flex;gap:12px;align-items:center}
 .ph-thumb{width:76px;height:76px;border-radius:12px;overflow:hidden;border:1px solid var(--line);padding:0;flex:none}.ph-thumb img{width:100%;height:100%;object-fit:cover;display:block}

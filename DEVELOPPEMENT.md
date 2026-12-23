@@ -41,6 +41,7 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 | `listes.js` | listes déroulantes de l'appli et annonces vocales |
 | `saisie.js` | fenêtres de saisie (opération, compte, catégorie, prêt, budget…) |
 | `import-csv.js` | import de relevés |
+| `propositions.js` | catégorie proposée d'après les libellés déjà saisis (saisie et import) |
 | `sauvegarde.js` | sauvegarde, restauration, export |
 | `zoom.js` | zoom des graphiques |
 | `plein-ecran.js` | graphiques en plein écran |
