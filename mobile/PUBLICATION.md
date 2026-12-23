@@ -146,7 +146,7 @@ PENSÉ POUR LA VIE DE TOUS LES JOURS
 • Français, anglais, espagnol et arabe
 
 MONEYOASIS PREMIUM (FACULTATIF)
-MoneyOasis est gratuit. MoneyOasis Premium ajoute les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions, les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, les photos de tickets et la personnalisation. Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
+MoneyOasis est gratuit. MoneyOasis Premium ajoute les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions, les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, les photos de tickets et la personnalisation (couleurs, styles Verre liquide, Majorelle et Ramadan). Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
 
 MoneyOasis est un outil de suivi personnel. Ce n'est ni une banque, ni un service de prêt, ni un conseil financier : l'appli ne détient pas d'argent et ne fait aucun paiement.
 
@@ -198,7 +198,7 @@ MADE FOR EVERYDAY LIFE
 • French, English, Spanish and Arabic
 
 MONEYOASIS PREMIUM (OPTIONAL)
-MoneyOasis is free. MoneyOasis Premium adds advanced statistics, detailed analysis, printable reports, forecasts, unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt photos and personalization. Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
+MoneyOasis is free. MoneyOasis Premium adds advanced statistics, detailed analysis, printable reports, forecasts, unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt photos and personalization (colors, Liquid glass, Majorelle and Ramadan styles). Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
 
 MoneyOasis is a personal tracking tool. It is not a bank, a lending service or financial advice: the app holds no money and makes no payments.
 

@@ -88,3 +88,31 @@ test("le bouton + s'efface quand on descend dans la page et revient quand on rem
   expect(c[0]).toBe(c[1]);
   sansErreur(page);
 });
+
+for (const mode of ["light", "dark"]) test(`style Ramadan (${mode}) : se choisit dans Apparence, avec ses propres couleurs`, async ({ page }) => {
+  await ouvrir(page, "fr", { accent: "prune", mode });
+  await page.evaluate(() => { location.hash = "apparence"; });
+  await expect(page.locator("#accent-fs")).toBeVisible();
+  await page.locator('label:has(#pstyle-ramadan)').click();
+  await expect(page.locator("html")).toHaveAttribute("data-style", "ramadan");
+  await expect(page.locator("#accent-fs")).toBeHidden();
+  const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim());
+  expect(await accent()).toBe(mode === "dark" ? "#E9B95A" : "#0F5F6B");
+  // le paysage du bandeau se charge vraiment (un SVG mal formé laisserait un vide)
+  expect(await page.evaluate(() => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth > 0); i.onerror = () => r(false); i.src = "css/ramadan.svg"; }))).toBe(true);
+  for (const e of ["accueil", "operations", "stats", "annee"]) { await page.evaluate(e => { location.hash = e; }, e); await expect(page.locator("#view")).not.toBeEmpty(); }
+  await page.evaluate(() => { location.hash = "apparence"; });
+  await page.locator('label:has(#pstyle-classic)').click();
+  await expect(page.locator("#accent-fs")).toBeVisible();
+  await expect(page.locator("#paccent-prune")).toBeChecked();
+  expect(await accent()).toBe(mode === "dark" ? "#B699E8" : "#6A3D9E");
+  sansErreur(page);
+});
+
+test("style Ramadan : réservé à Premium", async ({ page }) => {
+  await ouvrir(page, "fr", { style: "ramadan", wp: "" });
+  await expect(page.locator("html")).not.toHaveAttribute("data-style", /./);
+  await page.evaluate(() => { location.hash = "apparence"; });
+  await expect(page.locator("#pstyle-ramadan")).toBeDisabled();
+  sansErreur(page);
+});

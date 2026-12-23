@@ -1203,3 +1203,38 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px colo
 .how > .hint{margin-top:0}
 /* Signature simojelloun (logo SJ), comme dans Geo Quizz */
 .sjf{display:flex;justify-content:center;margin:26px 0 10px;color:var(--ink);line-height:0;opacity:.9}.sjf svg{display:block;height:52px;width:auto}
+
+/* ================= style « Ramadan » : nuit bleu pétrole, croissant, lanternes =================
+   Couleurs : RAMADAN dans js/preferences.js. Le paysage du bandeau est css/ramadan.svg ; sa ville a la couleur de --hero. */
+:root[data-style="ramadan"]{--rule:#E9B95A;--hero-ink:#FFF8E8;--hero-muted:#B4C6CC;--surface:#FFFDF7;--ink:#10242F;--ink-2:#41555F;--muted:#5A6A72;--line:#E0DBCC;--ram-star:transparent;--yr-accent:#1D5564;--shadow:none}
+:root[data-style="ramadan"][data-mode="dark"],:root[data-style="ramadan"][data-theme="dark"]:not([data-mode="light"]){--surface:#10283A;--ink:#F6EFDF;--ink-2:#C6D0D2;--muted:#9DB0B8;--line:#21405280;--ram-star:rgba(255,233,184,.42)}
+@media (prefers-color-scheme:dark){:root[data-style="ramadan"]:not([data-theme="light"]):not([data-mode="light"]){--surface:#10283A;--ink:#F6EFDF;--ink-2:#C6D0D2;--muted:#9DB0B8;--line:#21405280;--ram-star:rgba(255,233,184,.42)}}
+/* quelques étoiles dans le fond, entre les cartes, en sombre seulement (en clair elles ressembleraient à des taches) */
+:root[data-style="ramadan"] #app{background:
+  radial-gradient(circle at 24px 38px,var(--ram-star) 1.2px,transparent 1.8px) 0 0/173px 211px,
+  radial-gradient(circle at 90px 120px,var(--ram-star) .9px,transparent 1.5px) 0 0/139px 257px,
+  radial-gradient(circle at 60px 20px,var(--ram-star) 1.5px,transparent 2.1px) 0 0/307px 331px,var(--bg)}
+:root[data-style="ramadan"] .top{background:var(--bg)}
+:root[data-style="ramadan"] :is(.card,.tile,.acard,.navb,.icb,.gear){border:1px solid var(--line)}
+:root[data-style="ramadan"] .gear[aria-current]{border-color:var(--accent)}
+/* bandeau : le paysage au-dessus, les soldes dans la ville */
+:root[data-style="ramadan"] .ledger{background:var(--hero);box-shadow:0 12px 28px rgba(7,21,33,.26)}
+:root[data-style="ramadan"] .ledger::after{content:"";position:absolute;inset:0;border:1px solid rgba(233,185,90,.26);border-radius:inherit;pointer-events:none}
+:root[data-style="ramadan"] .ledger::before{content:"";grid-column:1/-1;aspect-ratio:360/108;background:url("ramadan.svg") 50% 0/100% calc(100% + 2px) no-repeat;margin-bottom:-6px}
+:root[data-style="ramadan"] .ledger .eye-b{background:rgba(7,21,33,.42);color:#FFF8E8}
+:root[data-style="ramadan"] .ledger > div:nth-child(2) .lab,:root[data-style="ramadan"] .ledger.one > div .lab{padding-inline-end:0}
+:root[data-style="ramadan"] .ledger > div:nth-child(even){border-inline-start-width:1px}
+/* titres : un petit croissant à la place du trait */
+:root[data-style="ramadan"] :is(.sec-h h2,h2.sec-h)::before{width:13px;height:13px;border-radius:50%;background:none;box-shadow:inset -3.5px 1px 0 0 var(--rule);margin-inline-end:7px;vertical-align:-1px}
+:root[data-style="ramadan"][data-mode="light"] :is(.sec-h h2,h2.sec-h)::before{--rule:#B98324}
+@media (prefers-color-scheme:light){:root[data-style="ramadan"]:not([data-theme="dark"]):not([data-mode="dark"]) :is(.sec-h h2,h2.sec-h)::before{--rule:#B98324}}
+/* barre du bas : la nuit, l'onglet ouvert est éclairé */
+:root[data-style="ramadan"] nav.tabs{background:#0C2233;border-top:1px solid rgba(233,185,90,.35);box-shadow:none}
+:root[data-style="ramadan"] nav.tabs a,:root[data-style="ramadan"] nav.tabs a .ti{color:#B4C6CC}
+:root[data-style="ramadan"] nav.tabs a[aria-current]{color:#FFE3A0}
+:root[data-style="ramadan"] nav.tabs a[aria-current] .ti{background:#E9B95A;color:#0C2233}
+:root[data-style="ramadan"] .fab{background:#E9B95A;color:#0C2233;box-shadow:0 8px 24px rgba(233,185,90,.42)}
+:root{--yr-accent:var(--accent)} /* haut de la carte « Votre année en résumé » (écran et image partagée) */
+:root[data-style="ramadan"] .yr-card{background:linear-gradient(160deg,var(--yr-accent),var(--hero) 58%)}
+/* quatre styles : deux par ligne */
+.seg.wide.seg-style{display:grid;grid-template-columns:1fr 1fr}

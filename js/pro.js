@@ -151,7 +151,7 @@ const PRO_LIST = () => [
   [L("Photo du ticket"), L("Gardez la preuve de chaque achat.")],
   [L("Répartir une dépense"), L("Une addition entre catégories, comptes et amis.")],
   [L("Étiquettes"), L("Retrouvez tout un voyage ou des travaux.")],
-  [L("Personnalisation"), L("Style verre liquide, couleurs, images de catégories.")]
+  [L("Personnalisation"), L("Styles verre liquide, Majorelle et Ramadan, couleurs, images de catégories.")]
 ];
 /* Premium actif : chaque ligne mène à un outil débloqué (icône, écran, titre, où le trouver) */
 const PRO_GO = () => [
