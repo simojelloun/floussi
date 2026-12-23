@@ -29,7 +29,7 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 | `preferences.js` | réglages de l'appareil (`P`, clé `carnet-prefs`) : thème, langue, couleurs |
 | `icones.js` | icônes au trait des catégories (données) |
 | `devises-categories.js` | couleurs et groupes d'icônes |
-| `pro.js` | abonnement MoneyOasis Pro (achat dans l'appli installée ; sur le web, version gratuite, Pro seulement avec le code d'accès personnel dont l'empreinte est `WEB_KEY`) |
+| `pro.js` | abonnement MoneyOasis Premium (achat dans l'appli installée ; sur le web, version gratuite, Premium seulement avec le code d'accès personnel dont l'empreinte est `WEB_KEY`) |
 | `donnees.js` | **structure des données `S`, migration, enregistrement** (localStorage, IndexedDB, fichier natif) |
 | `calculs.js` | soldes, flux, budgets, prêts |
 | `recurrentes.js` | échéances, payée / impayée |
@@ -49,7 +49,7 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 | `evenements.js` | clics, saisies, clavier (`data-act="…"`) |
 | `gestes.js` | balayer pour supprimer, glisser pour trier |
 | `widget.js` | widget de l'écran d'accueil (appli installée) : résumé du solde, ouverture par floussi://depense |
-| `synchro.js` | synchronisation entre appareils (Pro, appli installée) : découpage en fiches, fusion, pierres tombales ; le transport est dans `mobile/plugins/floussi-sync` |
+| `synchro.js` | synchronisation entre appareils (Premium, appli installée) : découpage en fiches, fusion, pierres tombales ; le transport est dans `mobile/plugins/floussi-sync` |
 | `cours.js` | cours des devises mis à jour une fois par jour (Frankfurter), réglage, cours fixés à la main (`c.fix`) |
 | `demarrage.js` | lancement de l'appli |
 

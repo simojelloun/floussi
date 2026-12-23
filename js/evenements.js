@@ -161,7 +161,7 @@ document.addEventListener("click", e => {
   else if (a === "cat-detail") { if (el.dataset.k) statKind = el.dataset.k; openCatDetail(id); }
   else if (a === "fs") fsOpen(el.dataset.k);
   else if (a.startsWith("sync-")) syAction(a, el);
-  else if (a === "pro") openPro(el.dataset.why);
+  else if (a === "pro" || a === "pro-mark") openPro(el.dataset.why);
   else if (a === "pro-buy") proBuy(el.dataset.plan);
   else if (a === "pro-plan") proPick(el.dataset.plan);
   else if (a === "eom-later") { P.eomSeen = shiftMonth(today().slice(0, 7), -1); savePrefs(); render(); $("#title").focus(); }
@@ -169,6 +169,7 @@ document.addEventListener("click", e => {
   else if (a === "go-transfer") { proBack = null; closeSheet(); location.hash = "transfert"; }
   else if (a === "pro-restore") proRestore();
   else if (a === "pro-manage") proManage();
+  else if (a === "pro-go") proGo(el.dataset.h);
   else if (a === "pro-code") proCode();
   else if (a === "fs-close") fsClose();
   else if (a === "zoom") { const z = el.parentElement.previousElementSibling; if (!z || !z.classList.contains("zoomable")) return; const r = z.getBoundingClientRect(), s = zGet(z).s; el.dataset.z === "reset" ? zSet(z, 1, 0, 0) : zAround(z, el.dataset.z === "in" ? s * 1.5 : s / 1.5, r.width / 2, r.height / 2); }

@@ -23,14 +23,14 @@ const src = readdirSync("js").filter(f => f.endsWith(".js") && f !== "traduction
 for (const [f, t] of src) t.split("\n").forEach((l, i) => {
   if (/^\s*(\/\/|\/\*|\*)/.test(l)) return;
   const m = l.match(/L\("[^"]*(Android|Google Play|Google Drive|Play Store)[^"]*"\)/);
-  if (m && !/PLATFORM === "android"|IS_APPLE|!IS_APPLE/.test(l)) bloquant.push(`js/${f}:${i + 1} : « ${m[1]} » affiché aussi sur iPhone (Apple le refuse).`);
+  if (m && !/PLATFORM === "android"|IS_APPLE|!IS_APPLE|NATIVE \?/.test(l)) /* « NATIVE ? » : texte réservé au web ou à l'appli installée, choisi sur la même ligne */ bloquant.push(`js/${f}:${i + 1} : « ${m[1]} » affiché aussi sur iPhone (Apple le refuse).`);
   if (/L\("[^"]*(site web|version web)[^"]*gratuit/.test(l)) bloquant.push(`js/${f}:${i + 1} : ne pas dire dans l'appli que la version web est gratuite (Apple le refuse).`);
 });
 ok.push("Textes de l'appli : aucune mention d'une plateforme concurrente sans condition.");
 
 // 4. Achats : tout ce qu'Apple vérifie sur l'écran d'abonnement
 for (const [motif, nom] of [[/pro-restore/, "bouton « Restaurer mes achats »"], [/PRO_TERMS/, "lien Conditions d'utilisation"], [/PRO_PRIVACY/, "lien Confidentialité"], [/renouvelé automatiquement/, "mention du renouvellement automatique"]])
-  (motif.test(pro) ? ok : bloquant).push(`Écran MoneyOasis Pro : ${nom}${motif.test(pro) ? " présent." : " MANQUE."}`);
+  (motif.test(pro) ? ok : bloquant).push(`Écran MoneyOasis Premium : ${nom}${motif.test(pro) ? " présent." : " MANQUE."}`);
 
 // 5. Réglages de la version installée
 const cap = JSON.parse(lire("mobile/capacitor.config.json") || "{}"), pkg = JSON.parse(lire("mobile/package.json") || "{}");

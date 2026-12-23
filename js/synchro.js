@@ -1,5 +1,5 @@
 "use strict";
-/* ================= synchronisation entre appareils (MoneyOasis Pro, appli installée) =================
+/* ================= synchronisation entre appareils (MoneyOasis Premium, appli installée) =================
    Sans serveur MoneyOasis : chaque appareil dépose SON fichier d'état (« etat-<appareil> ») dans l'espace privé de l'utilisateur,
    iCloud sur iPhone (CloudKit, base privée), dossier caché de l'appli dans Google Drive sur Android, et lit ceux des autres.
    Aucun fichier n'est écrit par deux appareils : il n'y a donc jamais d'écrasement, seulement des fusions.

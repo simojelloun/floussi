@@ -96,7 +96,7 @@ Xcode s'ouvre avec le projet.
 **À savoir**
 - Cette appli de test est **séparée** de la version web installée sur l'écran d'accueil : elle démarre vide (mode Exemple). Pour y retrouver vos vraies données : dans la version web, Réglages › Changer de téléphone › Préparer le transfert, puis restaurez le fichier dans l'appli de test. Vos données de la version web ne sont pas touchées.
 - Avec un identifiant Apple gratuit, l'appli de test cesse de s'ouvrir au bout de **7 jours** : relancez ▶ depuis Xcode pour la réinstaller (les données restent). Avec le compte développeur payant, elle dure un an.
-- **Les achats MoneyOasis Pro ne peuvent pas être essayés avec un identifiant gratuit** : il faut le compte développeur validé, la capacité In-App Purchase et les produits créés (section 7). En attendant, l'écran Pro affiche « Prix affiché par App Store » sans prix : c'est normal.
+- **Les achats MoneyOasis Premium ne peuvent pas être essayés avec un identifiant gratuit** : il faut le compte développeur validé, la capacité In-App Purchase et les produits créés (section 7). En attendant, l'écran Premium affiche « Prix affiché par App Store » sans prix : c'est normal.
 - Après une modification de l'appli : `npm run mettre-a-jour`, puis ▶ dans Xcode.
 
 **Quoi vérifier** : saisir une opération, fermer puis rouvrir l'appli (les données sont là) ; Réglages › Verrouillage › Face ID ; photo d'un ticket ; date avec heure ; Réglages › Sauvegarde (le dossier MoneyOasis apparaît dans l'app Fichiers › Sur mon iPhone) ; passage en arabe ; mode sombre.
@@ -107,9 +107,9 @@ Avec le compte Apple Developer (99 USD/an) validé : choisissez cette équipe da
 
 Les réglages nécessaires (dossier visible dans Fichiers, autorisations, iPhone seulement) sont ajoutés automatiquement par `scripts/configurer-natif.mjs`.
 
-## 7. MoneyOasis Pro (abonnement)
+## 7. MoneyOasis Premium (abonnement)
 
-La version web est limitée comme la version gratuite (Pro ne s'y achète pas ; seul votre code d'accès personnel l'y active). Dans les applis App Store et Google Play, le téléchargement est gratuit et **MoneyOasis Pro** (abonnement annuel) débloque :
+La version web est limitée comme la version gratuite (Premium ne s'y achète pas ; seul votre code d'accès personnel l'y active). Dans les applis App Store et Google Play, le téléchargement est gratuit et **MoneyOasis Premium** (abonnement annuel) débloque :
 comptes, devises, budgets et darets illimités (version gratuite : 3 comptes, 2 devises, 3 budgets, 1 daret), statistiques avancées (évolution du solde, par mois, analyse), photo du ticket, répartition d'une dépense, étiquettes, prévisions de solde, bilan PDF, style « verre liquide », couleurs et images de catégories.
 Restent gratuits : opérations illimitées, catégories, statistiques par catégorie, récurrentes, prêts et dettes, une daret, zakat, import CSV, code et Face ID, sauvegardes. Une nouvelle installation gratuite démarre avec 3 comptes et 2 devises. Les données déjà saisies (par exemple après la fin d'un abonnement ou la restauration d'une sauvegarde) restent toujours visibles et utilisables ; seuls les ajouts au-delà des limites sont bloqués.
 
@@ -119,7 +119,7 @@ L'achat passe par le module `@capgo/native-purchases` (licence MPL-2.0, utilisé
 
 | Magasin | Où | Identifiant |
 |---|---|---|
-| App Store Connect | Votre appli › **Abonnements** › créer un groupe « MoneyOasis Pro », puis un abonnement d'**1 an** | ID produit : `floussi_pro_annuel` |
+| App Store Connect | Votre appli › **Abonnements** › créer un groupe « MoneyOasis Premium », puis un abonnement d'**1 an** | ID produit : `floussi_pro_annuel` |
 | Google Play Console | Votre appli › **Monétiser › Abonnements** › créer un abonnement, puis une **offre de base** renouvelée chaque année | ID produit : `floussi_pro` · ID de l'offre de base : `annuel` |
 
 | App Store Connect | Votre appli › **Achats intégrés** › type **Non consommable** | ID produit : `floussi_pro_a_vie` |
@@ -134,13 +134,13 @@ Prix conseillés : **7,99 € par an**, et **19,99 € à vie** au lancement (au
 2. **Apple** : s'inscrire au **Small Business Program** (developer.apple.com/app-store/small-business-program) : la commission d'Apple passe à 15 %.
 3. **Apple** : dans Xcode, **Signing & Capabilities › + Capability › In-App Purchase**.
 4. **Google** : Play Console › **Configuration › Profil de paiement** (compte marchand), avant de créer l'abonnement.
-5. Pour la fiche de l'abonnement, Apple demande une capture de l'écran Pro (Réglages › MoneyOasis Pro) et une courte description.
+5. Pour la fiche de l'abonnement, Apple demande une capture de l'écran Premium (Réglages › MoneyOasis Premium) et une courte description.
 
 **Tester sans payer :**
 - iPhone : dans App Store Connect › **Utilisateurs et accès › Sandbox**, créez un compte de test ; sur l'iPhone, Réglages › App Store › **Compte sandbox**. Les achats de test ne sont pas débités, et un abonnement annuel se renouvelle toutes les heures environ.
 - Android : Play Console › **Configuration › Test de licence**, ajoutez votre adresse Gmail ; l'appli doit être publiée au moins en **test interne**.
 
-Points vérifiés par Apple à la relecture, déjà présents dans l'écran Pro : bouton **Restaurer mes achats**, prix et durée affichés, renouvellement automatique expliqué, liens vers les **Conditions d'utilisation** (contrat standard d'Apple) et la **politique de confidentialité**.
+Points vérifiés par Apple à la relecture, déjà présents dans l'écran Premium : bouton **Restaurer mes achats**, prix et durée affichés, renouvellement automatique expliqué, liens vers les **Conditions d'utilisation** (contrat standard d'Apple) et la **politique de confidentialité**.
 
 ## 7 bis. Rappels en notification
 
@@ -155,7 +155,7 @@ npm run mettre-a-jour
 
 Pour essayer : activez les rappels, choisissez l'heure qui suit, et créez une échéance pour aujourd'hui. La première fois, le téléphone demande l'autorisation d'afficher des notifications.
 
-## 7 ter. Synchronisation entre appareils (MoneyOasis Pro)
+## 7 ter. Synchronisation entre appareils (MoneyOasis Premium)
 
 Réglages › **Synchronisation**. Chaque appareil dépose un fichier dans l'espace privé de l'utilisateur et lit ceux des autres : iCloud entre iPhone et iPad, dossier caché de Google Drive entre appareils Android. Aucun serveur à payer. Un iPhone et un Android ne se synchronisent pas entre eux.
 La fusion se fait opération par opération (`js/synchro.js`) ; le module natif est dans `plugins/floussi-sync`.
@@ -186,7 +186,7 @@ Pour revenir en arrière : `npm run synchro-ios -- --retirer`.
 **Ce que l'utilisateur fait (expliqué dans l'appli : Réglages › Changer de téléphone, en 4 langues)**
 1. Ancien téléphone : bouton « Préparer le transfert » → un fichier de sauvegarde à envoyer (e-mail, WhatsApp, AirDrop, Drive).
 2. Nouveau téléphone : même page → « Restaurer une sauvegarde ». ⚠️ Cela remplace tout ce qui est déjà dans MoneyOasis sur ce téléphone : à faire avant de saisir de nouvelles opérations (l'appli le rappelle).
-3. MoneyOasis Pro : avec le même compte Apple ou Google, il revient tout seul à l'ouverture ; sinon bouton « Restaurer mes achats » (aussi dans la fiche MoneyOasis Pro, avec le lien « Vous changez de téléphone ? »).
+3. MoneyOasis Premium : avec le même compte Apple ou Google, il revient tout seul à l'ouverture ; sinon bouton « Restaurer mes achats » (aussi dans la fiche MoneyOasis Premium, avec le lien « Vous changez de téléphone ? »).
 
 **iPhone → Android (ou l'inverse) : l'achat ne suit pas.** Apple et Google ne partagent rien. L'appli invite la personne à vous écrire. Mettez votre adresse dans `js/pro.js` :
 ```js
@@ -201,9 +201,9 @@ Demandez une capture du reçu (e-mail d'Apple ou de Google) puis offrez l'accès
 | iPhone | App Store Connect › votre app › Achats intégrés (ou Abonnements) › le produit › **Codes d'offre** › Créer | Abonnement annuel gratuit pour la durée restante, ou l'achat à vie gratuit | codes à usage unique ; un code expire au plus tard après 6 mois ; la personne le saisit dans l'App Store (photo de profil › Utiliser une carte cadeau ou un code) |
 | Android | Play Console › Monétiser › **Promotions** › Créer | Pour un abonnement, Google n'offre qu'un **essai gratuit de 3 à 90 jours** : si la personne avait plus de 3 mois devant elle, offrez plutôt **l'achat à vie** (`floussi_pro_a_vie`) | 500 codes par trimestre pour les achats uniques ; la personne le saisit dans Play Store › Profil › Paiements et abonnements › Utiliser un code |
 
-Avant de distribuer votre premier code, testez-en un vous-même (codes « sandbox » chez Apple, compte testeur chez Google) : MoneyOasis Pro doit s'activer à la réouverture de l'appli. Sur Android, vérifiez aussi dans Play Console que l'achat apparaît comme « confirmé » (Google rembourse au bout de 3 jours un achat non confirmé).
+Avant de distribuer votre premier code, testez-en un vous-même (codes « sandbox » chez Apple, compte testeur chez Google) : MoneyOasis Premium doit s'activer à la réouverture de l'appli. Sur Android, vérifiez aussi dans Play Console que l'achat apparaît comme « confirmé » (Google rembourse au bout de 3 jours un achat non confirmé).
 
-**Partage familial (iPhone, facultatif)** : App Store Connect › le produit › cochez « Partage familial ». La famille de l'acheteur profite alors de Pro sur ses propres appareils. Une fois activé, ce choix ne peut plus être retiré.
+**Partage familial (iPhone, facultatif)** : App Store Connect › le produit › cochez « Partage familial ». La famille de l'acheteur profite alors de Premium sur ses propres appareils. Une fois activé, ce choix ne peut plus être retiré.
 
 ## 9. Avant d'envoyer aux magasins
 

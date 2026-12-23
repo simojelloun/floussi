@@ -19,7 +19,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Appli qui n'est qu'un site web emballé (Apple 4.2) | Fonctionne sans Internet, Face ID natif, copie quotidienne dans Fichiers, achats natifs |
 | Achat intégré incomplet (Apple 3.1.2) | Prix et durée affichés, renouvellement expliqué, « Restaurer mes achats », liens Conditions et Confidentialité |
 | Nom d'une plateforme concurrente dans l'appli (Apple 2.3.10) | Aucun « Android » ni « Google Play » affiché sur iPhone ; aucun lien Apple sur Android |
-| Renvoi vers un moyen de payer ou d'avoir Pro ailleurs (Apple 3.1.1) | L'appli ne dit nulle part que le site web est gratuit |
+| Renvoi vers un moyen de payer ou d'avoir Premium ailleurs (Apple 3.1.1) | L'appli ne dit nulle part que le site web est gratuit |
 | Autorisations sans explication | Appareil photo, photos, Face ID : texte d'explication en anglais et en français |
 | Plantage ou mauvais affichage sur iPad | Appli limitée à l'iPhone, en portrait (donc pas de captures iPad à fournir) |
 | Niveau d'API Android trop ancien | Le script porte la cible à Android 16 (API 36) |
@@ -36,8 +36,8 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
    - https://simojelloun.github.io/floussi/conditions.html
 3. **Fabriquer l'appli** (`NOTICE.md`), puis **la tester sur un vrai téléphone** : saisir une opération, fermer et rouvrir, Face ID, photo d'un ticket, sauvegarde, achat de test, « Restaurer mes achats ». Un plantage au premier lancement est le premier motif de refus.
 4. **iPhone, une seule fois dans Xcode** : glisser `ios/App/App/PrivacyInfo.xcprivacy` sur le dossier « App » (cocher la cible App) ; ajouter la capacité **In-App Purchase** ; vérifier que « iPad » est décoché dans General › Supported Destinations.
-5. **Préparer la synchronisation** (`NOTICE.md`, section 7 ter) : espace iCloud et schéma mis en production chez Apple, client OAuth Android chez Google. Tant que ce n'est pas fait, ne publiez pas : l'écran Pro annonce la synchronisation.
-6. Créer les produits MoneyOasis Pro (`NOTICE.md`, section 7) et **les joindre à la première version** : chez Apple, un achat intégré n'est examiné que s'il est envoyé avec une version de l'appli.
+5. **Préparer la synchronisation** (`NOTICE.md`, section 7 ter) : espace iCloud et schéma mis en production chez Apple, client OAuth Android chez Google. Tant que ce n'est pas fait, ne publiez pas : l'écran Premium annonce la synchronisation.
+6. Créer les produits MoneyOasis Premium (`NOTICE.md`, section 7) et **les joindre à la première version** : chez Apple, un achat intégré n'est examiné que s'il est envoyé avec une version de l'appli.
 7. Remplir les fiches (sections 3 à 6 ci-dessous), puis envoyer.
 
 ## 3. Google Play : les étapes propres à Google
@@ -78,12 +78,12 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Connexion requise pour la vérification | Décocher : aucun compte |
 | Contrat de licence | Laisser le contrat standard d'Apple |
 | Captures d'écran | iPhone 6,9 pouces : 1320 × 2868 pixels, 3 à 6 images : `node outils/captures-stores.mjs` les crée (dossier `captures-stores/app-store`) |
-| Capture pour chaque achat intégré | Une capture de l'écran MoneyOasis Pro |
+| Capture pour chaque achat intégré | Une capture de l'écran MoneyOasis Premium |
 
 **Notes pour l'équipe de vérification (à coller en anglais dans « App Review Information › Notes »)**
 
 ```
-MoneyOasis is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. Two optional exceptions: Pro users can turn on sync through their own private iCloud (Settings > Synchronisation), and the app downloads daily exchange rates from frankfurter.dev (the request contains no user data).
+MoneyOasis is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. Two optional exceptions: Premium users can turn on sync through their own private iCloud (Settings > Synchronisation), and the app downloads daily exchange rates from frankfurter.dev (the request contains no user data).
 
 HOW TO TEST
 - On first launch the app opens in "Exemple" (demo) mode with sample data, so every screen has content. Tap "Commencer avec mes comptes" on the Home banner to start with your own data.
@@ -95,8 +95,8 @@ WHAT THE APP DOES NOT DO
 - "Zakat" is a simple calculator based on amounts the user types in.
 
 IN-APP PURCHASES
-- "MoneyOasis Pro" unlocks advanced tools: floussi_pro_annuel (auto-renewable, 1 year, with a 1-month free trial) and floussi_pro_a_vie (non-consumable, lifetime).
-- Paywall: Settings > MoneyOasis Pro. It shows price, period, auto-renewal terms, "Restaurer mes achats" (Restore purchases), Terms of Use (Apple standard EULA) and Privacy Policy links.
+- "MoneyOasis Premium" unlocks advanced tools: floussi_pro_annuel (auto-renewable, 1 year, with a 1-month free trial) and floussi_pro_a_vie (non-consumable, lifetime).
+- Paywall: Settings > MoneyOasis Premium. It shows price, period, auto-renewal terms, "Restaurer mes achats" (Restore purchases), Terms of Use (Apple standard EULA) and Privacy Policy links.
 - The free version stays fully usable (unlimited transactions, 3 accounts, 2 currencies, 3 budgets, 1 daret).
 
 PERMISSIONS
@@ -145,8 +145,8 @@ PENSÉ POUR LA VIE DE TOUS LES JOURS
 • Zakat : une aide au calcul à partir de vos montants
 • Français, anglais, espagnol et arabe
 
-MONEYOASIS PRO (FACULTATIF)
-MoneyOasis est gratuit. MoneyOasis Pro ajoute la synchronisation entre vos appareils, les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions, les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, les photos de tickets et la personnalisation. Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
+MONEYOASIS PREMIUM (FACULTATIF)
+MoneyOasis est gratuit. MoneyOasis Premium ajoute la synchronisation entre vos appareils, les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions, les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, les photos de tickets et la personnalisation. Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
 
 MoneyOasis est un outil de suivi personnel. Ce n'est ni une banque, ni un service de prêt, ni un conseil financier : l'appli ne détient pas d'argent et ne fait aucun paiement.
 
@@ -197,8 +197,8 @@ MADE FOR EVERYDAY LIFE
 • Zakat: a calculation aid based on your own amounts
 • French, English, Spanish and Arabic
 
-MONEYOASIS PRO (OPTIONAL)
-MoneyOasis is free. MoneyOasis Pro adds sync across your devices, advanced statistics, detailed analysis, printable reports, forecasts, unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt photos and personalization. Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
+MONEYOASIS PREMIUM (OPTIONAL)
+MoneyOasis is free. MoneyOasis Premium adds sync across your devices, advanced statistics, detailed analysis, printable reports, forecasts, unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt photos and personalization. Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
 
 MoneyOasis is a personal tracking tool. It is not a bank, a lending service or financial advice: the app holds no money and makes no payments.
 
@@ -210,12 +210,12 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 
 - À chaque changement visible de l'appli : relire les descriptions ci-dessus et refaire les captures (`node outils/captures-stores.mjs`).
 - Ne citez jamais l'autre magasin ni l'autre système (« aussi sur Android », « disponible sur iPhone ») dans une fiche, une capture ou une vidéo.
-- N'écrivez nulle part que la version web est gratuite ou que Pro peut s'obtenir ailleurs.
+- N'écrivez nulle part que la version web est gratuite ou que Premium peut s'obtenir ailleurs.
 - Pas de prix dans les captures d'écran ni dans le nom : les prix changent selon les pays.
 - Pas de « n° 1 », « la meilleure appli », « gratuit » dans le nom ou le sous-titre.
 - Les captures doivent montrer la vraie appli. Utilisez le mode Exemple, sans données personnelles.
 - Sur Google Play, n'utilisez pas de cadre d'iPhone autour des captures ; sur l'App Store, pas de cadre de téléphone Android.
-- Les vidéos promotionnelles existantes montrent toutes les fonctions comme disponibles : c'est la version Pro. Si vous les utilisez sur une fiche, ajoutez la mention « Certaines fonctions nécessitent MoneyOasis Pro ».
+- Les vidéos promotionnelles existantes montrent toutes les fonctions comme disponibles : c'est la version Premium. Si vous les utilisez sur une fiche, ajoutez la mention « Certaines fonctions nécessitent MoneyOasis Premium ».
 - Répondez vite si Apple ou Google pose une question (messagerie de la console) : un refus n'est pas définitif, on corrige et on renvoie.
 
 ## 8. Si l'appli est refusée
