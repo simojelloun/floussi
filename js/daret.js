@@ -76,7 +76,7 @@ function vDaret() {
     <h2 class="sec-h">${L("Tours")}</h2>
     <ul class="card rows dar-list">${s.rounds.map(row).join("")}</ul>
     <div class="actions"><button type="button" class="btn ghost" data-act="dar-edit" data-id="${esc(d.id)}">${L("Modifier")}</button><button type="button" class="btn danger" data-act="dar-del" data-id="${esc(d.id)}">${L("Supprimer")}</button></div>
-    <p class="hint">${L("Vos cotisations et la cagnotte reçue modifient le solde du compte choisi, sans compter comme dépenses ni comme revenus, comme un prêt.")}</p>`;
+    ${how(`${L("Vos cotisations et la cagnotte reçue modifient le solde du compte choisi, sans compter comme dépenses ni comme revenus, comme un prêt.")}`)}`;
 }
 
 /* ---------- création / modification ---------- */

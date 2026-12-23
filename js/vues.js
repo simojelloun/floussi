@@ -28,7 +28,7 @@ function phSave(d, key) {
 function phBox(d) {
   return d.photo ? `<div class="ph-row"><button type="button" class="ph-thumb" data-act="ph-view" aria-label="${esc(L("Voir la photo du ticket"))}"><img src="${d.photo}" alt=""></button>
       <div class="ph-acts"><label class="filebtn"><input type="file" id="f-photo" accept="image/*" aria-label="${esc(L("Remplacer la photo"))}"><span class="btn ghost sm">${L("Remplacer")}</span></label><button type="button" class="btn ghost sm" data-act="ph-del">${L("Retirer la photo")}</button></div></div>`
-    : `<label class="filebtn"><input type="file" id="f-photo" accept="image/*"><span class="btn ghost sm"><span aria-hidden="true">📷</span> ${L("Ajouter une photo du ticket")}</span></label>`;
+    : `<label class="filebtn"><input type="file" id="f-photo" accept="image/*"><span class="btn ghost sm">${btnIc("📷")} ${L("Ajouter une photo du ticket")}</span></label>`;
 }
 function openPhoto(src) {
   const v = $("#phv"); if (!v || !src) return; v.hidden = false; $("#app").inert = true; $("#wrap").inert = true;
@@ -232,7 +232,7 @@ function tagTotals(from, to, F) {
 function vBilan() {
   if (!isPro()) return backLink("stats") + proTeaser(L("Bilan du mois en PDF"), L("Un résumé clair du mois, à imprimer ou à garder en PDF."), "bilan");
   const modeSeg = `<div class="seg wide noprint" role="group" aria-label="${esc(L("Bilan"))}"><button type="button" data-act="bilmode" data-v="m" aria-pressed="${bilMode !== "y"}">${L("Mois")}</button><button type="button" data-act="bilmode" data-v="y" aria-pressed="${bilMode === "y"}">${L("Année")}</button></div>`;
-  const printBtn = `<div class="actions noprint"><button type="button" class="btn" data-act="print"><span aria-hidden="true">🖨</span> ${L("Imprimer ou enregistrer en PDF")}</button></div>
+  const printBtn = `<div class="actions noprint"><button type="button" class="btn" data-act="print">${btnIc("🖨️")} ${L("Imprimer ou enregistrer en PDF")}</button></div>
     <p class="hint noprint">${L("Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF ».") + (IS_APPLE ? " " + L("Sur iPhone : touchez Imprimer, puis le bouton Partager pour l'enregistrer dans Fichiers ou l'envoyer.") : "")}</p>`;
   if (bilMode === "y") { const F = statF(); return backLink("stats") + modeSeg + vBilanYear(F, F.out) + printBtn; }
   const F = statF(), dc = F.out, ym = bilM, from = ym + "-01", to = lastDay(ym), f = flowsBetween(from, to, F), pf = flowsBetween(shiftMonth(ym, -1) + "-01", lastDay(shiftMonth(ym, -1)), F);
@@ -264,7 +264,7 @@ function vBilan() {
     <div class="card"><dl class="kv">${accs.map(a => `<div><dt>${esc(a.name)}</dt><dd>${fmt(balAt(a, isCur ? today() : to), a.cur)}</dd></div>`).join("")}</dl></div>
     <p class="hint">${L("Bilan établi le ")}${longDate(today())}${F.ids.some(id => acc(id).cur !== dc) ? ". " + L("Montants convertis en") + " " + esc(plural(dc)) + " " + L("au cours saisi dans les Réglages.") : "."}</p>
     </div>
-    <div class="actions noprint"><button type="button" class="btn" data-act="print"><span aria-hidden="true">🖨</span> ${L("Imprimer ou enregistrer en PDF")}</button></div>
+    <div class="actions noprint"><button type="button" class="btn" data-act="print">${btnIc("🖨️")} ${L("Imprimer ou enregistrer en PDF")}</button></div>
     <p class="hint noprint">${L("Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF ».") + (IS_APPLE ? " " + L("Sur iPhone : touchez Imprimer, puis le bouton Partager pour l'enregistrer dans Fichiers ou l'envoyer.") : "")}</p>`;
 }
 /* catégories de dépenses qui ont le plus augmenté ou baissé par rapport à la période d'avant */
@@ -368,9 +368,9 @@ function vBilanYear(F, dc) {
 /* gestion des modèles */
 function vModeles() {
   const T = TPL();
-  return backLink("reglages") + `<p class="hint">${L("Un modèle reprend une opération fréquente (café, taxi, courses…) : touchez-le sur l'Accueil pour la saisir en un geste. Pour en créer un, remplissez une opération puis touchez « Enregistrer comme modèle ».")}</p>
+  return backLink("reglages") + `${how(`${L("Un modèle reprend une opération fréquente (café, taxi, courses…) : touchez-le sur l'Accueil pour la saisir en un geste. Pour en créer un, remplissez une opération puis touchez « Enregistrer comme modèle ».")}`)}
     ${T.length ? `<ul class="card rows">${T.map(tp => { const c = cat(tp.cat), am = tplAmt(tp); return `<li><div class="cat-line"><button type="button" class="row" data-act="tpl-edit" data-id="${esc(tp.id)}" aria-label="${esc(tplLabel(tp) + (am ? ", " + am : "") + ". " + L("Renommer"))}">${tp.t === "vir" ? chipHtml(null, "⇄") : chipHtml(c)}<span class="t"><b>${esc(tplLabel(tp))}</b><small>${esc((tp.t === "vir" ? L("Virement") : catLabel(tp.cat)) + (acc(tp.acc) ? " · " + acc(tp.acc).name : ""))}</small></span><span class="amt ${tp.t}">${esc(am)}</span></button>
-      <button type="button" class="drag tpl-del" data-act="tpl-del" data-id="${esc(tp.id)}" aria-label="${esc(L("Supprimer le modèle") + " " + tplLabel(tp))}">🗑</button></div></li>`; }).join("")}</ul>` : `<p class="empty card">${L("Aucun modèle pour l'instant.")}</p>`}`;
+      <button type="button" class="drag tpl-del" data-act="tpl-del" data-id="${esc(tp.id)}" aria-label="${esc(L("Supprimer le modèle") + " " + tplLabel(tp))}">${btnIc("🗑️")}</button></div></li>`; }).join("")}</ul>` : `<p class="empty card">${L("Aucun modèle pour l'instant.")}</p>`}`;
 }
 
 let opTag = "", searchAll = true;
@@ -588,6 +588,9 @@ document.addEventListener("wheel", e => {
 }, {passive: false});
 addEventListener("resize", () => { const tr = document.querySelector("#view .car-t"); if (tr) carGo(tr, carI, false); });
 
+/* Accueil : un seul bandeau à la fois. D'abord ce qui protège les données ou lance l'appli, puis ce qui se ferme d'un geste
+   (fin de mois, résumé de l'année), enfin le rappel de sauvegarde qui revient chaque jour. */
+const oneBanner = () => banner() || installBlock() || eomCard() || yrBanner() || dailyBlock();
 function vAccueil() {
   const nowYm = today().slice(0, 7), list = usedCurs();
   const colH = c => {
@@ -608,11 +611,12 @@ function vAccueil() {
   const recent = allTx().sort(txCmp).slice(0, 6);
   const fold = (key, title, extra, body, defOpen) => { const o = P.fold && key in P.fold ? P.fold[key] : defOpen; return `<details class="fold" data-fold="${key}" ${o ? "open" : ""}><summary><span class="ft">${title}</span>${extra ? `<span class="fx">${extra}</span>` : ""}<span class="chev" aria-hidden="true">›</span></summary><div class="fold-b">${body}</div></details>`; };
   const overviewBody = overview ? overview.slice(overview.indexOf('<div class="card">')) : "";
-  return (isFissa() ? fisHero(oc, list, nowYm) + fisActions() : `<section class="ledger ${list.length === 1 ? "one" : ""}" aria-label="${L("Soldes par devise")}">${list.map(colH).join("")}${eyeBtn()}</section>`) + duesBlock() + accCards() + quickBlock() + banner() + eomCard() + yrBanner() + installBlock() + dailyBlock() + (overviewBody ? fold("overview", L("Vue d'ensemble en ") + esc(plural(oc)), `<span class="num">${fmtH(net, oc)}</span>`, overviewBody, false) : "") +
+  /* sous les cartes des comptes : une seule ligne « Tous les comptes » avec le total ; dépliée, elle donne chaque compte puis la vue d'ensemble (prêts, patrimoine net) */
+  const allAccs = fold("accounts", L("Tous les comptes"), `<span class="num">${fmtH(overviewBody ? net : totB, oc)}</span>`, `<ul class="card rows">${accSorted().map(a => `<li><button type="button" class="row" data-act="acc-ops" data-id="${esc(a.id)}" aria-label="${esc(a.name + L(", solde ") + sayH(balance(a), a.cur) + ". " + L("Voir les opérations"))}">${accChip(a)}<span class="t"><b>${esc(a.name)}</b></span><span class="amt">${fmtH(balance(a), a.cur)}</span></button></li>`).join("")}</ul>${overviewBody}<a class="link" href="#comptes">${L("Gérer les comptes")}</a>`, false);
+  return (isFissa() ? fisHero(oc, list, nowYm) + fisActions() : `<section class="ledger ${list.length === 1 ? "one" : ""}" aria-label="${L("Soldes par devise")}">${list.map(colH).join("")}${eyeBtn()}</section>`) + duesBlock() + accCards() + allAccs + quickBlock() + oneBanner() +
     `<div class="sec-h"><h2>${L("Dernières opérations")}</h2><a class="link" href="#operations">${L("Toutes les opérations")}</a></div><div class="card">${recent.length ? `<ul class="rows">${recent.slice(0, 5).map(t => txRow(t, true)).join("")}</ul>` : `<p class="empty">${L("Aucune opération. Utilisez le bouton Ajouter une opération pour saisir la première.")}</p>`}</div>` +
     (al.length ? fold("budgets", L("Budgets à surveiller"), `<span class="state ${al.some(x => x.s.cls === "crit") ? "crit" : "warn"}">${al.length}</span>`, `<ul class="card rows">${al.map(x => `<li class="alert"><span>${esc(budName(x.b))} <small class="num" style="color:var(--muted)">${fmt(x.s.spent, x.b.cur)}${L(" sur ")}${fmt(x.s.lim, x.b.cur)}</small></span><span class="state ${x.s.cls}">${x.s.label}</span></li>`).join("")}</ul><a class="link" href="#budgets">${L("Voir les budgets")}</a>`, true) : "") +
     (GOALS().length ? fold("goals", L("Objectifs d'épargne"), plur(GOALS().length, L("objectif"), L("objectifs")), `<ul class="card rows">${GOALS().map(goalRow).join("")}</ul><a class="link" href="#budgets">${L("Voir les objectifs")}</a>`, true) : "") +
-    fold("accounts", L("Tous les comptes"), plur(S.meta.accounts.length, L("compte"), L("comptes")), `<ul class="card rows">${accSorted().map(a => `<li><button type="button" class="row" data-act="acc-ops" data-id="${esc(a.id)}" aria-label="${esc(a.name + L(", solde ") + say(balance(a), a.cur) + ". " + L("Voir les opérations"))}">${accChip(a)}<span class="t"><b>${esc(a.name)}</b></span><span class="amt">${fmt(balance(a), a.cur)}</span></button></li>`).join("")}</ul><a class="link" href="#comptes">${L("Gérer les comptes")}</a>`, false) +
     fcBlock() + SJL;
 }
 
@@ -883,7 +887,7 @@ function vRecurrentes() {
       return `<li><button type="button" class="row" data-act="edit-rec" data-id="${esc(r.id)}" aria-label="${esc(sr)}">${r.t === "vir" ? chipHtml(null, "⇄") : chipHtml(cat(r.cat))}<span class="t"><b>${esc(recTitle(r))}</b><small>${esc(freqLabel(r))} · ${md} · ${esc(st)}</small></span><span class="amt ${r.t}">${esc(recSign(r))}</span></button></li>`;
     }).join("") : `<li class="empty">${L("Aucune opération récurrente. Loyer, salaire, abonnements : créez-les ici ou cochez « Répéter » en saisissant une opération.")}</li>`}</ul>
     ${addBtn("new-rec", L("Nouvelle opération récurrente"), !list.length)}
-    <p class="hint">${L("Une échéance n'est comptée dans vos dépenses ou revenus que lorsque vous la marquez « Payée » : depuis l'Accueil, le calendrier des opérations ou cet écran. Vous pouvez la remettre « impayée » à tout moment. Le mode automatique, à choisir exprès, sert aux prélèvements : l'échéance est alors enregistrée d'elle-même le jour venu.")}</p>`;
+    ${how(`${L("Une échéance n'est comptée dans vos dépenses ou revenus que lorsque vous la marquez « Payée » : depuis l'Accueil, le calendrier des opérations ou cet écran. Vous pouvez la remettre « impayée » à tout moment. Le mode automatique, à choisir exprès, sert aux prélèvements : l'échéance est alors enregistrée d'elle-même le jour venu.")}`)}`;
 }
 
 function budRow(b, s) {
@@ -908,7 +912,7 @@ function vBudgets() {
     (list.length || !pers.length ? `<h2 class="sr">${L("Budgets par catégorie")}</h2><ul class="card rows">${list.length ? list.map((b, i) => budRow(b, st[i])).join("") : `<li class="empty">${Lf("Aucun budget en {n}. Fixez un plafond mensuel par catégorie pour être averti avant de le dépasser.", {n: esc(plural(cur))})}</li>`}</ul>` : "") +
     (pers.length ? `<h2 class="sec-h">${L("Budgets sur une période")}</h2><ul class="card rows">${pers.map(b => budRow(b, budgetState(b, month))).join("")}</ul>` : "") +
     `${proLimit(addBtn("new-budget", L("Nouveau budget"), !S.meta.budgets.length), "＋ " + L("Nouveau budget"), "bud", S.meta.budgets.length, FREE.bud, L("budget"), L("budgets"))}
-    <p class="hint">${L("Le budget d'une catégorie principale compte aussi les dépenses de ses sous-catégories.")} ${L("Un budget peut reporter au mois suivant ce qui n'a pas été dépensé, ou couvrir une période précise : Ramadan, vacances, rentrée.")}</p>` + goalSection();
+    ${how(`${L("Le budget d'une catégorie principale compte aussi les dépenses de ses sous-catégories.")} ${L("Un budget peut reporter au mois suivant ce qui n'a pas été dépensé, ou couvrir une période précise : Ramadan, vacances, rentrée.")}`)}` + goalSection();
 }
 
 /* ---------- prêts ---------- */
@@ -953,7 +957,7 @@ function vPrets() {
     ${sec("borrowed", L("Emprunts"), loanFilter === "open" ? L("Vous ne devez d'argent à personne.") : L("Aucun emprunt entièrement remboursé."))}
     ${addBtn("new-loan", L("Nouveau prêt ou emprunt"), !S.meta.loans.length)}
     ${darSection()}
-    <p class="hint">${L("Un prêt fait sortir l'argent d'un de vos comptes et chaque remboursement reçu l'y fait revenir ; un emprunt fait l'inverse. Ces mouvements modifient les soldes mais ne comptent ni comme dépenses ni comme revenus.")}</p>`;
+    ${how(`${L("Un prêt fait sortir l'argent d'un de vos comptes et chaque remboursement reçu l'y fait revenir ; un emprunt fait l'inverse. Ces mouvements modifient les soldes mais ne comptent ni comme dépenses ni comme revenus.")}`)}`;
 }
 
 /* ---------- statistiques ---------- */
@@ -1145,7 +1149,7 @@ const ANA = () => [
   {k: "save", e: "💰", t: L("Épargne et chiffres clés"), d: L("Taux d'épargne, moyennes, prévision de fin de mois"), s: ["epargne", "cles", "tend"]},
   {k: "chg", e: "📈", t: L("Ce qui a changé"), d: L("Hausses et baisses par catégorie, dépenses cumulées"), s: ["cmp", "chg", "cumul"]},
   {k: "when", e: "📅", t: L("Quand je dépense"), d: L("Jours de la semaine, calendrier des dépenses"), s: ["wk", "cal"]},
-  {k: "where", e: "🔎", t: L("Où part l'argent"), d: L("Plus grosses dépenses, libellés, sous-catégories, étiquettes"), s: ["top", "lab", "subs", "tags"]},
+  {k: "where", e: "📊", t: L("Où part l'argent"), d: L("Plus grosses dépenses, libellés, sous-catégories, étiquettes"), s: ["top", "lab", "subs", "tags"]},
   {k: "fixed", e: "🔁", t: L("Charges fixes et variables"), d: L("Part des opérations récurrentes dans vos dépenses"), s: ["fixe"]},
   {k: "src", e: "🏦", t: L("Comptes et revenus"), d: L("Dépenses par compte, sources de revenus"), s: ["acc", "revs"]}
 ];
@@ -1173,12 +1177,12 @@ function anaView(F, f, dc) {
   if (!cur) {
     const info = pro ? anaInfo(F, f, dc) : null;
     const item = x => { const [t, cl] = info ? info[x.k] : [x.d, ""];
-      return `<li><button type="button" class="menu-b" ${pro ? `data-act="ana" data-v="${x.k}"` : `data-act="pro" data-why="ana"`} aria-label="${esc(x.t + ". " + t + (pro ? "" : ". Floussi Pro"))}"><span class="chip emo" aria-hidden="true"><span class="e">${x.e}</span></span><span><b>${esc(x.t)}</b><small class="${cl}">${esc(t)}</small></span><span class="chev" aria-hidden="true">${pro ? "›" : `<span class="pro-badge">Pro</span>`}</span></button></li>`; };
+      return `<li><button type="button" class="menu-b" ${pro ? `data-act="ana" data-v="${x.k}"` : `data-act="pro" data-why="ana"`} aria-label="${esc(x.t + ". " + t + (pro ? "" : ". Floussi Pro"))}">${icChip(x.e)}<span><b>${esc(x.t)}</b><small class="${cl}">${esc(t)}</small></span><span class="chev" aria-hidden="true">${pro ? "›" : `<span class="pro-badge">Pro</span>`}</span></button></li>`; };
     return `<h2 class="sr">${L("Analyse")}</h2>
       ${pro ? "" : `<p class="hint ana-free">${L("L'analyse détaillée fait partie de Floussi Pro. Touchez un thème pour en savoir plus.")}</p>`}
       <ul class="card plain menu ana-menu">${th.map(item).join("")}
-      <li>${pro ? `<a href="#bilan"` : `<button type="button" class="menu-b" data-act="pro" data-why="ana"`}><span class="chip emo" aria-hidden="true"><span class="e">📄</span></span><span><b>${L("Bilan imprimable")}</b><small>${L("Mois ou année, à imprimer ou enregistrer en PDF")}</small></span><span class="chev" aria-hidden="true">${pro ? "›" : `<span class="pro-badge">Pro</span>`}</span>${pro ? "</a>" : "</button>"}</li>
-      <li><a href="#annee" data-act="yr-open"><span class="chip emo" aria-hidden="true"><span class="e">🎉</span></span><span><b>${L("Votre année en résumé")}</b><small>${L("Une carte à partager avec vos chiffres de l'année")}</small></span><span class="chev" aria-hidden="true">›</span></a></li></ul>`;
+      <li>${pro ? `<a href="#bilan"` : `<button type="button" class="menu-b" data-act="pro" data-why="ana"`}>${icChip("📄")}<span><b>${L("Bilan imprimable")}</b><small>${L("Mois ou année, à imprimer ou enregistrer en PDF")}</small></span><span class="chev" aria-hidden="true">${pro ? "›" : `<span class="pro-badge">Pro</span>`}</span>${pro ? "</a>" : "</button>"}</li>
+      <li><a href="#annee" data-act="yr-open">${icChip("🎉")}<span><b>${L("Votre année en résumé")}</b><small>${L("Une carte à partager avec vos chiffres de l'année")}</small></span><span class="chev" aria-hidden="true">›</span></a></li></ul>`;
   }
   const parts = {}, bits = insights(F, f, dc).split(/<!--s:([a-z]+)-->/); for (let i = 1; i < bits.length; i += 2) parts[bits[i]] = bits[i + 1];
   let html = cur.s.map(k => parts[k] || "").join(""); const i = th.indexOf(cur), pv = th[i - 1], nx = th[i + 1];
@@ -1228,7 +1232,7 @@ function setBase(code) {
 }
 function vDevises() {
   const b = base();
-  return backLink("reglages") + `<div class="card"><label class="f"><span>${L("Devise de référence")}</span><select id="base-cur">${curOpts(b)}</select></label></div><p class="hint">${L("Devise de référence : ")}${esc(L(curOf(b).name))}${L(". Les cours servent à convertir les totaux et à proposer le montant reçu lors d'un virement entre devises. Cours saisis le ")}${dm(S.meta.ratesDate)}.</p>
+  return backLink("reglages") + `<div class="card"><label class="f"><span>${L("Devise de référence")}</span><select id="base-cur">${curOpts(b)}</select></label></div>${how(`${L("Devise de référence : ")}${esc(L(curOf(b).name))}${L(". Les cours servent à convertir les totaux et à proposer le montant reçu lors d'un virement entre devises. Cours saisis le ")}${dm(S.meta.ratesDate)}.`)}
     <ul class="card rows">${S.meta.currencies.map(c => { const isB = c.code === b, rt = "1 " + c.sym + " = " + NF4.format(c.rate) + " " + sym(b);
       return `<li><button type="button" class="row" data-act="edit-cur" data-c="${esc(c.code)}" aria-label="${esc(c.name + ", " + (isB ? L("devise de référence") : "1 " + c.name + L(" vaut ") + NF4.format(c.rate) + " " + plural(b)) + L(". Modifier"))}"><span class="chip" aria-hidden="true">${esc(c.sym)}</span><span class="t"><b>${esc(c.name)}</b><small>${esc(c.code)}${isB ? L(" · devise de référence") : ""}</small></span><span class="amt">${isB ? L("Référence") : esc(rt)}</span></button></li>`; }).join("")}</ul>
     ${proLimit(`<button type="button" class="btn ghost add" data-act="new-cur">＋ ${L("Nouvelle devise")}</button>`, "＋ " + L("Nouvelle devise"), "cur", S.meta.currencies.length, FREE.cur, L("devise"), L("devises"))}`;
@@ -1244,7 +1248,7 @@ function vCategories() {
   return backLink("reglages") + `<div class="seg wide" role="group" aria-label="${L("Type de catégorie")}"><button type="button" data-act="catkind" data-v="dep" aria-pressed="${catKind === "dep"}">${L("Dépenses")}</button><button type="button" data-act="catkind" data-v="rev" aria-pressed="${catKind === "rev"}">${L("Revenus")}</button></div>
     <ul class="card rows cats">${tops.length ? tops.map((c, i) => { const ks = kids(c.id); return `<li data-cat="${esc(c.id)}"><div class="cat-line">${row(c)}${grip(c, i, tops.length)}</div>${ks.length ? `<ul class="sub" aria-label="${esc(L("Sous-catégories de ") + c.name)}">${ks.map((k, j) => `<li data-cat="${esc(k.id)}"><div class="cat-line">${row(k, true)}${grip(k, j, ks.length)}</div></li>`).join("")}</ul>` : ""}</li>`; }).join("") : `<li class="empty">${L("Aucune catégorie.")}</li>`}</ul>
     <button type="button" class="btn ghost add" data-act="new-cat" data-k="${catKind}">＋ ${L("Nouvelle catégorie ")}${catKind === "dep" ? L("de dépense") : L("de revenu")}</button>
-    <p class="hint">${L("Faites glisser la poignée ")}<span aria-hidden="true">⋮⋮</span>${L(" pour changer l'ordre des catégories : cet ordre est repris dans les listes de choix. Ouvrez une catégorie pour changer son icône, sa couleur dans les graphiques, lui ajouter des sous-catégories ou la fusionner avec une autre.")}</p>`;
+    ${how(`${L("Faites glisser la poignée ")}<span aria-hidden="true">⋮⋮</span>${L(" pour changer l'ordre des catégories : cet ordre est repris dans les listes de choix. Ouvrez une catégorie pour changer son icône, sa couleur dans les graphiques, lui ajouter des sous-catégories ou la fusionner avec une autre.")}`)}`;
 }
 function vApparence() {
   const radio = (name, v, label, cur) => `<label><input type="radio" name="${name}" id="${name}-${v}" value="${v}" ${cur === v ? "checked" : ""}><span>${label}</span></label>`, lockA = !isPro();
@@ -1267,7 +1271,7 @@ function vTransfert() {
   return backLink("reglages") + `<p class="hint" style="margin:2px 2px 10px">${L("Vos données sont enregistrées sur ce téléphone, pas sur un serveur : pour les retrouver sur un nouveau téléphone, on les emporte dans un fichier de sauvegarde.")}</p>
     <h2 class="sec-h">${L("Sur l'ancien téléphone")}</h2>
     <ol class="card plain tr-steps">
-      ${step(1, L("Préparer le transfert"), `<p class="hint">${L("Floussi crée un fichier qui contient tout : comptes, opérations, catégories, budgets, prêts, daret, récurrences et photos des tickets.")}</p><button type="button" class="btn" data-act="transfer-prep">📤 ${L("Préparer le transfert")}</button>`)}
+      ${step(1, L("Préparer le transfert"), `<p class="hint">${L("Floussi crée un fichier qui contient tout : comptes, opérations, catégories, budgets, prêts, daret, récurrences et photos des tickets.")}</p><button type="button" class="btn" data-act="transfer-prep">${L("Préparer le transfert")}</button>`)}
       ${step(2, L("Envoyer le fichier vers le nouveau téléphone"), `<p class="hint">${L("Par e-mail, par messagerie, ou en l'enregistrant dans un espace de stockage en ligne.")}${P.lastBackup ? " " + L("Dernière sauvegarde : ") + longDate(P.lastBackup) + "." : ""}</p>`)}
     </ol>
     <h2 class="sec-h">${L("Sur le nouveau téléphone")}</h2>
@@ -1299,7 +1303,7 @@ function vDonnees() {
     <div class="card" style="display:flex;flex-direction:column;gap:8px">
       ${NATIVE ? `<label class="check"><input type="checkbox" id="pautocopy" ${P.autoCopy !== false ? "checked" : ""}><span><b>${L("Copie quotidienne dans Fichiers")}</b></span></label><p class="hint">${L("Cette copie n'est pas protégée par le code de Floussi : toute personne qui ouvre les fichiers du téléphone peut la lire.")}</p><p class="hint">${IS_APPLE ? L("Chaque jour, Floussi range une sauvegarde complète dans l'app Fichiers › Sur mon iPhone › Floussi (14 derniers jours). Elle est aussi incluse dans la sauvegarde iCloud de l'iPhone.") : L("Chaque jour, Floussi range une sauvegarde complète dans le dossier Documents › Floussi du téléphone (14 derniers jours). Copiez-la de temps en temps sur Drive ou un ordinateur.")}${P.autoDoc ? " " + L("Dernière copie : ") + longDate(P.autoDoc) + "." : ""}</p>` : ""}
       <p class="hint">${L("Floussi garde une copie de vos données par jour sur cet appareil, pendant 10 jours, en plus de la copie principale. Une mise à jour de l'appli n'efface pas vos données.")}</p>
-      ${snaps.length ? `<ul class="rows">${snaps.slice().reverse().map(d => `<li class="row"><span class="chip emo" aria-hidden="true"><span class="e">🕘</span></span><span class="t"><b>${esc(cap1(longDate(d)))}</b></span><button type="button" class="btn ghost sm" data-act="snap-restore" data-d="${d}" aria-label="${esc(L("Restaurer la copie du") + " " + longDate(d))}">${L("Restaurer")}</button></li>`).join("")}</ul>` : `<p class="empty" style="padding:8px">${L("Aucune copie pour l'instant.")}</p>`}
+      ${snaps.length ? `<ul class="rows">${snaps.slice().reverse().map(d => `<li class="row">${icChip("⏳")}<span class="t"><b>${esc(cap1(longDate(d)))}</b></span><button type="button" class="btn ghost sm" data-act="snap-restore" data-d="${d}" aria-label="${esc(L("Restaurer la copie du") + " " + longDate(d))}">${L("Restaurer")}</button></li>`).join("")}</ul>` : `<p class="empty" style="padding:8px">${L("Aucune copie pour l'instant.")}</p>`}
     </div>
     <h2 class="sec-h">${L("Importer et exporter")}</h2>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">

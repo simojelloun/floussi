@@ -123,7 +123,7 @@ function renderTx(focusId) {
       ${(r => (d.tagsS || "").trim() ? r : proLock(r, L("Étiquettes"), "tags"))(`<div class="f"><label for="f-tags">${L("Étiquettes")}</label><input type="text" id="f-tags" maxlength="120" placeholder="${esc(L("Facultatif, par ex. Vacances, Travaux"))}" value="${esc(d.tagsS || "")}" autocomplete="off" aria-describedby="tags-hint">
         <small class="hint" id="tags-hint" style="margin:0">${L("Séparez les étiquettes par des virgules. Elles regroupent des dépenses de catégories différentes, par exemple tout un voyage.")}</small>
         ${known.length ? `<div class="filters scroll" role="group" aria-label="${esc(L("Étiquettes existantes"))}">${known.map(g => `<button type="button" class="pill-btn" data-act="tag-add" data-v="${esc(g)}" aria-label="${esc(L("Ajouter l'étiquette") + " " + g)}">+ #${esc(g)}</button>`).join("")}</div>` : ""}</div>`)}
-      ${(r => d.photo ? r : proLock(r, "📷 " + L("Ajouter une photo du ticket"), "photo"))(`<div class="f"><span>${L("Photo du ticket")}</span><div id="ph-box">${phBox(d)}</div></div>`)}
+      ${(r => d.photo ? r : proLock(r, btnIc("📷") + " " + L("Ajouter une photo du ticket"), "photo"))(`<div class="f"><span>${L("Photo du ticket")}</span><div id="ph-box">${phBox(d)}</div></div>`)}
       ${!SPL ? `<button type="button" class="link tpl-save" id="f-tpl" data-act="tpl-save">☆ ${L("Enregistrer comme modèle")}</button>` : ""}
       ${!d.id ? `<small class="hint" style="margin:0">${L("Pour un prêt ou un emprunt, utilisez l'onglet ")}<a class="link" href="#prets">${L("Prêts")}</a>${L(" : les remboursements y sont suivis.")}</small>` : ""}
     </div></details>` : ""}
