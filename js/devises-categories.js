@@ -17,6 +17,8 @@ const curDigits = c => CUR_DIG[c] ?? (CUR_DIG[c] = (() => { try { return new Int
 const NF0 = new Intl.NumberFormat(LOCALE, {minimumFractionDigits: 0, maximumFractionDigits: 2, useGrouping: GRP});
 const fmtN = (c, cur) => (c % 100 === 0 && curDigits(cur) === 0 ? NF0 : NF).format(c / 100);
 const fmt = (c, cur) => fmtN(c, cur) + " " + sym(cur);
+/* montant à glisser dans une phrase : isolé, pour que le nombre et sa devise restent ensemble en arabe */
+const fmtB = (c, cur) => `<bdi class="num">${fmt(c, cur)}</bdi>`;
 const say = (c, cur) => fmtN(c, cur) + " " + plural(cur);
 
 /* ================= catégories : couleurs et icônes ================= */

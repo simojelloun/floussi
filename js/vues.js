@@ -238,7 +238,8 @@ function vBilan() {
   const tags = tagTotals(from, to, F);
   const big = bigDeps(allTx().filter(t => t.t === "dep" && t.date >= from && t.date <= to && F.has(acc(t.acc))), dc);
   const accs = accSorted().filter(a => F.has(a));
-  const evo = (v, good) => v == null ? "" : `<small class="evo ${(v > 0) === good ? "pos" : v === 0 ? "" : "neg"}">${v > 0 ? "+" : ""}${v} % ${L("vs mois précédent")}</small>`;
+  const vsL = L("vs mois précédent");
+  const evo = (v, good) => v == null ? "" : `<small class="evo ${v === 0 ? "" : (v > 0) === good ? "pos" : "neg"}">${v === 0 ? "=" : (v > 0 ? "▲ " : "▼ ") + Math.abs(v) + " %"}<span class="sr"> ${vsL}</span></small>`;
   const isCur = ym === today().slice(0, 7);
   return backLink("stats") + modeSeg + `<div class="bar-line nowrap noprint"><button type="button" class="navb" data-act="bil-month" data-n="-1" aria-label="${esc(L("Mois précédent"))}">‹</button>
       <div class="period static"><b>${esc(cap1(monthName(ym)))}</b><small>${esc(statAccLabel(F))} · ${esc(sym(dc))}</small></div>
@@ -246,9 +247,9 @@ function vBilan() {
     <div class="bilan">
     <div class="print-only bil-head"><b>Floussi</b> · ${esc(L("Bilan de"))} ${esc(monthName(ym))} · ${esc(statAccLabel(F))}</div>
     <h2 class="sr">${L("Résumé du mois, en ")}${esc(plural(dc))}</h2>
-    <div class="tiles"><div class="tile"><small>${L("Revenus")}</small><b${cntA(f.rev, "bil:rev")}>${NF.format(f.rev / 100)}<span>${esc(sym(dc))}</span></b>${evo(dRev, true)}</div><div class="tile"><small>${L("Dépenses")}</small><b${cntA(f.dep, "bil:dep")}>${NF.format(f.dep / 100)}<span>${esc(sym(dc))}</span></b>${evo(dDep, false)}</div>
-      <div class="tile"><small>${L("Épargne du mois")}</small><b${cntA(net, "bil:net", {sign: 1})}>${net < 0 ? "−" : "+"}${NF.format(Math.abs(net) / 100)}<span>${esc(sym(dc))}</span></b>${rate != null ? `<small class="evo">${rate} % ${L("des revenus")}</small>` : ""}</div></div>
-    ${isCur ? `<p class="hint">${L("Mois en cours : le bilan sera complet à la fin du mois.")}</p>` : ""}
+    <div class="tiles"><div class="tile"><small>${L("Revenus")}</small><b${cntA(f.rev, "bil:rev", {f: "int"})}>${fmtInt(f.rev)}<span>${esc(sym(dc))}</span></b>${evo(dRev, true)}</div><div class="tile"><small>${L("Dépenses")}</small><b${cntA(f.dep, "bil:dep", {f: "int"})}>${fmtInt(f.dep)}<span>${esc(sym(dc))}</span></b>${evo(dDep, false)}</div>
+      <div class="tile"><small>${L("Épargne")}</small><b${cntA(net, "bil:net", {sign: 1, f: "int"})}>${net < 0 ? "−" : "+"}${fmtInt(net)}<span>${esc(sym(dc))}</span></b>${rate != null ? `<small class="evo">${rate} % ${L("des revenus")}</small>` : ""}</div></div>
+    ${dRev != null || dDep != null || isCur ? `<p class="hint">${[dRev != null || dDep != null ? "▲▼ " + vsL : "", isCur ? L("Mois en cours : le bilan sera complet à la fin du mois.") : ""].filter(Boolean).join(" · ")}</p>` : ""}
     <h2 class="sec-h">${L("Dépenses par catégorie")}</h2>
     <div class="card">${sp.length ? `<ul class="rows">${sp.slice(0, 8).map(([c, v]) => `<li><div class="rank" style="--cc:${esc(cat(c)?.color || "var(--s2)")}">${chipHtml(cat(c))}<span>${esc(catName(c))} <small class="num">${Math.round(v / tot * 100)} %</small></span><span class="amt">${fmt(v, dc)}</span><span class="track"><i style="width:${Math.max(2, v / top * 100)}%"></i></span></div></li>`).join("")}</ul>` : `<p class="empty">${L("Aucune dépense ce mois-ci.")}</p>`}</div>
     ${buds.length ? `<h2 class="sec-h">${L("Budgets")}</h2><div class="card"><ul class="rows">${buds.map(({b, s: st}) => `<li class="alert"><span>${esc(budName(b))} <small class="num" style="color:var(--muted)">${fmt(st.spent, b.cur)}${L(" sur ")}${fmt(st.lim, b.cur)}</small></span><span class="state ${st.cls}">${Math.round(st.r * 100)} %</span></li>`).join("")}</ul></div>` : ""}
@@ -311,7 +312,8 @@ function vBilanYear(F, dc) {
   const f = flowsBetween(from, to, F), pf = flowsBetween((yr - 1) + "-01-01", isCur ? (yr - 1) + today().slice(4) : (yr - 1) + "-12-31", F);
   const net = f.rev - f.dep, rate = f.rev > 0 ? Math.round(net / f.rev * 100) : null;
   const pct = (a, b) => b ? Math.round((a - b) / b * 100) : null;
-  const evo = (v, good) => v == null ? "" : `<small class="evo ${(v > 0) === good ? "pos" : v === 0 ? "" : "neg"}">${v > 0 ? "+" : ""}${v} % ${isCur ? L("vs même période l'an dernier") : L("vs année précédente")}</small>`;
+  const vsL = isCur ? L("vs même période l'an dernier") : L("vs année précédente");
+  const evo = (v, good) => v == null ? "" : `<small class="evo ${v === 0 ? "" : (v > 0) === good ? "pos" : "neg"}">${v === 0 ? "=" : (v > 0 ? "▲ " : "▼ ") + Math.abs(v) + " %"}<span class="sr"> ${vsL}</span></small>`;
   const ms = []; for (let m = 1; m <= 12; m++) { const k = yr + "-" + pad(m); if (k > today().slice(0, 7)) break; ms.push(k); }
   let data = ms.map(m => flowsBetween(m + "-01", lastDay(m), F));
   const first = data.findIndex(d => d.rev || d.dep), skip = first > 0 ? first : 0; /* on ne montre pas les mois d'avant le début du suivi */
@@ -334,9 +336,9 @@ function vBilanYear(F, dc) {
     <div class="bilan">
     <div class="print-only bil-head"><b>Floussi</b> · ${esc(L("Bilan de l'année"))} ${yr} · ${esc(statAccLabel(F))}</div>
     <h2 class="sr">${L("Résumé de l'année, en ")}${esc(plural(dc))}</h2>
-    <div class="tiles"><div class="tile"><small>${L("Revenus")}</small><b${cntA(f.rev, "bil:rev")}>${NF.format(f.rev / 100)}<span>${esc(sym(dc))}</span></b>${evo(pct(f.rev, pf.rev), true)}</div><div class="tile"><small>${L("Dépenses")}</small><b${cntA(f.dep, "bil:dep")}>${NF.format(f.dep / 100)}<span>${esc(sym(dc))}</span></b>${evo(pct(f.dep, pf.dep), false)}</div>
-      <div class="tile"><small>${L("Épargne de l'année")}</small><b${cntA(net, "bil:net", {sign: 1})}>${net < 0 ? "−" : "+"}${NF.format(Math.abs(net) / 100)}<span>${esc(sym(dc))}</span></b>${rate != null ? `<small class="evo">${rate} % ${L("des revenus")}</small>` : ""}</div></div>
-    ${isCur ? `<p class="hint">${L("Année en cours : le bilan sera complet au 31 décembre.")}</p>` : ""}
+    <div class="tiles"><div class="tile"><small>${L("Revenus")}</small><b${cntA(f.rev, "bil:rev", {f: "int"})}>${fmtInt(f.rev)}<span>${esc(sym(dc))}</span></b>${evo(pct(f.rev, pf.rev), true)}</div><div class="tile"><small>${L("Dépenses")}</small><b${cntA(f.dep, "bil:dep", {f: "int"})}>${fmtInt(f.dep)}<span>${esc(sym(dc))}</span></b>${evo(pct(f.dep, pf.dep), false)}</div>
+      <div class="tile"><small>${L("Épargne")}</small><b${cntA(net, "bil:net", {sign: 1, f: "int"})}>${net < 0 ? "−" : "+"}${fmtInt(net)}<span>${esc(sym(dc))}</span></b>${rate != null ? `<small class="evo">${rate} % ${L("des revenus")}</small>` : ""}</div></div>
+    ${pf.rev || pf.dep || isCur ? `<p class="hint">${[pf.rev || pf.dep ? "▲▼ " + vsL : "", isCur ? L("Année en cours : le bilan sera complet au 31 décembre.") : ""].filter(Boolean).join(" · ")}</p>` : ""}
     <h2 class="sec-h">${L("Mois par mois")}</h2>
     <div class="card"><div class="legend" aria-hidden="true"><span><i style="background:var(--s1)"></i>${L("Revenus")}</span><span><i style="background:var(--s2)"></i>${L("Dépenses")}</span></div>${svg}
       <table class="mini"><caption class="sr">${L("Revenus, dépenses et solde par mois, en ")}${esc(plural(dc))}</caption><thead><tr><th scope="col">${L("Mois")}</th><th scope="col">${L("Revenus")}</th><th scope="col">${L("Dépenses")}</th><th scope="col">${L("Solde")}</th><th scope="col">${L("Épargne")}</th></tr></thead>
@@ -887,7 +889,7 @@ function budRow(b, s) {
   const days = p && now >= p.from && now <= p.to ? Math.round((new Date(p.to) - new Date(now)) / 864e5) + 1 : 0;
   const extra = [sub, days ? plur(days, L("jour restant"), L("jours restants")) : "", s.carry > 0 ? L("Report du mois précédent : ") + fmt(s.carry, b.cur) : ""].filter(Boolean);
   const sr = `${n}${p ? ", " + sub : ""}${c && !c.parent && kids(c.id).length ? L(", sous-catégories comprises") : ""} : ${say(s.spent, b.cur)}${L(" dépensés sur ")}${say(s.lim, b.cur)}, ${Math.round(s.r * 100)} %. ${label}. ${rest >= 0 ? L("Reste ") + say(rest, b.cur) : L("Dépassement de ") + say(-rest, b.cur)}${s.carry > 0 ? ". " + L("Report du mois précédent : ") + say(s.carry, b.cur) : ""}${L(". Modifier")}`;
-  return `<li><button type="button" class="budget${p ? " per" : ""}" data-act="edit-budget" data-id="${esc(b.id)}" aria-label="${esc(sr)}"><span class="h"><b>${esc(n)}${b.carry && !p ? ` <span class="bud-carry" aria-hidden="true" title="${esc(L("Report du reste activé"))}">↪</span>` : ""}</b><span class="state ${cls}">${label}</span></span>${extra.length ? `<small class="bud-x">${extra.map(x => `<span>${esc(x)}</span>`).join("")}</small>` : ""}<span class="track"><i class="${cls}" style="width:${Math.min(100, s.r * 100)}%"></i></span><small><span class="num">${fmt(s.spent, b.cur)}${L(" sur ")}${fmt(s.lim, b.cur)}</span><span class="num">${rest >= 0 ? L("Reste ") + fmt(rest, b.cur) : L("Dépassement de ") + fmt(-rest, b.cur)}</span></small></button></li>`;
+  return `<li><button type="button" class="budget${p ? " per" : ""}" data-act="edit-budget" data-id="${esc(b.id)}" aria-label="${esc(sr)}"><span class="h"><b>${esc(n)}${b.carry && !p ? ` <span class="bud-carry" aria-hidden="true" title="${esc(L("Report du reste activé"))}">↪</span>` : ""}</b><span class="state ${cls}">${label}</span></span>${extra.length ? `<small class="bud-x">${extra.map(x => `<span>${esc(x)}</span>`).join("")}</small>` : ""}<span class="track"><i class="${cls}" style="width:${Math.min(100, s.r * 100)}%"></i></span><small><span class="phr">${fmtB(s.spent, b.cur)}${L(" sur ")}${fmtB(s.lim, b.cur)}</span><span class="phr">${rest >= 0 ? L("Reste ") + fmtB(rest, b.cur) : L("Dépassement de ") + fmtB(-rest, b.cur)}</span></small></button></li>`;
 }
 function vBudgets() {
   const list0 = [...new Set([...usedCurs(), ...S.meta.budgets.map(b => b.cur)])];
@@ -897,7 +899,7 @@ function vBudgets() {
   const pers = all.filter(b => b.per).sort((x, y) => rank(x) - rank(y) || (rank(x) === 2 ? y.per.to.localeCompare(x.per.to) : x.per.from.localeCompare(y.per.from)));
   const st = list.map(b => budgetState(b, month)), tot = st.reduce((s, x) => s + x.lim, 0), sp = st.reduce((s, x) => s + x.spent, 0);
   return `<div class="bar-line">${monthSwitch()}${curSeg(list0)}</div>` +
-    (list.length ? `<div class="card"><div class="budget" style="padding:0;border:0"><div class="h"><h2 style="margin:0;font-size:15px">${L("Total des budgets")}</h2><span class="amt">${fmt(sp, cur)}</span></div><div class="track" aria-hidden="true"><i class="${sp > tot ? "crit" : sp >= .8 * tot ? "warn" : ""}" style="width:${Math.min(100, tot ? sp / tot * 100 : 0)}%"></i></div><small><span>${L("dépensés sur ")}${fmt(tot, cur)}</span><span>${tot - sp >= 0 ? L("Reste ") + fmt(tot - sp, cur) : L("Dépassement de ") + fmt(sp - tot, cur)}</span></small></div></div>` : "") +
+    (list.length ? `<div class="card"><div class="budget" style="padding:0;border:0"><div class="h"><h2 style="margin:0;font-size:15px">${L("Total des budgets")}</h2><span class="amt">${fmt(sp, cur)}</span></div><div class="track" aria-hidden="true"><i class="${sp > tot ? "crit" : sp >= .8 * tot ? "warn" : ""}" style="width:${Math.min(100, tot ? sp / tot * 100 : 0)}%"></i></div><small><span class="phr">${L("dépensés sur ")}${fmtB(tot, cur)}</span><span class="phr">${tot - sp >= 0 ? L("Reste ") + fmtB(tot - sp, cur) : L("Dépassement de ") + fmtB(sp - tot, cur)}</span></small></div></div>` : "") +
     (list.length || !pers.length ? `<h2 class="sr">${L("Budgets par catégorie")}</h2><ul class="card rows">${list.length ? list.map((b, i) => budRow(b, st[i])).join("") : `<li class="empty">${Lf("Aucun budget en {n}. Fixez un plafond mensuel par catégorie pour être averti avant de le dépasser.", {n: esc(plural(cur))})}</li>`}</ul>` : "") +
     (pers.length ? `<h2 class="sec-h">${L("Budgets sur une période")}</h2><ul class="card rows">${pers.map(b => budRow(b, budgetState(b, month))).join("")}</ul>` : "") +
     `${proLimit(`<button type="button" class="btn ghost" data-act="new-budget">${L("Ajouter un budget")}</button>`, L("Ajouter un budget"), "bud", S.meta.budgets.length, FREE.bud, L("budget"), L("budgets"))}
@@ -912,7 +914,7 @@ function loanRow(l, byKind) { /* byKind === true : dans le détail d'une personn
   const sr = `${l.person}, ${lent ? L("prêt accordé de") : L("emprunt de")} ${say(s.principal, l.cur)}. ${s.done ? L("Entièrement remboursé") : Lf("Reste {n} à rembourser", {n: say(s.rest, l.cur)})}${l.due && !s.done ? L(", échéance le ") + longDate(l.due) : ""}${late ? L(", en retard") : ""}${L(". Ouvrir")}`;
   return `<li><button type="button" class="budget" data-act="loan" data-id="${esc(l.id)}" aria-label="${esc(sr)}"><span class="h"><b>${byKind === true ? (lent ? L("Prêt accordé") : L("Emprunt")) : esc(l.person)}</b><span class="state ${st[0]}">${st[1]}</span></span>
     <span class="track"><i style="width:${pct}%;background:var(--accent)"></i></span>
-    <small><span class="num">${s.done ? L("Remboursé ") + fmt(s.principal, l.cur) : L("Reste ") + fmt(s.rest, l.cur) + L(" sur ") + fmt(s.principal, l.cur)}</span><span>${l.due && !s.done ? L("Échéance ") + dm(l.due) : esc(l.note)}</span></small></button></li>`;
+    <small><span class="phr">${s.done ? L("Remboursé ") + fmtB(s.principal, l.cur) : L("Reste ") + fmtB(s.rest, l.cur) + L(" sur ") + fmtB(s.principal, l.cur)}</span><span>${l.due && !s.done ? L("Échéance ") + dm(l.due) : esc(l.note)}</span></small></button></li>`;
 }
 /* solde par personne : ce qu'elle vous doit moins ce que vous lui devez (prêts et emprunts en cours regroupés par nom) */
 function loanPeople() {

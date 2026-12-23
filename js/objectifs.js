@@ -39,7 +39,7 @@ function goalRow(g) {
   const sr = `${g.name} : ${say(s.saved, c)}${L(" mis de côté sur ")}${say(g.target, c)}, ${pct} %. ${s.label}. ${s.done ? "" : (s.late ? L("Il manque ") : L("Reste ")) + say(s.rest, c) + ", " + L("pour le ") + longDate(g.date) + ". "}${L("Ouvrir")}`;
   return `<li><button type="button" class="budget goal" data-act="goal-open" data-id="${esc(g.id)}" aria-label="${esc(sr)}"><span class="h"><span class="gl-n">${goalChip(g)}<b>${esc(g.name)}</b></span><span class="state ${s.cls}">${s.label}</span></span>
     <span class="track"><i class="${s.done ? "" : "gl"}" style="width:${pct}%"></i></span>
-    <small><span class="num"><bdi>${fmt(s.saved, c)}</bdi>${L(" sur ")}<bdi>${fmt(g.target, c)}</bdi></span><span class="num">${s.done ? esc(L("Atteint, bravo !")) : `<bdi>${pct} %</bdi> · ${s.late ? `<span class="when soon">${esc(L("Date dépassée"))}</span>` : esc(dm(g.date))}`}</span></small></button></li>`;
+    <small><span class="phr">${fmtB(s.saved, c)}${L(" sur ")}${fmtB(g.target, c)}</span><span class="phr">${s.done ? esc(L("Atteint, bravo !")) : `<bdi class="num">${pct} %</bdi> · ${s.late ? `<span class="when soon">${esc(L("Date dépassée"))}</span>` : esc(dm(g.date))}`}</span></small></button></li>`;
 }
 function goalSection() {
   const list = GOALS();

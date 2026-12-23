@@ -54,7 +54,7 @@ function vZakat() {
     <h2 class="sec-h">${L("Base du calcul")}</h2>
     <div class="fgrp">
       <label class="frow"><span class="fl">${L("Devise")}</span><select id="z-cur">${curOpts(c)}</select></label>
-      <div class="frow"><span class="fl" id="z-basis-l">${L("Nisab")}</span><div class="seg" role="radiogroup" aria-labelledby="z-basis-l"><label><input type="radio" name="z-basis" value="gold" ${z.basis === "gold" ? "checked" : ""}><span>${L("Or")} · 85 g</span></label><label><input type="radio" name="z-basis" value="silver" ${z.basis === "silver" ? "checked" : ""}><span>${L("Argent (métal)")} · 595 g</span></label></div></div>
+      <div class="frow zk-basis"><span class="fl" id="z-basis-l">${L("Nisab")}</span><div class="seg" role="radiogroup" aria-labelledby="z-basis-l"><label><input type="radio" name="z-basis" value="gold" ${z.basis === "gold" ? "checked" : ""}><span>${L("Or")} · 85 g</span></label><label><input type="radio" name="z-basis" value="silver" ${z.basis === "silver" ? "checked" : ""}><span>${L("Argent (métal)")} · 595 g</span></label></div></div>
       ${amt("z-gp", L("1 g d'or"), z.gPrice)}${amt("z-sp", L("1 g d'argent"), z.sPrice)}
     </div>
     <small class="hint zk-h">${L("Cours du jour d'un gramme de métal pur, auprès de votre banque ou d'un bijoutier. Le nisab sur l'argent, plus bas, est retenu par certains savants comme plus favorable aux pauvres.")}</small>
