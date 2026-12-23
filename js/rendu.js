@@ -22,6 +22,8 @@ function render() {
      Sur « Opérations récurrentes », il créerait une opération ordinaire alors qu'on attend une récurrence : l'ajout se fait par le bouton de la liste. */
   $("#fab").hidden = navTab === "stats" || IN_SETTINGS.includes(tab) || tab === "recurrentes";
   $("#title").textContent = TITLES[tab];
+  /* Accueil : petite marque « Premium » à côté du nom quand Premium est actif ; elle ouvre l'écran « Premium est actif » */
+  const pm = $("#pro-mark"); pm.hidden = tab !== "accueil" || loading || !isPro(); if (!pm.hidden) pm.setAttribute("aria-label", L("MoneyOasis Premium est actif"));
   document.title = (tab === "accueil" ? "" : TITLES[tab] + " – ") + "MoneyOasis";
   const v = $("#view"); upTo = "";
   if (loading) { v.innerHTML = `<p class="empty">${L("Chargement de vos comptes…")}</p>`; headBack(); return; }

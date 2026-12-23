@@ -9,7 +9,7 @@ async function jourFixe(page) {
 }
 
 /** Ouvre l'appli à neuf (données d'exemple) dans la langue voulue et surveille les erreurs JavaScript. */
-/** Empreinte du code d'accès web (lue dans js/pro.js) : les tests tournent avec Pro actif, comme avant, sauf demande contraire (prefs {wp: ""}). */
+/** Empreinte du code d'accès web (lue dans js/pro.js) : les tests tournent avec Premium actif, comme avant, sauf demande contraire (prefs {wp: ""}). */
 const WP = /WEB_KEY = "([0-9a-f]{64})"/.exec(require("fs").readFileSync(require("path").join(__dirname, "../js/pro.js"), "utf8"))[1];
 async function ouvrir(page, lang = "fr", prefs = {}) {
   const erreurs = [];

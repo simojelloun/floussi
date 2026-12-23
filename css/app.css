@@ -829,7 +829,7 @@ svg{direction:ltr}
 .dar-got summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2)}
 .dar-gl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 
-/* MoneyOasis Pro */
+/* MoneyOasis Premium */
 .pro-badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;background:#F2C14E;color:#3A2600;font-size:12px;font-weight:700;flex:none}
 .pro-lock{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,#eda100 45%,var(--line));background:color-mix(in srgb,#eda100 6%,var(--surface));color:var(--ink);font-weight:600;text-align:start}
 .pro-lock .pl-t{flex:1;min-width:0}.pro-lock .pl-t small{display:block;font-weight:500;color:var(--muted);font-size:12px;margin-top:2px}
@@ -861,6 +861,15 @@ svg{direction:ltr}
 .pro-hero{background:var(--hero);color:var(--hero-ink);border-radius:20px;padding:18px 18px 16px;border-bottom:3px solid var(--rule)}
 .pro-h{margin:0;font-family:var(--display);font-weight:700;font-size:25px;line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
 .pro-hero .pro-lead{margin-top:6px;color:var(--hero-muted);font-size:14px}
+.pro-act{display:flex;align-items:center;gap:14px}.pro-act .pa-i{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:rgba(242,193,78,.16);color:#F2C14E}.pro-act .pa-i svg{width:28px;height:28px}
+.pro-act .pro-lead{margin-top:4px}
+.pro-sub{margin:4px 0 -4px;font-family:var(--display);font-size:16px;font-weight:700}
+.pro-go{gap:2px}.pro-go li{display:block}
+.pro-go button{display:flex;gap:12px;align-items:center;width:100%;min-height:56px;padding:6px 0;font:inherit;color:inherit;text-align:start;background:none;border:0;border-radius:12px}
+.pro-go button>span:nth-child(2){flex:1;min-width:0}.pro-go .chev{display:inline-block;font-size:20px}[dir="rtl"] .pro-go .chev{transform:scaleX(-1)}
+.pro-mark{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-inline-start:-8px;padding:0;background:none;border:0;border-radius:12px}
+.pro-mark[hidden]{display:none}
+.pro-mark svg{box-sizing:border-box;width:28px;height:28px;padding:5px;border-radius:999px;background:#F2C14E;fill:none;stroke:#3A2600;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .pro-top{display:flex;flex-direction:column;gap:12px;margin:2px 0 0}
 .pro-top li{display:flex;gap:12px;align-items:center}
 .pro-top .pi{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent)}.pro-top .pi svg{width:22px;height:22px}

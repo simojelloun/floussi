@@ -1,11 +1,11 @@
-// Synchronisation entre appareils (MoneyOasis Pro) : plusieurs appareils simulés partagent un même espace en ligne simulé.
+// Synchronisation entre appareils (MoneyOasis Premium) : plusieurs appareils simulés partagent un même espace en ligne simulé.
 const { test, expect } = require("@playwright/test");
 const { jourFixe, toast, sansErreur, PNG } = require("./aide");
 
 /** Espace en ligne commun aux appareils d'un test (iCloud ou Google Drive simulé). */
 const nuage = () => ({ fichiers: new Map(), n: 0, coupe: false });
 
-/** Ouvre un appareil : appli installée, Pro actif, système de fichiers propre à l'appareil et gardé d'une ouverture à l'autre. */
+/** Ouvre un appareil : appli installée, Premium actif, système de fichiers propre à l'appareil et gardé d'une ouverture à l'autre. */
 async function appareil(browser, cloud, nom, { pro = true, commence = true, plateforme = "ios" } = {}) {
   const ctx = await browser.newContext(), page = await ctx.newPage(), fs = new Map();
   page.erreurs = []; page.on("pageerror", e => page.erreurs.push(e.message)); page.fs = fs;
@@ -192,7 +192,7 @@ test("réouverture : l'état est retrouvé, et des données relues trop ancienne
   sansErreur(a);
 });
 
-test("version gratuite : la synchronisation est présentée comme une fonction Pro et n'envoie rien", async ({ browser }) => {
+test("version gratuite : la synchronisation est présentée comme une fonction Premium et n'envoie rien", async ({ browser }) => {
   const c = nuage(), a = await appareil(browser, c, "A", { pro: false });
   await a.evaluate(() => { location.hash = "reglages"; });
   await a.click('a[href="#synchro"]');
