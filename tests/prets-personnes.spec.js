@@ -18,12 +18,15 @@ test("solde par personne : prêts et emprunts regroupés par nom", async ({ page
     return loanPeople().map(p => [p.name, p.net.MAD]);
   });
   expect(r).toEqual([["Salma", -300000], ["Karim", 90000]]);
+  // le solde par personne n'apparaît que s'il regroupe plusieurs prêts : Karim (2), pas Salma (1 seul emprunt, sa ligne dit déjà tout)
   const rows = page.locator("#view .pp");
-  await expect(rows).toHaveCount(2);
-  await expect(rows.nth(1)).toContainText("vous doit");
-  await expect(rows.nth(1)).toContainText("900,00");
-  await expect(rows.nth(1)).toContainText("emprunté");
-  await expect(rows.nth(0)).toContainText("vous lui devez");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.nth(0)).toContainText("vous doit");
+  await expect(rows.nth(0)).toContainText("900,00");
+  await expect(rows.nth(0)).toContainText("emprunté");
+  // la ligne de l'emprunt de Salma porte le reste et son bouton « Rembourser »
+  const salma = page.locator("#view li.ln", { hasText: "Salma" });
+  await expect(salma).toContainText("3 000,00"); await expect(salma.locator('[data-act="move"][data-mv="remb"]')).toHaveText("Rembourser");
   await page.click('[data-act="loanfilter"][data-v="done"]');
   await expect(page.locator("#view .pp")).toHaveCount(0);
   sansErreur(page);
@@ -47,8 +50,9 @@ test("rembourser depuis le solde d'une personne : réparti du plus ancien au plu
   await page.click('#sheet button[type="submit"]'); await expect(page.locator("#wrap")).toBeHidden();
   const r = await page.evaluate(ids => ({rests: ids.map(i => loanState(loan(i)).rest), s: solde()}), ids);
   expect(r.rests).toEqual([0, 30000]); expect(r.s - avant).toBe(120000);
-  // trop : refusé
-  await page.click('#view [data-act="settle"]'); await page.fill("#f-amt", "999"); await page.click('#sheet button[type="submit"]');
+  // il ne reste qu'un prêt : le solde par personne disparaît, le remboursement se fait depuis la ligne du prêt. Trop : refusé
+  await expect(page.locator('#view [data-act="settle"]')).toHaveCount(0);
+  await page.click('#view [data-act="move"][data-mv="remb"]'); await page.fill("#f-amt", "999"); await page.click('#sheet button[type="submit"]');
   await expect(page.locator("#f-err")).toContainText("dépasse");
   sansErreur(page);
 });

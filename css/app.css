@@ -51,7 +51,15 @@ a{color:var(--accent)}
 .gear{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--ink-2);background:var(--surface);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:var(--shadow)}
 .gear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .gear[aria-current]{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
-.brand{display:flex;align-items:center;gap:10px;min-width:0}.brand .logo{width:30px;height:30px;flex:none}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}.brand .logo{width:30px;height:30px;flex:none}
+/* sous-page : la flèche de retour prend la place du logo, le titre tient sur une ligne */
+.top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hback{width:44px;height:44px;margin-inline-start:-10px;border-radius:12px;display:grid;place-items:center;flex:none;color:var(--accent)}
+.hback[hidden]{display:none}
+.hback svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+[dir="rtl"] .hback svg{transform:scaleX(-1)}
+.top.sub .logo{display:none}.top.sub .brand{gap:2px}.top.sub h1{font-size:21px}
+.top.sub #sync:not(.pb){display:none}
 .chip.acc{font-size:14px;background:color-mix(in srgb,var(--ac) 18%,var(--surface));color:color-mix(in srgb,var(--ac) 50%,var(--ink));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 28%,transparent)}.chip.acc i{display:none}
 main{flex:1;overflow-y:auto;padding:4px 16px 108px;display:flex;flex-direction:column;gap:16px}
 main > *{flex-shrink:0}
@@ -176,6 +184,12 @@ p.hint{margin:0}
 .rows > li:last-child > .budget{border-bottom:0}
 .budget .h{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .budget .h b{font-weight:600}
+/* à droite du nom d'un budget ou d'un prêt : « Reste 1 478,10 DH » */
+.budget .h .amt{font-weight:700;white-space:nowrap}.budget .h .rst{display:inline;font-size:12px;font-weight:500;color:var(--muted);margin-inline-end:3px}
+.budget .h b .chev{color:var(--muted);font-weight:400}
+.ln .budget{border-bottom:0;padding-bottom:6px}.ln{border-bottom:1px solid var(--line)}.ln:last-child{border-bottom:0}
+.ln-act{display:flex;justify-content:flex-end;padding:0 0 12px}.ln-late{color:var(--crit-ink);font-weight:600}
+.btn.add{width:100%}
 .track{height:8px;border-radius:4px;background:var(--track);overflow:hidden;display:block}
 .track i{display:block;height:100%;border-radius:4px;background:var(--good)}
 .track i.warn{background:var(--warn)} .track i.crit{background:var(--crit)}
@@ -1083,6 +1097,8 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 :root[data-style="fissa"] .fis-sh b{font-size:24px}
 :root[data-style="fissa"] .rank{font-size:14px}
 :root[data-style="fissa"] .btn.sm{font-size:13px}
+/* Majorelle : un bouton en contour posé sur le zellige reçoit un fond, sinon il se perd dans le motif */
+:root[data-style="fissa"] main > .btn.ghost{background:color-mix(in srgb,var(--surface) 90%,transparent)}
 :root[data-style="fissa"] nav.tabs a{font-size:11.5px}
 
 /* objectifs d'épargne */

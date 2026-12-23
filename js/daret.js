@@ -41,7 +41,7 @@ function darSection() {
   const list = DARETS();
   return `<h2 class="sec-h">${L("Daret")}</h2>
     ${list.length ? `<ul class="card rows">${list.map(darRow).join("")}</ul>` : `<p class="hint" style="margin:0 4px">${L("Une daret (tontine) : chaque membre verse la même somme à chaque tour, et chacun reçoit la cagnotte à son tour.")}</p>`}
-    ${proLimit(`<button type="button" class="btn ghost" data-act="dar-new">＋ ${L("Nouvelle daret")}</button>`, "＋ " + L("Nouvelle daret"), "dar", list.length, FREE.dar, L("daret"), L("darets"))}`;
+    ${proLimit(addBtn("dar-new", L("Nouvelle daret")), "＋ " + L("Nouvelle daret"), "dar", list.length, FREE.dar, L("daret"), L("darets"))}`;
 }
 
 /* ---------- écran d'une daret ---------- */
@@ -130,12 +130,6 @@ function darDue(from, to) {
     }
   }
   return out;
-}
-function darDueRow(x) {
-  const late = x.date < today(), pay = x.kind === "pay";
-  const title = x.d.name + " · " + (pay ? L("ma cotisation") : L("je reçois la cagnotte"));
-  return `<li class="pend"><div class="top-l">${chipHtml(null, "👪")}<div class="t"><b>${esc(title)}</b><small><span class="pay-st due${late ? " late" : ""}">${late ? L("En retard") : pay ? L("À payer") : L("À recevoir")}</span> · ${L("tour ")}${x.k + 1}</small></div><span class="amt ${pay ? "dep" : "rev"}">${pay ? "−" : "+"}${fmt(x.amt, x.c)}</span></div>
-    <div class="pend-act"><button type="button" class="btn sm ghost" data-act="dar-open" data-id="${esc(x.d.id)}">${L("Voir la daret")}</button><button type="button" class="btn sm" data-act="${pay ? "dar-pay" : "dar-recv"}" data-id="${esc(x.d.id)}" data-k="${x.k}" aria-label="${esc((pay ? L("Marquer payée") + " : " : L("Marquer reçue") + " : ") + x.d.name + ", " + say(x.amt, x.c))}">${pay ? L("Marquer payée") : L("Marquer reçue")}</button></div></li>`;
 }
 
 /* ---------- actions ---------- */

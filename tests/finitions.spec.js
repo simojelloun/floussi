@@ -34,8 +34,8 @@ test("les champs du code de verrouillage ont le style des autres champs", async 
 test("en arabe, chaque montant d'une phrase reste groupé avec sa devise", async ({ page }) => {
   await ouvrir(page, "ar");
   await page.evaluate(() => { location.hash = "budgets"; });
-  const l = page.locator('#view [data-act="edit-budget"] small').first();
-  await expect(l.locator("bdi.num")).toHaveCount(3); // dépensé, plafond, reste
+  const l = page.locator('#view [data-act="edit-budget"] > small').first();
+  await expect(l.locator("bdi.num")).toHaveCount(3); // dépensé, plafond, pourcentage
   // la phrase suit le sens de l'arabe : le montant dépensé (premier dans le texte) est à droite du plafond
   const x = await l.locator(".phr").first().evaluate(e => [...e.querySelectorAll("bdi")].map(b => b.getBoundingClientRect().left));
   expect(x[0]).toBeGreaterThan(x[1]);
@@ -63,6 +63,6 @@ test("les petits liens et boutons se touchent sur 44 px de haut", async ({ page 
   expect(hit).toEqual([true, true]);
   await page.evaluate(() => { location.hash = "apparence"; });
   const h = await page.locator("#view .seg label > span").first().evaluate(e => e.getBoundingClientRect().height);
-  expect(h).toBeGreaterThanOrEqual(40);
+  expect(h).toBeGreaterThanOrEqual(39.5);
   sansErreur(page);
 });

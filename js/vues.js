@@ -113,45 +113,50 @@ function overdue() {
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 const lateSince = d => { const n = Math.round((new Date(today() + "T12:00:00") - new Date(d + "T12:00:00")) / 864e5); const [y, m, x] = d.split("-").map(Number); return L("En retard") + " · " + plur(n, L("jour"), L("jours")) + " · " + new Intl.DateTimeFormat(LOCALE, {day: "numeric", month: "short"}).format(new Date(y, m - 1, x)); };
-/* Accueil : une seule liste « Échéances » (retards, aujourd'hui, demain), une ligne par échéance.
-   La coche règle l'échéance ; toucher la ligne montre les autres actions (ignorer, voir la daret). */
+/* Une ligne d'échéance, la même partout (Accueil, Opérations récurrentes, calendrier).
+   La coche règle l'échéance ; toucher la ligne montre les autres actions (ignorer, modifier, voir la daret).
+   x : {key, date, kind: "rec" | "dar" | "loan", id, title, amt, cls, chip, ok, n?, sub?, k?, pk?, dname?, sayAmt?,
+        payAct? (action de la coche pour une récurrence), skip? et edit? (boutons « Ignorer » et « Modifier » ; par défaut : ignorer si l'échéance est arrivée, modifier si elle est à venir)} */
 let dueOpen = "";
+const recDue = (r, d, n) => ({key: "rec:" + r.id + ":" + d, date: d, kind: "rec", id: r.id, n, title: recTitle(r), amt: recSign(r), cls: r.t === "vir" ? "vir" : r.t, chip: r.t === "vir" ? chipHtml(null, "⇄") : chipHtml(cat(r.cat)), ok: payW(r)});
+const darDueX = x => ({key: "dar:" + x.d.id + ":" + x.k + x.kind, date: x.date, kind: "dar", id: x.d.id, k: x.k, pk: x.kind, dname: x.d.name, sayAmt: say(x.amt, x.c), title: x.d.name + " · " + (x.kind === "pay" ? L("ma cotisation") : L("je reçois la cagnotte")), amt: (x.kind === "pay" ? "−" : "+") + fmt(x.amt, x.c), cls: x.kind === "pay" ? "dep" : "rev", chip: chipHtml(null, "👪"), ok: x.kind === "pay" ? L("Marquer payée") : L("Marquer reçue")});
+function dueRow(x) {
+  const t0 = today(), late = x.date < t0, nd = Math.round((new Date(t0 + "T12:00:00") - new Date(x.date + "T12:00:00")) / 864e5);
+  const when = late ? L("En retard") + " · " + plur(nd, L("jour"), L("jours")) : x.date === t0 ? L("Aujourd'hui") : x.date === addDays(t0, 1) ? L("Demain") : L("Prévu le ") + dm(x.date);
+  const more = x.n > 1 ? L(", et ") + plur(x.n - 1, L("autre échéance"), L("autres échéances")) : "";
+  const say0 = x.title + ", " + x.amt.replace("−", L("moins") + " ") + ", " + when + ", " + longDate(x.date) + more;
+  const main = `${x.chip}<span class="t"><b>${esc(x.title)}</b><small>${esc(x.sub || when + more)}</small></span><span class="amt ${x.cls}">${esc(x.amt)}</span>`;
+  if (x.kind === "loan") return `<li class="pend due${late ? " late" : ""}"><div class="due-l"><button type="button" class="due-m" data-act="loan" data-id="${esc(x.id)}" aria-label="${esc(say0 + ". " + L("Enregistrer un remboursement"))}">${main}<span class="chev" aria-hidden="true">›</span></button></div></li>`;
+  const open = dueOpen === x.key, okLab = x.ok + " : " + (x.kind === "dar" ? x.dname + ", " + x.sayAmt : x.title + ", " + x.amt.replace("−", L("moins") + " ") + L(", du ") + longDate(x.date));
+  const okA = x.kind === "dar" ? `data-act="${x.pk === "pay" ? "dar-pay" : "dar-recv"}" data-id="${esc(x.id)}" data-k="${x.k}"` : `data-act="${x.payAct || (x.date > t0 ? "rec-pay" : "rec-ok")}" data-id="${esc(x.id)}" data-d="${x.date}"`;
+  const canSkip = x.skip != null ? x.skip : x.date <= t0, canEdit = x.edit != null ? x.edit : x.date > t0;
+  const other = x.kind === "dar" ? `<button type="button" class="btn sm ghost" data-act="dar-open" data-id="${esc(x.id)}">${L("Voir la daret")}</button>`
+    : (canEdit ? `<button type="button" class="btn sm ghost" data-act="edit-rec" data-id="${esc(x.id)}">${L("Modifier")}</button>` : "")
+      + (canSkip ? `<button type="button" class="btn sm ghost" data-act="rec-skip" data-id="${esc(x.id)}" data-d="${x.date}" aria-label="${esc(L("Ignorer ") + x.title + L(" du ") + longDate(x.date))}">${L("Ignorer")}</button>` : "");
+  return `<li class="pend due${late ? " late" : ""}"><div class="due-l"><button type="button" class="due-m" data-act="due-x" data-k="${esc(x.key)}" aria-expanded="${open}" aria-label="${esc(say0)}">${main}</button>${open ? "" : `<button type="button" class="due-ok" ${okA}><span aria-hidden="true">✓</span><span class="sr">${esc(okLab)}</span></button>`}</div>
+    ${open ? `<div class="pend-act">${other}<button type="button" class="btn sm" ${okA} aria-label="${esc(okLab)}">${esc(x.ok)}</button></div>` : ""}</li>`;
+}
+/* Accueil : une seule liste « Échéances » (retards, aujourd'hui, demain), une ligne par échéance. */
 function duesBlock() {
   const t0 = today(), t1 = addDays(t0, 1), rows = [];
-  const recRow = (r, d, n) => ({key: "rec:" + r.id + ":" + d, date: d, kind: "rec", id: r.id, n, title: recTitle(r), amt: recSign(r), cls: r.t === "vir" ? "vir" : r.t, chip: r.t === "vir" ? chipHtml(null, "⇄") : chipHtml(cat(r.cat)), ok: payW(r)});
   const lateRec = new Set();
   for (const x of overdue()) {
-    if (x.kind === "rec") { lateRec.add(x.id); rows.push({...recRow(recOf(x.id), x.date, x.n)}); }
+    if (x.kind === "rec") { lateRec.add(x.id); rows.push(recDue(recOf(x.id), x.date, x.n)); }
     else if (x.kind === "dar") rows.push({...x, key: "dar:" + x.id + ":" + x.k + x.pk, ok: x.pk === "pay" ? L("Marquer payée") : L("Marquer reçue")});
     else rows.push({...x, key: "loan:" + x.id});
   }
-  for (const {r, ds} of pendingRecs()) if (!lateRec.has(r.id) && ds.some(d => d.date === t0)) rows.push(recRow(r, t0, 1));
+  for (const {r, ds} of pendingRecs()) if (!lateRec.has(r.id) && ds.some(d => d.date === t0)) rows.push(recDue(r, t0, 1));
   for (const x of upcoming(1)) {
-    if (x.kind === "rec") rows.push(recRow(recOf(x.id), x.date, 1));
+    if (x.kind === "rec") rows.push(recDue(recOf(x.id), x.date, 1));
     else if (x.kind === "loan") rows.push({...x, key: "loan:" + x.id});
   }
-  for (const x of darDue(t0, t1)) rows.push({key: "dar:" + x.d.id + ":" + x.k + x.kind, date: x.date, kind: "dar", id: x.d.id, k: x.k, pk: x.kind, dname: x.d.name, sayAmt: say(x.amt, x.c), title: x.d.name + " · " + (x.kind === "pay" ? L("ma cotisation") : L("je reçois la cagnotte")), amt: (x.kind === "pay" ? "−" : "+") + fmt(x.amt, x.c), cls: x.kind === "pay" ? "dep" : "rev", chip: chipHtml(null, "👪"), ok: x.kind === "pay" ? L("Marquer payée") : L("Marquer reçue")});
+  for (const x of darDue(t0, t1)) rows.push(darDueX(x));
   if (!rows.length) return "";
   rows.sort((a, b) => a.date.localeCompare(b.date));
   const nLate = rows.filter(x => x.date < t0).length;
-  const row = x => {
-    const late = x.date < t0, nd = Math.round((new Date(t0 + "T12:00:00") - new Date(x.date + "T12:00:00")) / 864e5);
-    const when = late ? L("En retard") + " · " + plur(nd, L("jour"), L("jours")) : x.date === t0 ? L("Aujourd'hui") : L("Demain");
-    const more = x.n > 1 ? L(", et ") + plur(x.n - 1, L("autre échéance"), L("autres échéances")) : "";
-    const say0 = x.title + ", " + x.amt.replace("−", L("moins") + " ") + ", " + when + ", " + longDate(x.date) + more;
-    const main = `${x.chip}<span class="t"><b>${esc(x.title)}</b><small>${esc(when + more)}</small></span><span class="amt ${x.cls}">${esc(x.amt)}</span>`;
-    if (x.kind === "loan") return `<li class="pend due${late ? " late" : ""}"><div class="due-l"><button type="button" class="due-m" data-act="loan" data-id="${esc(x.id)}" aria-label="${esc(say0 + ". " + L("Enregistrer un remboursement"))}">${main}<span class="chev" aria-hidden="true">›</span></button></div></li>`;
-    const open = dueOpen === x.key, okLab = x.ok + " : " + (x.kind === "dar" ? x.dname + ", " + x.sayAmt : x.title + ", " + x.amt.replace("−", L("moins") + " ") + L(", du ") + longDate(x.date));
-    const okA = x.kind === "dar" ? `data-act="${x.pk === "pay" ? "dar-pay" : "dar-recv"}" data-id="${esc(x.id)}" data-k="${x.k}"` : `data-act="${x.date > t0 ? "rec-pay" : "rec-ok"}" data-id="${esc(x.id)}" data-d="${x.date}"`;
-    const other = x.kind === "dar" ? `<button type="button" class="btn sm ghost" data-act="dar-open" data-id="${esc(x.id)}">${L("Voir la daret")}</button>`
-      : x.date > t0 ? `<button type="button" class="btn sm ghost" data-act="edit-rec" data-id="${esc(x.id)}">${L("Modifier")}</button>`
-      : `<button type="button" class="btn sm ghost" data-act="rec-skip" data-id="${esc(x.id)}" data-d="${x.date}" aria-label="${esc(L("Ignorer ") + x.title + L(" du ") + longDate(x.date))}">${L("Ignorer")}</button>`;
-    return `<li class="pend due${late ? " late" : ""}"><div class="due-l"><button type="button" class="due-m" data-act="due-x" data-k="${esc(x.key)}" aria-expanded="${open}" aria-label="${esc(say0)}">${main}</button>${open ? "" : `<button type="button" class="due-ok" ${okA}><span aria-hidden="true">✓</span><span class="sr">${esc(okLab)}</span></button>`}</div>
-      ${open ? `<div class="pend-act">${other}<button type="button" class="btn sm" ${okA} aria-label="${esc(okLab)}">${esc(x.ok)}</button></div>` : ""}</li>`;
-  };
   const N = 4;
   return `<section class="dues" aria-labelledby="dues-t"><div class="sec-h"><h2 id="dues-t">${L("Échéances")}</h2>${nLate ? `<span class="due-n">${Lf("{n} en retard", {n: nLate})}</span>` : ""}</div>
-    <div class="card"><ul class="rows">${rows.slice(0, N).map(row).join("")}</ul>${rows.length > N ? `<details class="late-more" data-fold="late" ${P.fold && P.fold.late ? "open" : ""}><summary>${Lf("Voir les {n} autres", {n: rows.length - N})}</summary><ul class="rows">${rows.slice(N).map(row).join("")}</ul></details>` : ""}</div></section>`;
+    <div class="card"><ul class="rows">${rows.slice(0, N).map(dueRow).join("")}</ul>${rows.length > N ? `<details class="late-more" data-fold="late" ${P.fold && P.fold.late ? "open" : ""}><summary>${Lf("Voir les {n} autres", {n: rows.length - N})}</summary><ul class="rows">${rows.slice(N).map(dueRow).join("")}</ul></details>` : ""}</div></section>`;
 }
 /* rappel à l'ouverture (une fois par jour) */
 function remindLate() {
@@ -374,7 +379,11 @@ const TITLES = {daret: L("Daret"), objectif: L("Objectif d'épargne"), zakat: L(
   transfert: L("Changer de téléphone"), synchro: L("Synchro"), stats: L("Statistiques"), verrouillage: L("Verrouillage"), comptes: L("Comptes"), reglages: L("Réglages"), devises: L("Devises et cours"), categories: L("Catégories"), apparence: L("Apparence"), donnees: L("Sauvegarde et import"), rappels: L("Rappels"), bilan: L("Bilan imprimable"), modeles: L("Modèles d'opérations")};
 const PARENT = {recurrentes: "operations", bilan: "stats", daret: "prets", objectif: "budgets"};
 const IN_SETTINGS = ["reglages", "devises", "categories", "apparence", "donnees", "synchro", "transfert", "verrouillage", "rappels", "modeles", "zakat"];
-const backLink = to => `<a class="back" href="#${to}"><span aria-hidden="true">‹</span> ${esc(TITLES[to])}</a>`;
+/* retour d'une sous-page : la vue dit où l'on remonte, render() place la flèche dans l'en-tête (à la place du logo) */
+let upTo = "";
+const backLink = to => { upTo = to; return ""; };
+/* bouton d'ajout d'une liste, le même partout : « ＋ Nouveau… » en contour à la fin de la liste, plein quand la liste est vide */
+const addBtn = (act, label, empty) => `<button type="button" class="btn${empty ? "" : " ghost"} add" data-act="${act}">＋ ${label}</button>`;
 
 function txInfo(t) {
   const a = acc(t.acc), ca = a ? a.cur : base(), an = a ? a.name : L("compte supprimé"), rec = t.rec ? L(", opération récurrente") : "";
@@ -441,15 +450,11 @@ function curSeg(list) {
 }
 const banner = () => demo ? `<div class="banner" role="note"><span><b>${L("Ce sont des données d'exemple.")}</b>${L(" Explorez librement : rien n'est enregistré tant que vous n'avez pas commencé.")}</span><button type="button" class="btn" data-act="start">${L("Commencer avec mes comptes")}</button></div>` : "";
 
-function pendingBlock(limit, todayOnly) {
-  const t0 = today(), pl = todayOnly ? pendingRecs().map(x => ({r: x.r, ds: x.ds.filter(d => d.date === t0)})).filter(x => x.ds.length) : pendingRecs(); if (!pl.length) return "";
-  const shown = limit ? pl.slice(0, limit) : pl;
-  return `<div class="sec-h"><h2>${L("À payer")}</h2>${limit && pl.length > limit ? `<a class="link" href="#recurrentes">${L("Tout voir (")}${pl.length})</a>` : ""}</div>
-    <ul class="card rows">${shown.map(({r, ds}) => {
-      const f = ds[0], c = cat(r.cat), ttl = recTitle(r), more = ds.length > 1 ? `${L(", et ")}${plur(ds.length - 1, L("autre échéance"), L("autres échéances"))}` : "";
-      return `<li class="pend"><div class="top-l">${r.t === "vir" ? chipHtml(null, "⇄") : chipHtml(c)}<div class="t"><b>${esc(ttl)}</b><small>${f.date < today() ? `<span class="when soon">${L("En retard")}</span> · ` : ""}${L("Prévu le ")}${dm(f.date)}${esc(more)}</small></div><span class="amt ${r.t}">${esc(recSign(r))}</span></div>
-        <div class="pend-act"><button type="button" class="btn sm ghost" data-act="rec-skip" data-id="${esc(r.id)}" data-d="${f.date}" aria-label="${esc(L("Ignorer ") + ttl + L(" du ") + longDate(f.date))}">${L("Ignorer")}</button><button type="button" class="btn sm" data-act="rec-ok" data-id="${esc(r.id)}" data-d="${f.date}" aria-label="${esc((r.t === "rev" ? L("Marquer reçue : ") : L("Marquer payée : ")) + ttl + ", " + recSign(r).replace("−", L("moins") + " ") + L(", du ") + longDate(f.date))}">${payW(r)}</button></div></li>`;
-    }).join("")}</ul>`;
+/* Opérations récurrentes : ce qui reste à payer, avec la même ligne que sur l'Accueil */
+function pendingBlock() {
+  const pl = pendingRecs(); if (!pl.length) return "";
+  return `<section class="dues" aria-labelledby="pend-t"><div class="sec-h"><h2 id="pend-t">${L("À payer")}</h2></div>
+    <div class="card"><ul class="rows">${pl.map(({r, ds}) => dueRow(recDue(r, ds[0].date, ds.length))).join("")}</ul></div></section>`;
 }
 
 /* œil du bandeau : cacher les soldes de l'Accueil (bandeau, cartes des comptes, vue d'ensemble), choix gardé sur l'appareil */
@@ -656,9 +661,9 @@ function vCalendar() {
     cells += `<button type="button" class="mc-d${v === calDay ? " sel" : ""}${v === t0 ? " today" : ""}${x && x.due.length && v < t0 ? " late" : ""}" data-act="cal-day" data-d="${v}" tabindex="${v === calDay ? 0 : -1}" aria-pressed="${v === calDay}"${v === t0 ? ' aria-current="date"' : ""} aria-label="${esc(cap1(dayName(v)) + (v === t0 ? ", " + L("aujourd'hui") : "") + (parts.length ? ", " + parts.join(", ") : ", " + L("rien")))}"><span class="n">${d}</span><span class="dots" aria-hidden="true">${dots}</span></button>`;
   }
   const x = data[calDay] || {tx: [], due: [], dar: []}, have = txIds();
-  const dueRows = x.due.map(r => { const late = calDay < t0;
-    return `<li class="pend"><div class="top-l">${r.t === "vir" ? chipHtml(null, "⇄") : chipHtml(cat(r.cat))}<div class="t"><b>${esc(recTitle(r))}</b><small><span class="pay-st due${late ? " late" : ""}">${late ? L("En retard") : r.t === "rev" ? L("À recevoir") : L("À payer")}</span> · ${esc(freqLabel(r))}</small></div><span class="amt ${r.t}">${esc(recSign(r))}</span></div>
-      <div class="pend-act"><button type="button" class="btn sm ghost" data-act="rec-skip" data-id="${esc(r.id)}" data-d="${calDay}" aria-label="${esc(L("Ignorer ") + recTitle(r) + L(" du ") + longDate(calDay))}">${L("Ignorer")}</button><button type="button" class="btn sm" data-act="rec-pay" data-id="${esc(r.id)}" data-d="${calDay}" aria-label="${esc((r.t === "rev" ? L("Marquer reçue : ") : L("Marquer payée : ")) + recTitle(r) + ", " + recSign(r).replace("−", L("moins") + " ") + L(" du ") + longDate(calDay))}">${payW(r)}</button></div></li>`; }).join("");
+  const dueSt = (late, pay) => late ? L("En retard") : pay ? L("À payer") : L("À recevoir");
+  const dueRows = x.due.map(r => dueRow({...recDue(r, calDay, 1), key: "cal:" + r.id + ":" + calDay, sub: dueSt(calDay < t0, r.t !== "rev") + " · " + freqLabel(r), payAct: "rec-pay", skip: true, edit: false})).join("")
+    + x.dar.map(y => dueRow({...darDueX(y), key: "cal:dar:" + y.d.id + ":" + y.k + y.kind, sub: dueSt(y.date < t0, y.kind === "pay") + " · " + L("tour ") + (y.k + 1)})).join("");
   const txs = x.tx.slice().sort((a, b) => (a.grp || a.id).localeCompare(b.grp || b.id));
   const txRows = txs.map(t => { const rd = recDateOf(t), r = rd && recOf(t.rec);
     if (!r) return null;
@@ -673,7 +678,7 @@ function vCalendar() {
       ${ym !== t0.slice(0, 7) || calDay !== t0 ? `<button type="button" class="link" data-act="cal-today">${L("Revenir à aujourd'hui")}</button>` : ""}
     </div>
     <div class="sec-h"><h2 id="cal-day-h">${esc(cap1(dayName(calDay)))}</h2>${Object.keys(sums).length ? `<span class="num ${Object.values(sums).every(v => v >= 0) ? "pos" : "neg"}" style="font-weight:700">${Object.entries(sums).map(([c, v]) => (v < 0 ? "−" : "+") + fmt(Math.abs(v), c)).join(" · ")}</span>` : ""}</div>
-    ${x.due.length + x.dar.length ? `<ul class="card rows" aria-label="${esc(L("Échéances à payer"))}">${dueRows}${x.dar.map(darDueRow).join("")}</ul>` : ""}
+    ${x.due.length + x.dar.length ? `<section class="dues"><div class="card"><ul class="rows" aria-label="${esc(L("Échéances à payer"))}">${dueRows}</ul></div></section>` : ""}
     ${recPaid || plain.length ? `<div class="card" id="tx-list"><ul class="rows">${recPaid}${plain.length ? txByDay(plain).replace(/^<h3 class="day">.*?<\/h3><ul class="rows">/, "").replace(/<\/ul>$/, "") : ""}</ul></div>` : ""}
     ${!x.due.length && !x.dar.length && !x.tx.length ? `<p class="empty card">${L("Aucune opération ni échéance ce jour-là.")}</p>` : ""}
     <button type="button" class="btn ghost" data-act="new-on-day" data-d="${calDay}">＋ ${L("Ajouter une opération le ")}${esc(dm(calDay))}</button>`;
@@ -870,14 +875,14 @@ function insights2(F, f, dc) {
 }
 function vRecurrentes() {
   const list = S.meta.recurring.slice().sort((a, b) => (nextOcc(a) || "9").localeCompare(nextOcc(b) || "9"));
-  return backLink("operations") + pendingBlock(0) +
-    `<button type="button" class="btn" data-act="new-rec">${L("Nouvelle opération récurrente")}</button>
-    <h2 class="sec-h">${L("Toutes les récurrences")}</h2>
+  return backLink("operations") + pendingBlock() +
+    `<h2 class="sec-h">${L("Toutes les récurrences")}</h2>
     <ul class="card rows">${list.length ? list.map(r => {
       const nx = nextOcc(r), st = r.paused ? L("En pause") : !nx ? L("Terminée") : L("Prochaine le ") + dm(nx), md = r.mode === "auto" ? L("automatique") : L("à marquer payée");
       const sr = `${recTitle(r)}, ${recSign(r).replace("−", L("moins") + " ")}, ${freqLabel(r).toLowerCase()}, ${md}. ${r.paused ? L("En pause") : !nx ? L("Terminée") : L("Prochaine échéance le ") + longDate(nx)}${L(". Modifier")}`;
       return `<li><button type="button" class="row" data-act="edit-rec" data-id="${esc(r.id)}" aria-label="${esc(sr)}">${r.t === "vir" ? chipHtml(null, "⇄") : chipHtml(cat(r.cat))}<span class="t"><b>${esc(recTitle(r))}</b><small>${esc(freqLabel(r))} · ${md} · ${esc(st)}</small></span><span class="amt ${r.t}">${esc(recSign(r))}</span></button></li>`;
     }).join("") : `<li class="empty">${L("Aucune opération récurrente. Loyer, salaire, abonnements : créez-les ici ou cochez « Répéter » en saisissant une opération.")}</li>`}</ul>
+    ${addBtn("new-rec", L("Nouvelle opération récurrente"), !list.length)}
     <p class="hint">${L("Une échéance n'est comptée dans vos dépenses ou revenus que lorsque vous la marquez « Payée » : depuis l'Accueil, le calendrier des opérations ou cet écran. Vous pouvez la remettre « impayée » à tout moment. Le mode automatique, à choisir exprès, sert aux prélèvements : l'échéance est alors enregistrée d'elle-même le jour venu.")}</p>`;
 }
 
@@ -889,7 +894,7 @@ function budRow(b, s) {
   const days = p && now >= p.from && now <= p.to ? Math.round((new Date(p.to) - new Date(now)) / 864e5) + 1 : 0;
   const extra = [sub, days ? plur(days, L("jour restant"), L("jours restants")) : "", s.carry > 0 ? L("Report du mois précédent : ") + fmt(s.carry, b.cur) : ""].filter(Boolean);
   const sr = `${n}${p ? ", " + sub : ""}${c && !c.parent && kids(c.id).length ? L(", sous-catégories comprises") : ""} : ${say(s.spent, b.cur)}${L(" dépensés sur ")}${say(s.lim, b.cur)}, ${Math.round(s.r * 100)} %. ${label}. ${rest >= 0 ? L("Reste ") + say(rest, b.cur) : L("Dépassement de ") + say(-rest, b.cur)}${s.carry > 0 ? ". " + L("Report du mois précédent : ") + say(s.carry, b.cur) : ""}${L(". Modifier")}`;
-  return `<li><button type="button" class="budget${p ? " per" : ""}" data-act="edit-budget" data-id="${esc(b.id)}" aria-label="${esc(sr)}"><span class="h"><b>${esc(n)}${b.carry && !p ? ` <span class="bud-carry" aria-hidden="true" title="${esc(L("Report du reste activé"))}">↪</span>` : ""}</b><span class="state ${cls}">${label}</span></span>${extra.length ? `<small class="bud-x">${extra.map(x => `<span>${esc(x)}</span>`).join("")}</small>` : ""}<span class="track"><i class="${cls}" style="width:${Math.min(100, s.r * 100)}%"></i></span><small><span class="phr">${fmtB(s.spent, b.cur)}${L(" sur ")}${fmtB(s.lim, b.cur)}</span><span class="phr">${rest >= 0 ? L("Reste ") + fmtB(rest, b.cur) : L("Dépassement de ") + fmtB(-rest, b.cur)}</span></small></button></li>`;
+  return `<li><button type="button" class="budget${p ? " per" : ""}" data-act="edit-budget" data-id="${esc(b.id)}" aria-label="${esc(sr)}"><span class="h"><b>${esc(n)}${b.carry && !p ? ` <span class="bud-carry" aria-hidden="true" title="${esc(L("Report du reste activé"))}">↪</span>` : ""}</b>${cls || pst ? `<span class="state ${cls}">${label}</span>` : `<span class="amt"><small class="rst">${L("Reste")}</small> ${fmtB(rest, b.cur)}</span>`}</span>${extra.length ? `<small class="bud-x">${extra.map(x => `<span>${esc(x)}</span>`).join("")}</small>` : ""}<span class="track"><i class="${cls}" style="width:${Math.min(100, s.r * 100)}%"></i></span><small><span class="phr">${fmtB(s.spent, b.cur)}${L(" sur ")}${fmtB(s.lim, b.cur)}</span><span class="phr">${cls || pst ? (rest >= 0 ? L("Reste ") + fmtB(rest, b.cur) : L("Dépassement de ") + fmtB(-rest, b.cur)) : `<bdi class="num">${Math.round(s.r * 100)} %</bdi>`}</span></small></button></li>`;
 }
 function vBudgets() {
   const list0 = [...new Set([...usedCurs(), ...S.meta.budgets.map(b => b.cur)])];
@@ -899,22 +904,26 @@ function vBudgets() {
   const pers = all.filter(b => b.per).sort((x, y) => rank(x) - rank(y) || (rank(x) === 2 ? y.per.to.localeCompare(x.per.to) : x.per.from.localeCompare(y.per.from)));
   const st = list.map(b => budgetState(b, month)), tot = st.reduce((s, x) => s + x.lim, 0), sp = st.reduce((s, x) => s + x.spent, 0);
   return `<div class="bar-line">${monthSwitch()}${curSeg(list0)}</div>` +
-    (list.length ? `<div class="card"><div class="budget" style="padding:0;border:0"><div class="h"><h2 style="margin:0;font-size:15px">${L("Total des budgets")}</h2><span class="amt">${fmt(sp, cur)}</span></div><div class="track" aria-hidden="true"><i class="${sp > tot ? "crit" : sp >= .8 * tot ? "warn" : ""}" style="width:${Math.min(100, tot ? sp / tot * 100 : 0)}%"></i></div><small><span class="phr">${L("dépensés sur ")}${fmtB(tot, cur)}</span><span class="phr">${tot - sp >= 0 ? L("Reste ") + fmtB(tot - sp, cur) : L("Dépassement de ") + fmtB(sp - tot, cur)}</span></small></div></div>` : "") +
+    (list.length ? `<div class="card"><div class="budget" style="padding:0;border:0"><div class="h"><h2 style="margin:0;font-size:15px">${L("Total des budgets")}</h2>${tot - sp >= 0 ? `<span class="amt"><small class="rst">${L("Reste")}</small> ${fmtB(tot - sp, cur)}</span>` : `<span class="state crit">${L("Dépassé")}</span>`}</div><div class="track" aria-hidden="true"><i class="${sp > tot ? "crit" : sp >= .8 * tot ? "warn" : ""}" style="width:${Math.min(100, tot ? sp / tot * 100 : 0)}%"></i></div><small><span class="phr">${fmtB(sp, cur)}${L(" sur ")}${fmtB(tot, cur)}</span><span class="phr">${tot - sp >= 0 ? `<bdi class="num">${tot ? Math.round(sp / tot * 100) : 0} %</bdi>` : L("Dépassement de ") + fmtB(sp - tot, cur)}</span></small></div></div>` : "") +
     (list.length || !pers.length ? `<h2 class="sr">${L("Budgets par catégorie")}</h2><ul class="card rows">${list.length ? list.map((b, i) => budRow(b, st[i])).join("") : `<li class="empty">${Lf("Aucun budget en {n}. Fixez un plafond mensuel par catégorie pour être averti avant de le dépasser.", {n: esc(plural(cur))})}</li>`}</ul>` : "") +
     (pers.length ? `<h2 class="sec-h">${L("Budgets sur une période")}</h2><ul class="card rows">${pers.map(b => budRow(b, budgetState(b, month))).join("")}</ul>` : "") +
-    `${proLimit(`<button type="button" class="btn ghost" data-act="new-budget">${L("Ajouter un budget")}</button>`, L("Ajouter un budget"), "bud", S.meta.budgets.length, FREE.bud, L("budget"), L("budgets"))}
+    `${proLimit(addBtn("new-budget", L("Nouveau budget"), !S.meta.budgets.length), "＋ " + L("Nouveau budget"), "bud", S.meta.budgets.length, FREE.bud, L("budget"), L("budgets"))}
     <p class="hint">${L("Le budget d'une catégorie principale compte aussi les dépenses de ses sous-catégories.")} ${L("Un budget peut reporter au mois suivant ce qui n'a pas été dépensé, ou couvrir une période précise : Ramadan, vacances, rentrée.")}</p>` + goalSection();
 }
 
 /* ---------- prêts ---------- */
-function loanRow(l, byKind) { /* byKind === true : dans le détail d'une personne, le titre dit « Prêt accordé » ou « Emprunt » au lieu du nom */
+function loanRow(l, byKind) { /* byKind === true : dans le détail d'une personne, le titre dit « Prêt accordé » ou « Emprunt » au lieu du nom, sans bouton d'action */
   const s = loanState(l), lent = l.kind === "lent", late = l.due && !s.done && l.due < today();
-  const st = s.done ? ["", L("Remboursé")] : late ? ["crit", L("En retard")] : ["warn", L("En cours")];
   const pct = s.principal ? Math.min(100, s.repaid / s.principal * 100) : 0;
   const sr = `${l.person}, ${lent ? L("prêt accordé de") : L("emprunt de")} ${say(s.principal, l.cur)}. ${s.done ? L("Entièrement remboursé") : Lf("Reste {n} à rembourser", {n: say(s.rest, l.cur)})}${l.due && !s.done ? L(", échéance le ") + longDate(l.due) : ""}${late ? L(", en retard") : ""}${L(". Ouvrir")}`;
-  return `<li><button type="button" class="budget" data-act="loan" data-id="${esc(l.id)}" aria-label="${esc(sr)}"><span class="h"><b>${byKind === true ? (lent ? L("Prêt accordé") : L("Emprunt")) : esc(l.person)}</b><span class="state ${st[0]}">${st[1]}</span></span>
+  const name = byKind === true ? (lent ? L("Prêt accordé") : L("Emprunt")) : esc(l.person);
+  /* à droite du nom : ce qui reste (vert : on me doit, rouge : je dois) ; un prêt soldé garde sa pastille « Remboursé » */
+  const right = s.done ? `<span class="state">${L("Remboursé")}</span>` : `<span class="amt ${lent ? "pos" : "neg"}"><small class="rst">${L("Reste")}</small> ${fmtB(s.rest, l.cur)}</span>`;
+  const info = l.due && !s.done ? `<span class="${late ? "ln-late" : ""}">${late ? L("En retard") + " · " : ""}${L("Échéance ")}${dm(l.due)}</span>` : `<span>${esc(l.note)}</span>`;
+  const act = s.done || byKind === true ? "" : `<div class="ln-act"><button type="button" class="btn sm ghost" data-act="move" data-id="${esc(l.id)}" data-mv="remb" aria-label="${esc((lent ? L("Remboursement reçu") : L("Rembourser")) + " : " + l.person + ", " + say(s.rest, l.cur))}">${lent ? L("Remboursement reçu") : L("Rembourser")}</button></div>`;
+  return `<li class="ln"><button type="button" class="budget" data-act="loan" data-id="${esc(l.id)}" aria-label="${esc(sr)}"><span class="h"><b>${name}${byKind === true ? "" : ' <span class="chev" aria-hidden="true">›</span>'}</b>${right}</span>
     <span class="track"><i style="width:${pct}%;background:var(--accent)"></i></span>
-    <small><span class="phr">${s.done ? L("Remboursé ") + fmtB(s.principal, l.cur) : L("Reste ") + fmtB(s.rest, l.cur) + L(" sur ") + fmtB(s.principal, l.cur)}</span><span>${l.due && !s.done ? L("Échéance ") + dm(l.due) : esc(l.note)}</span></small></button></li>`;
+    <small><span class="phr">${s.done ? L("Remboursé ") + fmtB(s.principal, l.cur) : L(" sur ").trim() + " " + fmtB(s.principal, l.cur)}</span>${info}</small></button>${act}</li>`;
 }
 /* solde par personne : ce qu'elle vous doit moins ce que vous lui devez (prêts et emprunts en cours regroupés par nom) */
 function loanPeople() {
@@ -926,7 +935,8 @@ function loanPeople() {
     .sort((a, b) => Math.abs(sumBase(b.net)) - Math.abs(sumBase(a.net)));
 }
 function loanPeopleBlock() {
-  const ps = loanPeople(); if (!ps.length) return "";
+  /* avec un seul prêt, la ligne du prêt dit déjà tout : le solde par personne n'est montré que s'il regroupe plusieurs prêts ou emprunts */
+  const ps = loanPeople().filter(p => p.n > 1); if (!ps.length) return "";
   const btn = (p, c, v) => `<button type="button" class="btn sm ghost" data-act="settle" data-p="${esc(p.key)}" data-c="${c}" aria-label="${esc((v > 0 ? L("Remboursement reçu") : v < 0 ? L("Rembourser") : L("Compenser")) + " : " + p.name + ", " + say(Math.abs(v), c))}">${v > 0 ? L("Remboursement reçu") : v < 0 ? L("Rembourser") : L("Compenser")}</button>`;
   const line = (c, v) => v > 0 ? `<span class="pp-v pos">${L("vous doit")} <b class="num">${fmt(v, c)}</b></span>` : v < 0 ? `<span class="pp-v neg">${L("vous lui devez")} <b class="num">${fmt(-v, c)}</b></span>` : `<span class="pp-v">${L("vous êtes quittes")} <b class="num">${fmt(0, c)}</b></span>`;
   return `<h2 class="sec-h">${L("Solde par personne")}</h2><ul class="card rows pp-list">${ps.map(p => { const both = Object.keys(p.lent).length && Object.keys(p.bor).length;
@@ -937,11 +947,11 @@ function vPrets() {
   const show = S.meta.loans.filter(l => loanFilter === "open" ? !loanState(l).done : loanState(l).done);
   const sec = (k, title, empty) => { const it = show.filter(l => l.kind === k); return `<h2 class="sec-h">${title}</h2><ul class="card rows">${it.length ? it.map(loanRow).join("") : `<li class="empty">${empty}</li>`}</ul>`; };
   return `<div class="tiles two"><div class="tile"><small>${L("On me doit")}</small><b>${listAmounts(loanTotals("lent"))}</b></div><div class="tile"><small>${L("Je dois")}</small><b>${listAmounts(loanTotals("borrowed"))}</b></div></div>
-    <button type="button" class="btn" data-act="new-loan">${L("Nouveau prêt ou emprunt")}</button>
     <div class="seg wide" role="group" aria-label="${L("Afficher")}"><button type="button" data-act="loanfilter" data-v="open" aria-pressed="${loanFilter === "open"}">${L("En cours")}</button><button type="button" data-act="loanfilter" data-v="done" aria-pressed="${loanFilter === "done"}">${L("Remboursés")}</button></div>
     ${loanFilter === "open" ? loanPeopleBlock() : ""}
     ${sec("lent", L("Prêts accordés"), loanFilter === "open" ? L("Personne ne vous doit d'argent.") : L("Aucun prêt entièrement remboursé."))}
     ${sec("borrowed", L("Emprunts"), loanFilter === "open" ? L("Vous ne devez d'argent à personne.") : L("Aucun emprunt entièrement remboursé."))}
+    ${addBtn("new-loan", L("Nouveau prêt ou emprunt"), !S.meta.loans.length)}
     ${darSection()}
     <p class="hint">${L("Un prêt fait sortir l'argent d'un de vos comptes et chaque remboursement reçu l'y fait revenir ; un emprunt fait l'inverse. Ces mouvements modifient les soldes mais ne comptent ni comme dépenses ni comme revenus.")}</p>`;
 }
@@ -1185,7 +1195,7 @@ function vComptes() {
   return banner() + `<h2 class="sr">${L("Mes comptes")}</h2>
     <ul class="card rows cats accs">${accSorted().map((a, i, all) => `<li data-acc="${esc(a.id)}"><div class="cat-line"><button type="button" class="row" data-act="edit-acc" data-id="${esc(a.id)}" aria-label="${esc(a.name + L(", solde ") + say(balance(a), a.cur) + L(", solde de départ ") + say(a.initial, a.cur) + L(". Modifier"))}">${accChip(a)}<span class="t"><b>${esc(a.name)}</b><small>${L("Solde de départ ")}${fmt(a.initial, a.cur)}</small></span><span class="amt">${fmt(balance(a), a.cur)}</span></button><button type="button" class="drag" data-drag="${esc(a.id)}" data-act="grip-acc" data-id="${esc(a.id)}" aria-label="${esc(L("Déplacer") + " " + a.name + ", " + L("Position") + " " + (i + 1) + " / " + all.length + ". " + L("Activez pour changer l'ordre"))}">${GRIP}</button></div></li>`).join("")}</ul>
     ${S.meta.accounts.length > 1 ? `<p class="hint">${L("Faites glisser la poignée ")}<span aria-hidden="true">⋮⋮</span>${L(" pour changer l'ordre des comptes. Les comptes en évidence sur l'Accueil restent en tête des listes.")}</p>` : ""}
-    ${proLimit(`<button type="button" class="btn ghost" data-act="new-acc">${L("Ajouter un compte")}</button>`, L("Ajouter un compte"), "acc", S.meta.accounts.length, FREE.acc, L("compte"), L("comptes"))}
+    ${proLimit(addBtn("new-acc", L("Nouveau compte"), !S.meta.accounts.length), "＋ " + L("Nouveau compte"), "acc", S.meta.accounts.length, FREE.acc, L("compte"), L("comptes"))}
     <p class="hint">${L("Devises, catégories, apparence et sauvegarde se règlent avec la roue dentée en haut à droite. ")}<a class="link" href="#reglages">${L("Ouvrir les réglages")}</a></p>`;
 }
 function vReglages() {
@@ -1221,7 +1231,7 @@ function vDevises() {
   return backLink("reglages") + `<div class="card"><label class="f"><span>${L("Devise de référence")}</span><select id="base-cur">${curOpts(b)}</select></label></div><p class="hint">${L("Devise de référence : ")}${esc(L(curOf(b).name))}${L(". Les cours servent à convertir les totaux et à proposer le montant reçu lors d'un virement entre devises. Cours saisis le ")}${dm(S.meta.ratesDate)}.</p>
     <ul class="card rows">${S.meta.currencies.map(c => { const isB = c.code === b, rt = "1 " + c.sym + " = " + NF4.format(c.rate) + " " + sym(b);
       return `<li><button type="button" class="row" data-act="edit-cur" data-c="${esc(c.code)}" aria-label="${esc(c.name + ", " + (isB ? L("devise de référence") : "1 " + c.name + L(" vaut ") + NF4.format(c.rate) + " " + plural(b)) + L(". Modifier"))}"><span class="chip" aria-hidden="true">${esc(c.sym)}</span><span class="t"><b>${esc(c.name)}</b><small>${esc(c.code)}${isB ? L(" · devise de référence") : ""}</small></span><span class="amt">${isB ? L("Référence") : esc(rt)}</span></button></li>`; }).join("")}</ul>
-    ${proLimit(`<button type="button" class="btn ghost" data-act="new-cur">${L("Ajouter une devise")}</button>`, L("Ajouter une devise"), "cur", S.meta.currencies.length, FREE.cur, L("devise"), L("devises"))}`;
+    ${proLimit(`<button type="button" class="btn ghost add" data-act="new-cur">＋ ${L("Nouvelle devise")}</button>`, "＋ " + L("Nouvelle devise"), "cur", S.meta.currencies.length, FREE.cur, L("devise"), L("devises"))}`;
 }
 const GRIP = `<svg viewBox="0 0 20 20"><circle cx="7" cy="5" r="1.6"/><circle cx="13" cy="5" r="1.6"/><circle cx="7" cy="10" r="1.6"/><circle cx="13" cy="10" r="1.6"/><circle cx="7" cy="15" r="1.6"/><circle cx="13" cy="15" r="1.6"/></svg>`;
 function vCategories() {
@@ -1233,7 +1243,7 @@ function vCategories() {
   const tops = cats(catKind).filter(c => !c.parent);
   return backLink("reglages") + `<div class="seg wide" role="group" aria-label="${L("Type de catégorie")}"><button type="button" data-act="catkind" data-v="dep" aria-pressed="${catKind === "dep"}">${L("Dépenses")}</button><button type="button" data-act="catkind" data-v="rev" aria-pressed="${catKind === "rev"}">${L("Revenus")}</button></div>
     <ul class="card rows cats">${tops.length ? tops.map((c, i) => { const ks = kids(c.id); return `<li data-cat="${esc(c.id)}"><div class="cat-line">${row(c)}${grip(c, i, tops.length)}</div>${ks.length ? `<ul class="sub" aria-label="${esc(L("Sous-catégories de ") + c.name)}">${ks.map((k, j) => `<li data-cat="${esc(k.id)}"><div class="cat-line">${row(k, true)}${grip(k, j, ks.length)}</div></li>`).join("")}</ul>` : ""}</li>`; }).join("") : `<li class="empty">${L("Aucune catégorie.")}</li>`}</ul>
-    <button type="button" class="btn" data-act="new-cat" data-k="${catKind}">${L("Nouvelle catégorie ")}${catKind === "dep" ? L("de dépense") : L("de revenu")}</button>
+    <button type="button" class="btn ghost add" data-act="new-cat" data-k="${catKind}">＋ ${L("Nouvelle catégorie ")}${catKind === "dep" ? L("de dépense") : L("de revenu")}</button>
     <p class="hint">${L("Faites glisser la poignée ")}<span aria-hidden="true">⋮⋮</span>${L(" pour changer l'ordre des catégories : cet ordre est repris dans les listes de choix. Ouvrez une catégorie pour changer son icône, sa couleur dans les graphiques, lui ajouter des sous-catégories ou la fusionner avec une autre.")}</p>`;
 }
 function vApparence() {

@@ -8,23 +8,40 @@ function focusKey(el) {
   for (const k of ["id", "n", "c", "v", "p", "f", "m", "mv", "k", "z"]) { const v = el.dataset[k]; if (v != null) s += `[data-${k}="${CSS.escape(v)}"]`; }
   return s;
 }
+let drawing = false;
 function render() {
+  /* remplacer le contenu retire le champ en cours de saisie : le navigateur lui envoie alors « blur » puis « change »,
+     et un gestionnaire qui redessine à ce moment-là casserait le remplacement en cours. L'affichage en cours suffit. */
+  if (drawing) return;
+
   flowsDirty();
   const navTab = PARENT[tab] || tab;
   document.querySelectorAll("nav.tabs a").forEach(a => a.getAttribute("href") === "#" + navTab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   IN_SETTINGS.includes(tab) ? $("#gear").setAttribute("aria-current", "page") : $("#gear").removeAttribute("aria-current");
-  /* le bouton + ne sert pas dans les Statistiques ni dans les Réglages : on n'y cache pas les chiffres pour rien */
-  $("#fab").hidden = navTab === "stats" || IN_SETTINGS.includes(tab);
+  /* le bouton + ne sert pas dans les Statistiques ni dans les Réglages : on n'y cache pas les chiffres pour rien.
+     Sur « Opérations récurrentes », il créerait une opération ordinaire alors qu'on attend une récurrence : l'ajout se fait par le bouton de la liste. */
+  $("#fab").hidden = navTab === "stats" || IN_SETTINGS.includes(tab) || tab === "recurrentes";
   $("#title").textContent = TITLES[tab];
   document.title = (tab === "accueil" ? "" : TITLES[tab] + " – ") + "Floussi";
-  const v = $("#view");
-  if (loading) { v.innerHTML = `<p class="empty">${L("Chargement de vos comptes…")}</p>`; return; }
+  const v = $("#view"); upTo = "";
+  if (loading) { v.innerHTML = `<p class="empty">${L("Chargement de vos comptes…")}</p>`; headBack(); return; }
   const fb = $("#fs-b"), inFs = !!fsKey && $("#fs").contains(document.activeElement), ftop = fb ? fb.scrollTop : 0;
   const k = v.contains(document.activeElement) || inFs ? focusKey(document.activeElement) : null, top = v.scrollTop;
-  v.innerHTML = VIEWS[tab](); enhanceSelects(v); animNumbers(v); fsSync(); carRestore(v);
+  drawing = true; try { v.innerHTML = VIEWS[tab](); } finally { drawing = false; }
+  headBack(); enhanceSelects(v); animNumbers(v); fsSync(); carRestore(v);
   v.scrollTop = top; if (fsKey) fb.scrollTop = ftop;
   if (k) { const el = (fsKey && $("#fs").querySelector(k)) || v.querySelector(k); if (el) el.focus({preventScroll: true}); else (fsKey ? $("#fs-close") : $("#title")).focus({preventScroll: true}); }
 }
+/* en-tête : sur une sous-page, la flèche de retour remplace le logo ; le titre tient toujours sur une ligne
+   (on réduit sa taille jusqu'à ce qu'il tienne, puis points de suspension) */
+function fitTitle() { const h = $("#title"); h.style.fontSize = ""; let s = parseFloat(getComputedStyle(h).fontSize); while (h.scrollWidth > h.clientWidth && s > 17) h.style.fontSize = --s + "px"; }
+function headBack() {
+  const hb = $("#hback"); hb.hidden = !upTo; $("header.top").classList.toggle("sub", !!upTo);
+  if (upTo) { hb.setAttribute("href", "#" + upTo); hb.setAttribute("aria-label", L("Retour") + " : " + TITLES[upTo]); }
+  fitTitle();
+}
+addEventListener("resize", fitTitle);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
 /* bouton + : s'efface quand on descend dans la page, revient quand on remonte ou qu'on arrive en bas */
 let fabY = 0;
 function fabShow() { fabY = 0; $("#fab").classList.remove("away"); }
