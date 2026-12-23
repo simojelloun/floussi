@@ -4,6 +4,7 @@ const { expect } = require("@playwright/test");
 /** Les tests se déroulent toujours le 15 du mois en cours, à 10 h (l'heure avance ensuite normalement) :
     le 1er ou le 31 du mois, le mois en cours serait presque vide et les tests changeraient de résultat selon la date. */
 async function jourFixe(page) {
+  await page.route("https://api.frankfurter.dev/**", r => r.abort()); // jamais de vrais cours pendant les tests : les montants changeraient chaque jour
   const n = new Date(); await page.clock.install({time: new Date(n.getFullYear(), n.getMonth(), 15, 10, 0, 0)});
 }
 
