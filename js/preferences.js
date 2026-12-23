@@ -20,14 +20,20 @@ const THEMES = {
 /* Le style « Majorelle » (valeur "fissa") garde son propre choix de couleurs (P.fAccent, par défaut « majorelle »),
    pour ne pas changer les couleurs du style classique quand on passe de l'un à l'autre. */
 const accentKey = () => P.style === "fissa" ? (THEMES[P.fAccent] ? P.fAccent : "majorelle") : (THEMES[P.accent] ? P.accent : "ocean");
+/* Le style « Ramadan » a ses propres couleurs, fixes : nuit bleu pétrole et or des lanternes. Le bandeau (2e valeur) a la même
+   couleur que la ville de css/ramadan.svg, en clair comme en sombre. */
+const RAMADAN = {name: L("Ramadan"), l: ["#0F5F6B", "#0C2233", "#F3F1EA"], d: ["#E9B95A", "#0C2233", "#071521", "#10283A"]};
+const STYLES = ["glass", "fissa", "ramadan"]; /* en plus du classique ; réservés à Premium */
+/* couleurs réellement affichées (version gratuite : le bleu du logo) */
+const curTheme = () => typeof isPro === "function" && !isPro() ? THEMES.ocean : P.style === "ramadan" ? RAMADAN : THEMES[accentKey()];
 function applyPrefs() {
-  const pro = typeof isPro !== "function" || isPro(), root = document.documentElement, t = pro ? THEMES[accentKey()] : THEMES.ocean; /* version gratuite : le bleu du logo */
+  const pro = typeof isPro !== "function" || isPro(), root = document.documentElement, t = curTheme();
   if (P.mode === "light" || P.mode === "dark") root.setAttribute("data-mode", P.mode); else root.removeAttribute("data-mode");
   const dk = `--accent:${t.d[0]};--hero:${t.d[1]};--bg:${t.d[2]};--surface:${t.d[3]};--accent-ink:#0B1210`;
   $("#theme-style").textContent = `:root{--accent:${t.l[0]};--hero:${t.l[1]};--bg:${t.l[2]};--accent-ink:#FFFFFF}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-mode="light"]){${dk}}}
 :root[data-theme="dark"]:not([data-mode="light"]),:root[data-mode="dark"]{${dk}}`;
-  if (pro && (P.style === "glass" || P.style === "fissa")) root.setAttribute("data-style", P.style); else root.removeAttribute("data-style");
+  if (pro && STYLES.includes(P.style)) root.setAttribute("data-style", P.style); else root.removeAttribute("data-style");
   root.classList.toggle("nozoom", !P.zoom);
   $("#vp").setAttribute("content", P.zoom ? "width=device-width, initial-scale=1, viewport-fit=cover" : "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover");
 }

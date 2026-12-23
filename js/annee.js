@@ -96,7 +96,7 @@ async function yrCanvas() {
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
   const cs = getComputedStyle(document.documentElement), disp = cs.getPropertyValue("--display").trim() || "sans-serif", body = cs.getPropertyValue("--body").trim() || "sans-serif";
   try { await Promise.all([document.fonts.load(`700 60px ${disp}`), document.fonts.load(`500 30px ${body}`), document.fonts.load(`600 30px ${body}`)]); } catch (e) {}
-  const hero = yrColor("--hero", "#12302D"), accent = yrColor("--accent", "#0E5F57"), ink = yrColor("--hero-ink", "#FFFFFF"), muted = yrColor("--hero-muted", "#A9BDB8"), rule = yrColor("--rule", "#E3A72F");
+  const hero = yrColor("--hero", "#12302D"), accent = yrColor("--yr-accent", "#0E5F57"), ink = yrColor("--hero-ink", "#FFFFFF"), muted = yrColor("--hero-muted", "#A9BDB8"), rule = yrColor("--rule", "#E3A72F");
   const g = c.createLinearGradient(0, 0, W * .6, H); g.addColorStop(0, accent); g.addColorStop(.62, hero); g.addColorStop(1, hero);
   c.fillStyle = g; c.fillRect(0, 0, W, H);
   c.globalAlpha = .08; c.fillStyle = ink; c.beginPath(); c.arc(rtl ? 80 : W - 80, 120, 300, 0, 7); c.fill(); c.beginPath(); c.arc(rtl ? W - 40 : 40, H - 60, 220, 0, 7); c.fill(); c.globalAlpha = 1;
