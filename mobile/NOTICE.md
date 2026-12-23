@@ -11,7 +11,7 @@ Ce dossier `mobile/` transforme l'application web MoneyOasis (le dossier parent)
 | Sauvegarde automatique visible | non (il faut confirmer chaque jour) | **oui, chaque jour, sans rien faire** : iPhone › Fichiers › Sur mon iPhone › MoneyOasis ; Android › Documents › MoneyOasis (14 derniers jours) |
 | « Enregistrer la sauvegarde » et « Exporter CSV » | téléchargement | feuille de partage du téléphone (Drive, iCloud, e-mail, WhatsApp…) |
 | Photos des tickets | mémoire du navigateur | mémoire de l'appli + fichiers privés, et incluses dans les sauvegardes |
-| Fonctionnement hors connexion | oui | oui ; Internet ne sert qu'aux cours des devises (une fois par jour, désactivable) et à la synchronisation |
+| Fonctionnement hors connexion | oui | oui ; Internet ne sert qu'aux cours des devises (une fois par jour, désactivable) |
 | Widget sur l'écran d'accueil (solde + « + Dépense ») | non | **oui** : Android automatique ; iPhone après une étape unique dans Xcode, voir `WIDGET.md` |
 
 Si la mémoire de l'appli est perdue, MoneyOasis relit automatiquement son fichier privé au démarrage. « Tout effacer » (code oublié) supprime aussi ce fichier.
@@ -155,12 +155,15 @@ npm run mettre-a-jour
 
 Pour essayer : activez les rappels, choisissez l'heure qui suit, et créez une échéance pour aujourd'hui. La première fois, le téléphone demande l'autorisation d'afficher des notifications.
 
-## 7 ter. Synchronisation entre appareils (MoneyOasis Premium)
+## 7 ter. Synchronisation entre appareils (MoneyOasis Premium) : pas dans la version 1.0
+
+Le code est gardé, mais le module natif n'est pas installé : l'appli cache alors le menu Synchronisation et n'en parle pas dans l'écran Premium. **Pour l'activer dans une mise à jour** :
+1. Dans `mobile` : `npm install ./plugins/floussi-sync`, puis `npm run mettre-a-jour`, puis les réglages iPhone et Android ci-dessous.
+2. Remettre la synchronisation dans la politique de confidentialité, les conditions, la page d'aide, le README et les fiches des magasins. Les textes en 4 langues sont dans l'historique GitHub, juste avant leur retrait (commit `ee9fad8`).
+3. `node outils/verifier-stores.mjs` signale tout écart entre le module et ces textes.
 
 Réglages › **Synchronisation**. Chaque appareil dépose un fichier dans l'espace privé de l'utilisateur et lit ceux des autres : iCloud entre iPhone et iPad, dossier caché de Google Drive entre appareils Android. Aucun serveur à payer. Un iPhone et un Android ne se synchronisent pas entre eux.
 La fusion se fait opération par opération (`js/synchro.js`) ; le module natif est dans `plugins/floussi-sync`.
-
-**Après la mise à jour du code** (dans `mobile`) : `npm install`, puis `npm run mettre-a-jour`.
 
 **iPhone, une seule fois**
 1. `npm run synchro-ios` ajoute l'autorisation iCloud au projet.

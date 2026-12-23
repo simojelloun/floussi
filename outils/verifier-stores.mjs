@@ -40,6 +40,12 @@ const nat = lire("mobile/scripts/configurer-natif.mjs") || "";
 for (const k of ["NSCameraUsageDescription", "NSPhotoLibraryUsageDescription", "NSFaceIDUsageDescription", "ITSAppUsesNonExemptEncryption", "TARGETED_DEVICE_FAMILY", "targetSdkVersion"]) if (!nat.includes(k)) bloquant.push(`mobile/scripts/configurer-natif.mjs : réglage ${k} manquant.`);
 if (!existsSync("mobile/ios-extras/PrivacyInfo.xcprivacy")) bloquant.push("mobile/ios-extras/PrivacyInfo.xcprivacy manque.");
 
+// 6. Synchronisation : les textes publics l'annoncent si, et seulement si, son module natif est installé (NOTICE.md, section 7 ter)
+const synchro = !!(pkg.dependencies || {})["floussi-sync"], annonce = /synchronisation entre vos appareils|sync across your devices|sincronización entre tus dispositivos|المزامنة بين أجهزتك/i;
+for (const [f, t] of [["confidentialite.html", lire("confidentialite.html") || ""], ["mobile/PUBLICATION.md", lire("mobile/PUBLICATION.md") || ""]])
+  if (annonce.test(t) !== synchro) bloquant.push(`${f} : ${synchro ? "la synchronisation est dans l'appli mais n'y est pas annoncée" : "annonce la synchronisation, absente de l'appli"}.`);
+  else ok.push(`${f} : ${synchro ? "annonce la synchronisation, présente dans l'appli" : "ne promet pas de synchronisation, absente de l'appli"}.`);
+
 console.log("\n✓ En ordre\n" + ok.map(x => "  · " + x).join("\n"));
 if (conseil.length) console.log("\n• Conseillé\n" + conseil.map(x => "  · " + x).join("\n"));
 if (bloquant.length) { console.log("\n✗ À corriger avant d'envoyer aux magasins\n" + bloquant.map(x => "  · " + x).join("\n") + "\n"); process.exit(1); }

@@ -36,7 +36,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
    - https://simojelloun.github.io/floussi/conditions.html
 3. **Fabriquer l'appli** (`NOTICE.md`), puis **la tester sur un vrai téléphone** : saisir une opération, fermer et rouvrir, Face ID, photo d'un ticket, sauvegarde, achat de test, « Restaurer mes achats ». Un plantage au premier lancement est le premier motif de refus.
 4. **iPhone, une seule fois dans Xcode** : glisser `ios/App/App/PrivacyInfo.xcprivacy` sur le dossier « App » (cocher la cible App) ; ajouter la capacité **In-App Purchase** ; vérifier que « iPad » est décoché dans General › Supported Destinations.
-5. **Préparer la synchronisation** (`NOTICE.md`, section 7 ter) : espace iCloud et schéma mis en production chez Apple, client OAuth Android chez Google. Tant que ce n'est pas fait, ne publiez pas : l'écran Premium annonce la synchronisation.
+5. **Synchronisation : pas dans la version 1.0.** Son module n'est pas installé, donc l'appli n'en parle nulle part. Pour l'ajouter dans une mise à jour, voir `NOTICE.md`, section 7 ter.
 6. Créer les produits MoneyOasis Premium (`NOTICE.md`, section 7) et **les joindre à la première version** : chez Apple, un achat intégré n'est examiné que s'il est envoyé avec une version de l'appli.
 7. Remplir les fiches (sections 3 à 6 ci-dessous), puis envoyer.
 
@@ -57,7 +57,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Annonces | Non, l'appli ne contient pas d'annonces |
 | Classification du contenu | Questionnaire : catégorie « Utilitaire, productivité… » ; « Non » à toutes les questions (violence, jeux d'argent, etc.) |
 | Public cible | **18 ans et plus** uniquement (évite les règles « Familles ») |
-| Sécurité des données | « Non » à « Votre appli collecte-t-elle ou partage-t-elle des données utilisateur ? ». Les achats sont traités par Google Play, pas par vous. La synchronisation écrit dans le Google Drive de l'utilisateur, à sa demande, et vous n'y avez pas accès : relisez quand même la définition de « collecte » du formulaire au moment de répondre. |
+| Sécurité des données | « Non » à « Votre appli collecte-t-elle ou partage-t-elle des données utilisateur ? ». Les achats sont traités par Google Play, pas par vous. La demande de cours des devises ne contient aucune donnée de l'utilisateur. |
 | Fonctionnalités financières | « Mon appli ne propose aucune fonctionnalité financière » : MoneyOasis ne prête pas, ne détient pas d'argent, ne fait pas de paiement, ne conseille pas de placement. C'est un carnet de suivi. |
 | Applications gouvernementales, santé, actualités | Non |
 | Catégorie | Finance |
@@ -71,7 +71,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Catégorie | Finance (secondaire : Productivité) |
 | URL de la politique de confidentialité | https://simojelloun.github.io/floussi/confidentialite.html |
 | URL d'assistance | https://simojelloun.github.io/floussi/support.html |
-| Confidentialité de l'app | « Aucune donnée collectée » : la synchronisation utilise la base iCloud privée de l'utilisateur, à laquelle vous n'avez pas accès, et la demande de cours des devises ne contient aucune donnée de l'utilisateur |
+| Confidentialité de l'app | « Aucune donnée collectée » : tout reste sur l'appareil, et la demande de cours des devises ne contient aucune donnée de l'utilisateur |
 | Classification par âge | « Non » ou « Aucun » partout → 4+ |
 | Droits sur le contenu | Ne contient pas de contenu tiers |
 | Chiffrement (conformité à l'exportation) | Aucun chiffrement propre (déjà déclaré dans l'appli) |
@@ -83,7 +83,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 **Notes pour l'équipe de vérification (à coller en anglais dans « App Review Information › Notes »)**
 
 ```
-MoneyOasis is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. Two optional exceptions: Premium users can turn on sync through their own private iCloud (Settings > Synchronisation), and the app downloads daily exchange rates from frankfurter.dev (the request contains no user data).
+MoneyOasis is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. One exception: the app downloads daily exchange rates from frankfurter.dev (the request contains no user data).
 
 HOW TO TEST
 - On first launch the app opens in "Exemple" (demo) mode with sample data, so every screen has content. Tap "Commencer avec mes comptes" on the Home banner to start with your own data.
@@ -146,7 +146,7 @@ PENSÉ POUR LA VIE DE TOUS LES JOURS
 • Français, anglais, espagnol et arabe
 
 MONEYOASIS PREMIUM (FACULTATIF)
-MoneyOasis est gratuit. MoneyOasis Premium ajoute la synchronisation entre vos appareils, les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions, les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, les photos de tickets et la personnalisation. Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
+MoneyOasis est gratuit. MoneyOasis Premium ajoute les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions, les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, les photos de tickets et la personnalisation. Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
 
 MoneyOasis est un outil de suivi personnel. Ce n'est ni une banque, ni un service de prêt, ni un conseil financier : l'appli ne détient pas d'argent et ne fait aucun paiement.
 
@@ -198,7 +198,7 @@ MADE FOR EVERYDAY LIFE
 • French, English, Spanish and Arabic
 
 MONEYOASIS PREMIUM (OPTIONAL)
-MoneyOasis is free. MoneyOasis Premium adds sync across your devices, advanced statistics, detailed analysis, printable reports, forecasts, unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt photos and personalization. Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
+MoneyOasis is free. MoneyOasis Premium adds advanced statistics, detailed analysis, printable reports, forecasts, unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt photos and personalization. Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
 
 MoneyOasis is a personal tracking tool. It is not a bank, a lending service or financial advice: the app holds no money and makes no payments.
 
