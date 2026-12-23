@@ -65,7 +65,7 @@ function guessMap(h) {
 }
 function openImport(rows) {
   const isD = c => parseDate(c) || parseDate(c, true), firstIsHead = !rows[0].some(isD);
-  impCtx = {rows, head: firstIsHead, map: null, sens: "sign", acc: S.meta.accounts[0]?.id || "", create: true};
+  impCtx = {rows, head: firstIsHead, map: null, sens: "sign", acc: S.meta.accounts[0]?.id || "", create: true, guess: true};
   const h = firstIsHead ? rows[0] : rows[0].map((_, i) => L("Colonne ") + (i + 1));
   impCtx.map = firstIsHead ? guessMap(h) : {date: rows[0].findIndex(isD), amt: rows[0].findIndex(c => !isD(c) && !isNaN(parseLoose(c))), credit: -1, type: -1, cat: -1, note: -1, acc: -1, dest: -1, amtTo: -1};
   renderImport();
@@ -81,7 +81,8 @@ function renderImport() {
     <fieldset class="boxed"><legend>${L("Règles")}</legend>
       <label class="f"><span>${L("Sens des montants, sans colonne Type ni Crédit")}</span><select id="imp-sens"><option value="sign" ${impCtx.sens === "sign" ? "selected" : ""}>Négatif = dépense, positif = revenu</option><option value="dep" ${impCtx.sens === "dep" ? "selected" : ""}>${L("Tout est une dépense")}</option><option value="rev" ${impCtx.sens === "rev" ? "selected" : ""}>${L("Tout est un revenu")}</option></select></label>
       <label class="f"><span>${L("Compte à utiliser si la colonne Compte est vide ou inconnue")}</span><select id="imp-defacc">${accOpts(impCtx.acc)}</select></label>
-      <label class="check"><input type="checkbox" id="imp-create" ${impCtx.create ? "checked" : ""}><span>${L("Créer les catégories inconnues")}</span></label></fieldset>
+      <label class="check"><input type="checkbox" id="imp-create" ${impCtx.create ? "checked" : ""}><span>${L("Créer les catégories inconnues")}</span></label>
+      <label class="check"><input type="checkbox" id="imp-guess" ${impCtx.guess ? "checked" : ""}><span>${L("Proposer la catégorie d'après vos opérations passées, si le fichier n'en donne pas")}</span></label></fieldset>
     <div id="imp-sum" class="boxed imp-prev" aria-live="polite">${impSummaryHtml()}</div>
     <div class="err" id="f-err" role="alert"></div>
     <div class="actions"><button type="button" class="btn ghost" data-act="close">${L("Annuler")}</button><button type="submit" class="btn" id="imp-go">${L("Importer")}</button></div></form>`, doImport, "#sheet-title");
@@ -89,7 +90,7 @@ function renderImport() {
 function readImport() {
   const g = id => document.getElementById(id);
   for (const [k] of IMP_FIELDS) { const e = g("imp-" + k); if (e) impCtx.map[k] = +e.value; }
-  impCtx.sens = g("imp-sens").value; impCtx.acc = g("imp-defacc").value; impCtx.create = g("imp-create").checked;
+  impCtx.sens = g("imp-sens").value; impCtx.acc = g("imp-defacc").value; impCtx.create = g("imp-create").checked; impCtx.guess = g("imp-guess").checked;
 }
 function findAcc(name) { const n = norm(name); return n ? S.meta.accounts.find(a => norm(a.name) === n) : null; }
 function findCat(label, kind) {
@@ -97,9 +98,9 @@ function findCat(label, kind) {
   return cats(kind).find(c => norm(catLabel(c.id)) === n) || cats(kind).find(c => norm(c.name) === n) || null;
 }
 function computeImport() {
-  const {rows, head, map, sens, create} = impCtx, defAcc = acc(impCtx.acc);
+  const {rows, head, map, sens, create, guess} = impCtx, defAcc = acc(impCtx.acc), ix = guess ? {dep: guessIndex("dep"), rev: guessIndex("rev")} : null;
   const have = new Set(allTx().map(t => [t.date, t.t, t.amt, t.acc, norm(t.note)].join("|")));
-  const out = {ready: [], dup: 0, bad: 0, loans: 0, newCats: new Set(), unknownAcc: new Set()}, body = rows.slice(head ? 1 : 0), F = impFormat(body, map);
+  const out = {ready: [], dup: 0, bad: 0, loans: 0, newCats: new Set(), unknownAcc: new Set(), auto: 0}, body = rows.slice(head ? 1 : 0), F = impFormat(body, map);
   body.forEach(row => {
     const g = k => map[k] >= 0 ? String(row[map[k]] ?? "").trim() : "";
     const date = parseDate(g("date"), F.mdy); if (!date) { out.bad++; return; }
@@ -115,7 +116,7 @@ function computeImport() {
     }
     const an = g("acc"); let a = findAcc(an); if (!a) { if (an) out.unknownAcc.add(an); a = defAcc; }
     if (!a) { out.bad++; return; }
-    const tx = {id: uid() + out.ready.length, t, amt, acc: a.id, cat: "", date, note: g("note")};
+    const tx = {id: uid() + out.ready.length, t, amt, acc: a.id, cat: "", date, note: g("note")}; let auto = false;
     if (t === "vir") {
       const b = findAcc(g("dest")); if (!b || b.id === a.id) { out.bad++; return; }
       tx.to = b.id; if (b.cur !== a.cur) { const r = parseLoose(g("amtTo"), F.dotTh); tx.amtTo = isNaN(r) ? conv(amt, a.cur, b.cur) : Math.abs(r); }
@@ -123,18 +124,20 @@ function computeImport() {
       const lab = g("cat"), c = lab ? findCat(lab, t) : null;
       if (c) tx.cat = c.id;
       else if (lab && create) { tx.cat = "new:" + t + ":" + lab; out.newCats.add(lab); }
-      else { const fb = cats(t).find(x => /divers|autres/i.test(x.name)) || cats(t)[0]; tx.cat = fb ? fb.id : ""; }
+      else { const p = ix ? guessCat(tx.note, ix[t]) : ""; auto = !!p; tx.cat = p || (otherCat(t) || cats(t)[0] || {}).id || ""; }
     }
     if (have.has([date, t, amt, a.id, norm(tx.note)].join("|"))) { out.dup++; return; }
+    if (auto) out.auto++;
     out.ready.push(tx);
   });
   return out;
 }
 function impSummaryHtml() {
   const r = computeImport(), n = r.ready.length;
-  const extra = [r.dup ? plur(r.dup, L("doublon déjà présent ignoré"), L("doublons déjà présents ignorés")) : "", r.bad ? plur(r.bad, L("ligne illisible ignorée"), L("lignes illisibles ignorées")) : "", r.loans ? plur(r.loans, L("ligne de prêt ignorée"), L("lignes de prêt ignorées")) : "",
+  const catOf = t => t.t === "vir" ? "" : t.cat.startsWith("new:") ? t.cat.split(":").slice(2).join(":") : catLabel(t.cat);
+  const extra = [r.auto ? plur(r.auto, L("catégorie proposée d'après vos opérations passées"), L("catégories proposées d'après vos opérations passées")) : "", r.dup ? plur(r.dup, L("doublon déjà présent ignoré"), L("doublons déjà présents ignorés")) : "", r.bad ? plur(r.bad, L("ligne illisible ignorée"), L("lignes illisibles ignorées")) : "", r.loans ? plur(r.loans, L("ligne de prêt ignorée"), L("lignes de prêt ignorées")) : "",
     r.newCats.size ? plur(r.newCats.size, L("catégorie à créer"), L("catégories à créer")) : "", r.unknownAcc.size ? plur(r.unknownAcc.size, L("compte inconnu remplacé par le compte choisi"), L("comptes inconnus remplacés par le compte choisi")) : ""].filter(Boolean);
-  const ex = r.ready.slice(0, 5).map(t => { const a = acc(t.acc); return `<li><span>${dm(t.date)} · ${esc(t.note || (t.t === "vir" ? L("Virement") : t.cat.startsWith("new:") ? t.cat.split(":").slice(2).join(":") : catLabel(t.cat)))}</span><b class="num">${t.t === "rev" ? "+" : t.t === "dep" ? "−" : ""}${fmt(t.amt, a.cur)}</b></li>`; }).join("");
+  const ex = r.ready.slice(0, 5).map(t => { const a = acc(t.acc); return `<li><span>${dm(t.date)} · ${esc(t.note || catOf(t) || L("Virement"))}${t.note && catOf(t) ? `<small>${esc(catOf(t))}</small>` : ""}</span><b class="num">${t.t === "rev" ? "+" : t.t === "dep" ? "−" : ""}${fmt(t.amt, a.cur)}</b></li>`; }).join("");
   return `<b>${n ? plur(n, L("opération prête à importer"), L("opérations prêtes à importer")) : L("Aucune opération lisible avec ces réglages.")}</b>${extra.length ? `<span>${esc(extra.join(", "))}.</span>` : ""}${ex ? `<span class="hint" style="margin:0">${L("Aperçu :")}</span><ul class="plain imp-prev">${ex}</ul>` : ""}`;
 }
 function doImport() {

@@ -85,7 +85,7 @@ function updateSugs() {
   box.innerHTML = list.filter(t => t !== exact || list.length > 1).map(t => { const a = acc(t.acc), am = fmt(Math.abs(t.amt), a ? a.cur : base());
     return `<button type="button" class="pill-btn" data-act="sug" data-id="${esc(t.id)}" aria-label="${esc(L("Reprendre") + " " + t.note + ", " + catLabel(t.cat) + ", " + am)}">${chipHtml(cat(t.cat))}<span>${esc(t.note)}</span><small class="num">${esc(am)}</small></button>`; }).join("");
   box.hidden = !box.innerHTML;
-  if (exact && !d.catTouched && exact.cat) { const sel = $("#f-cat"); if (sel && sel.value !== exact.cat && [...sel.options].some(o => o.value === exact.cat)) { sel.value = exact.cat; d.cat = exact.cat; syncPk(sel); markTiles(); announce(L("Catégorie proposée : ") + catLabel(exact.cat)); } }
+  guessForDraft(d);
 }
 /* rappels : échéances de demain (les retards sont dans overdue()) */
 function upcoming(days, withToday) {

@@ -75,8 +75,8 @@ function setDateField(id, v) {
 }
 /* ---------- opérations (et modèles de récurrence) ---------- */
 function catBtn(d) {
-  const c = cat(d.cat), p = c && c.parent && cat(c.parent);
-  return `<button type="button" class="fv" id="f-cat-btn" data-act="cat-open" aria-haspopup="listbox" aria-label="${esc(L("Catégorie") + " : " + catLabel(d.cat) + ". " + L("Changer"))}">${c ? chipHtml(c) : ""}<span class="fvt">${p ? `<small>${esc(p.name)}</small>` : ""}${esc(c ? c.name : L("Choisir"))}</span><span class="chev" aria-hidden="true">›</span></button>`;
+  const c = cat(d.cat), p = c && c.parent && cat(c.parent), auto = d.catAuto && !d.catTouched;
+  return `<button type="button" class="fv" id="f-cat-btn" data-act="cat-open" aria-haspopup="listbox" aria-label="${esc(L("Catégorie") + " : " + catLabel(d.cat) + (auto ? ", " + L("proposée d'après vos opérations passées") : "") + ". " + L("Changer"))}">${c ? chipHtml(c) : ""}<span class="fvt">${p ? `<small>${esc(p.name)}</small>` : ""}${esc(c ? c.name : L("Choisir"))}</span>${auto ? `<span class="cauto" aria-hidden="true">${L("Proposée")}</span>` : ""}<span class="chev" aria-hidden="true">›</span></button>`;
 }
 /* ---------- opérations (et modèles de récurrence) ---------- */
 function renderTx(focusId) {
