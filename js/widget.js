@@ -6,7 +6,7 @@
    Toucher « + Dépense » ouvre l'appli par l'adresse floussi://depense. Sur le web, rien de tout ceci ne s'exécute. */
 const WIDGET_FILE = "floussi/widget.json";
 function widgetData() {
-  const t = THEMES[typeof isPro !== "function" || isPro() ? accentKey() : "sapin"] || THEMES.sapin;
+  const t = THEMES[typeof isPro !== "function" || isPro() ? accentKey() : "ocean"] || THEMES.ocean;
   const w = {v: 1, at: Date.now(), rtl: LANG === "ar", accent: t.l[0],
     title: L("Solde"), add: L("+ Dépense"), open: L("Ouvrir Floussi")};
   if (demo || !S) return {...w, hidden: true, note: L("Ouvrir Floussi")};

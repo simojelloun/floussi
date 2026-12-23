@@ -3,7 +3,7 @@
    « reliée » (une colonne par devise, séparées par un filet doré) ; tout le reste est calme. */
 :root{
   --bg:#EDF1EE; --surface:#FBFCFA; --ink:#12211F; --ink-2:#4A5A57; --muted:#5D6A67; --line:#D5DDD9;
-  --accent:#0E5F57; --accent-ink:#FFFFFF; --hero:#12302D; --hero-ink:#F1F5F0; --hero-muted:#A9BDB8; --rule:#E3A72F;
+  --accent:#1D5FA6; --accent-ink:#FFFFFF; --hero:#132A44; --hero-ink:#F1F5F0; --hero-muted:#A9BDB8; --rule:#E3A72F;
   --s1:#2a78d6; --s2:#eb6834; --good:#0ca30c; --warn:#fab219; --crit:#d03b3b; --track:color-mix(in srgb,var(--ink) 8%,var(--bg)); --other:#9AA6A2;
   --shadow:0 1px 2px rgba(16,32,48,.05),0 6px 20px rgba(16,32,48,.07);
   --glass-bg:rgba(255,255,255,.52); --glass-strong:rgba(255,255,255,.74); --glass-brd:rgba(255,255,255,.75); --glass-hi:rgba(255,255,255,.95); --glass-sh:0 8px 28px rgba(20,40,80,.12);
@@ -410,7 +410,8 @@ li.sw.swiping > .row{border-radius:12px}
 .part .f{min-width:0}.part select,.part .pk-btn{max-width:100%;min-width:0}
 /* davantage de couleurs */
 #app{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 11%,var(--bg)),var(--bg) 300px)}
-nav.tabs a:nth-child(1){--tc:var(--accent)}nav.tabs a:nth-child(2){--tc:#2a78d6}nav.tabs a:nth-child(3){--tc:#6250d6}nav.tabs a:nth-child(4){--tc:#eb6834}nav.tabs a:nth-child(5){--tc:#1baf7a}nav.tabs a:nth-child(6){--tc:#d9548a}
+/* barre du bas : une seule couleur, celle du thème, pour tous les onglets */
+nav.tabs a{--tc:var(--accent)}
 nav.tabs a .ti{color:color-mix(in srgb,var(--tc) 55%,var(--muted))}
 nav.tabs a[aria-current]{color:color-mix(in srgb,var(--tc) 78%,var(--ink))}
 nav.tabs a[aria-current] .ti{background:color-mix(in srgb,var(--tc) 20%,transparent);color:color-mix(in srgb,var(--tc) 85%,var(--ink))}

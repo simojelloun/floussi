@@ -106,7 +106,7 @@ test("abonnement déjà actif : tout est disponible, et l'abonnement se gère de
 
 test("abonnement expiré : retour à la version gratuite, style et couleurs par défaut", async ({ page }) => {
   await natif(page, { expire: true });
-  await page.evaluate(() => { P.style = "glass"; P.accent = Object.keys(THEMES).find(k => k !== "sapin"); savePrefs(); applyPrefs(); render(); });
+  await page.evaluate(() => { P.style = "glass"; P.accent = Object.keys(THEMES).find(k => k !== "ocean"); savePrefs(); applyPrefs(); render(); });
   expect(await page.evaluate(() => isPro())).toBe(false);
   expect(await page.evaluate(() => document.documentElement.getAttribute("data-style"))).toBe(null);
   await page.evaluate(() => { location.hash = "apparence"; });
