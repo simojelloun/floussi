@@ -11,7 +11,7 @@ Ce dossier `mobile/` transforme l'application web Floussi (le dossier parent) en
 | Sauvegarde automatique visible | non (il faut confirmer chaque jour) | **oui, chaque jour, sans rien faire** : iPhone › Fichiers › Sur mon iPhone › Floussi ; Android › Documents › Floussi (14 derniers jours) |
 | « Enregistrer la sauvegarde » et « Exporter CSV » | téléchargement | feuille de partage du téléphone (Drive, iCloud, e-mail, WhatsApp…) |
 | Photos des tickets | mémoire du navigateur | mémoire de l'appli + fichiers privés, et incluses dans les sauvegardes |
-| Fonctionnement hors connexion | oui | oui, aucune connexion Internet utilisée |
+| Fonctionnement hors connexion | oui | oui ; Internet ne sert qu'aux cours des devises (une fois par jour, désactivable) et à la synchronisation |
 | Widget sur l'écran d'accueil (solde + « + Dépense ») | non | **oui** : Android automatique ; iPhone après une étape unique dans Xcode, voir `WIDGET.md` |
 
 Si la mémoire de l'appli est perdue, Floussi relit automatiquement son fichier privé au démarrage. « Tout effacer » (code oublié) supprime aussi ce fichier.

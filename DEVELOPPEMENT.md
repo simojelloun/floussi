@@ -50,6 +50,7 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 | `gestes.js` | balayer pour supprimer, glisser pour trier |
 | `widget.js` | widget de l'écran d'accueil (appli installée) : résumé du solde, ouverture par floussi://depense |
 | `synchro.js` | synchronisation entre appareils (Pro, appli installée) : découpage en fiches, fusion, pierres tombales ; le transport est dans `mobile/plugins/floussi-sync` |
+| `cours.js` | cours des devises mis à jour une fois par jour (Frankfurter), réglage, cours fixés à la main (`c.fix`) |
 | `demarrage.js` | lancement de l'appli |
 
 ## 2. Les règles d'or

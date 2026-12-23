@@ -69,7 +69,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Catégorie | Finance (secondaire : Productivité) |
 | URL de la politique de confidentialité | https://simojelloun.github.io/floussi/confidentialite.html |
 | URL d'assistance | https://simojelloun.github.io/floussi/support.html |
-| Confidentialité de l'app | « Aucune donnée collectée » : la synchronisation utilise la base iCloud privée de l'utilisateur, à laquelle vous n'avez pas accès |
+| Confidentialité de l'app | « Aucune donnée collectée » : la synchronisation utilise la base iCloud privée de l'utilisateur, à laquelle vous n'avez pas accès, et la demande de cours des devises ne contient aucune donnée de l'utilisateur |
 | Classification par âge | « Non » ou « Aucun » partout → 4+ |
 | Droits sur le contenu | Ne contient pas de contenu tiers |
 | Chiffrement (conformité à l'exportation) | Aucun chiffrement propre (déjà déclaré dans l'appli) |

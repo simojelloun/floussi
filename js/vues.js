@@ -262,7 +262,7 @@ function vBilan() {
     ${big.length ? `<h2 class="sec-h">${L("Les 5 plus grosses dépenses")}</h2><div class="card"><ul class="rows">${big.map(x => bigRow(x, dc)).join("")}</ul></div>` : ""}
     <h2 class="sec-h">${L("Soldes des comptes au ")}${dm(isCur ? today() : to)}</h2>
     <div class="card"><dl class="kv">${accs.map(a => `<div><dt>${esc(a.name)}</dt><dd>${fmt(balAt(a, isCur ? today() : to), a.cur)}</dd></div>`).join("")}</dl></div>
-    <p class="hint">${L("Bilan établi le ")}${longDate(today())}${F.ids.some(id => acc(id).cur !== dc) ? ". " + L("Montants convertis en") + " " + esc(plural(dc)) + " " + L("au cours saisi dans les Réglages.") : "."}</p>
+    <p class="hint">${L("Bilan établi le ")}${longDate(today())}${F.ids.some(id => acc(id).cur !== dc) ? ". " + L("Montants convertis en") + " " + esc(plural(dc)) + " " + L("au cours enregistré dans les Réglages.") : "."}</p>
     </div>
     <div class="actions noprint"><button type="button" class="btn" data-act="print">${btnIc("🖨️")} ${L("Imprimer ou enregistrer en PDF")}</button></div>
     <p class="hint noprint">${L("Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF ».") + (IS_APPLE ? " " + L("Sur iPhone : touchez Imprimer, puis le bouton Partager pour l'enregistrer dans Fichiers ou l'envoyer.") : "")}</p>`;
@@ -362,7 +362,7 @@ function vBilanYear(F, dc) {
     <p class="noprint"><a class="link" href="#annee" data-act="yr-open" data-y="${yr}">🎉 ${L("Votre année en résumé")}, ${L("à partager en image")}</a></p>
     <h2 class="sec-h">${L("Soldes des comptes au ")}${dm(end)}</h2>
     <div class="card"><dl class="kv">${accs.map(a => `<div><dt>${esc(a.name)}</dt><dd>${fmt(balAt(a, end), a.cur)}</dd></div>`).join("")}</dl></div>
-    <p class="hint">${L("Bilan établi le ")}${longDate(today())}${F.ids.some(id => acc(id).cur !== dc) ? ". " + L("Montants convertis en") + " " + esc(plural(dc)) + " " + L("au cours saisi dans les Réglages.") : "."}</p>
+    <p class="hint">${L("Bilan établi le ")}${longDate(today())}${F.ids.some(id => acc(id).cur !== dc) ? ". " + L("Montants convertis en") + " " + esc(plural(dc)) + " " + L("au cours enregistré dans les Réglages.") : "."}</p>
     </div>`;
 }
 /* gestion des modèles */
@@ -606,7 +606,7 @@ function vAccueil() {
       <div><dt>${L("Total des comptes")}${list.some(c => c !== oc) ? L(", converti") : ""}</dt><dd>${fmtH(totB, oc)}</dd></div>
       ${hasLoans ? `<div><dt>${L("On vous doit")}</dt><dd>${hideAmt() ? MASK : listAmounts(lentM)}</dd></div><div><dt>${L("Vous devez")}</dt><dd>${hideAmt() ? MASK : listAmounts(borM)}</dd></div>` : ""}
       <div class="strong"><dt>${L("Patrimoine net")}${hasLoans ? L(", prêts compris") : ""}</dt><dd>${fmtH(net, oc)}</dd></div></dl>
-      ${list.some(c => c !== oc) ? `<small class="hint">${L("Conversion au cours saisi le ")}${dm(S.meta.ratesDate)}. <a class="link" href="#devises">${L("Modifier les cours")}</a></small>` : ""}</div>` : "";
+      ${list.some(c => c !== oc) ? `<small class="hint">${L("Conversion au cours du ")}${dm(S.meta.ratesDate)}. <a class="link" href="#devises">${L("Modifier les cours")}</a></small>` : ""}</div>` : "";
   const al = S.meta.budgets.filter(b => budLive(b)).map(b => ({b, s: budgetState(b, nowYm)})).filter(x => x.s.r >= .8);
   const fold = (key, title, extra, body, defOpen) => { const o = P.fold && key in P.fold ? P.fold[key] : defOpen; return `<details class="fold" data-fold="${key}" ${o ? "open" : ""}><summary><span class="ft">${title}</span>${extra ? `<span class="fx">${extra}</span>` : ""}<span class="chev" aria-hidden="true">›</span></summary><div class="fold-b">${body}</div></details>`; };
   const overviewBody = overview ? overview.slice(overview.indexOf('<div class="card">')) : "";
@@ -1140,7 +1140,7 @@ function vStats() {
     <h2 class="sr">${L("Résumé de la période, en ")}${esc(word)}</h2>${statCarousel(F, f, dc, isFissa() ? fisSave(F, f, dc, rate) : tiles)}
     <div class="seg wide" role="group" aria-label="${L("Vue")}">${V.map(([k, l]) => `<button type="button" data-act="statview" data-v="${k}" aria-pressed="${statView === k}">${l}</button>`).join("")}</div>
     ${body}
-    ${conv1 ? `<p class="hint">${L("Montants convertis en")} ${esc(word)} ${L("au cours saisi dans les Réglages.")}</p>` : ""}`;
+    ${conv1 ? `<p class="hint">${L("Montants convertis en")} ${esc(word)} ${L("au cours enregistré dans les Réglages.")}</p>` : ""}`;
 }
 /* Analyse : un sommaire de thèmes, chacun sur sa propre page, au lieu d'une longue page */
 const ANA = () => [
@@ -1230,9 +1230,10 @@ function setBase(code) {
 }
 function vDevises() {
   const b = base();
-  return backLink("reglages") + `<div class="card"><label class="f"><span>${L("Devise de référence")}</span><select id="base-cur">${curOpts(b)}</select></label></div>${how(`${L("Devise de référence : ")}${esc(L(curOf(b).name))}${L(". Les cours servent à convertir les totaux et à proposer le montant reçu lors d'un virement entre devises. Cours saisis le ")}${dm(S.meta.ratesDate)}.`)}
-    <ul class="card rows">${S.meta.currencies.map(c => { const isB = c.code === b, rt = "1 " + c.sym + " = " + NF4.format(c.rate) + " " + sym(b);
-      return `<li><button type="button" class="row" data-act="edit-cur" data-c="${esc(c.code)}" aria-label="${esc(c.name + ", " + (isB ? L("devise de référence") : "1 " + c.name + L(" vaut ") + NF4.format(c.rate) + " " + plural(b)) + L(". Modifier"))}"><span class="chip" aria-hidden="true">${esc(c.sym)}</span><span class="t"><b>${esc(c.name)}</b><small>${esc(c.code)}${isB ? L(" · devise de référence") : ""}</small></span><span class="amt">${isB ? L("Référence") : esc(rt)}</span></button></li>`; }).join("")}</ul>
+  return backLink("reglages") + `<div class="card"><label class="f"><span>${L("Devise de référence")}</span><select id="base-cur">${curOpts(b)}</select></label></div>${how(`${L("Devise de référence : ")}${esc(L(curOf(b).name))}${L(". Les cours servent à convertir les totaux et à proposer le montant reçu lors d'un virement entre devises.")}`)}
+    ${fxCard()}
+    <ul class="card rows">${S.meta.currencies.map(c => { const isB = c.code === b, fx = !isB && !P.fxOff && c.fix ? L("cours fixé à la main") : "", rt = "1 " + c.sym + " = " + NF4.format(c.rate) + " " + sym(b);
+      return `<li><button type="button" class="row" data-act="edit-cur" data-c="${esc(c.code)}" aria-label="${esc(c.name + ", " + (isB ? L("devise de référence") : "1 " + c.name + L(" vaut ") + NF4.format(c.rate) + " " + plural(b)) + (fx ? ", " + fx : "") + L(". Modifier"))}"><span class="chip" aria-hidden="true">${esc(c.sym)}</span><span class="t"><b>${esc(c.name)}</b><small>${esc(c.code)}${isB ? L(" · devise de référence") : fx ? " · " + fx : ""}</small></span><span class="amt">${isB ? L("Référence") : esc(rt)}</span></button></li>`; }).join("")}</ul>
     ${proLimit(`<button type="button" class="btn ghost add" data-act="new-cur">＋ ${L("Nouvelle devise")}</button>`, "＋ " + L("Nouvelle devise"), "cur", S.meta.currencies.length, FREE.cur, L("devise"), L("devises"))}`;
 }
 const GRIP = `<svg viewBox="0 0 20 20"><circle cx="7" cy="5" r="1.6"/><circle cx="13" cy="5" r="1.6"/><circle cx="7" cy="10" r="1.6"/><circle cx="13" cy="10" r="1.6"/><circle cx="7" cy="15" r="1.6"/><circle cx="13" cy="15" r="1.6"/></svg>`;

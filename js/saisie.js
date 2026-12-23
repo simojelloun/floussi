@@ -45,9 +45,11 @@ function curInfo(code) {
 const worldOthers = () => WORLD_CUR.filter(c => !hasCur(c)).map(curInfo).sort((a, b) => a.name.localeCompare(b.name, LOCALE));
 /* liste « mes devises » puis « autres devises » : en choisir une autre l'ajoute à l'enregistrement */
 const curOptsAll = sel => `<optgroup label="${esc(L("Mes devises"))}">${curOpts(sel)}</optgroup><optgroup label="${esc(L("Autres devises"))}">${worldOthers().map(c => `<option value="${c.code}">${esc(c.name)} (${esc(c.code)})</option>`).join("")}</optgroup>`;
+/* modifier un cours à la main coche « Garder ce cours » ; la case reste modifiable */
+document.addEventListener("input", e => { if (e.target.id === "f-rate") { const k = document.getElementById("f-fix"); if (k) k.checked = true; } });
 document.addEventListener("change", e => {
-  if (e.target.id === "f-cur") { const w = document.getElementById("f-newrate-w"); if (w) { w.hidden = hasCur(e.target.value); if (!w.hidden) { const i = curInfo(e.target.value); document.getElementById("f-newrate-l").textContent = L("Valeur de 1") + " " + i.plural + " " + L("en") + " " + plural(base()); } } }
-  if (e.target.id === "f-pick" && e.target.value) { const i = curInfo(e.target.value); $("#f-code").value = i.code; $("#f-name").value = i.name; $("#f-plural").value = i.plural; $("#f-sym").value = i.sym; $("#f-rate").focus(); }
+  if (e.target.id === "f-cur") { const w = document.getElementById("f-newrate-w"); if (w) { w.hidden = hasCur(e.target.value); if (!w.hidden) { const i = curInfo(e.target.value); document.getElementById("f-newrate-l").textContent = L("Valeur de 1") + " " + i.plural + " " + L("en") + " " + plural(base()); fxFill(e.target.value, "f-newrate"); } } }
+  if (e.target.id === "f-pick" && e.target.value) { const i = curInfo(e.target.value); $("#f-code").value = i.code; $("#f-name").value = i.name; $("#f-plural").value = i.plural; $("#f-sym").value = i.sym; $("#f-rate").focus(); fxFill(i.code, "f-rate"); }
 });
 const autoTo = (s, a, b) => { const v = parseAmt(s); return v > 0 ? plain(a.cur === b.cur ? v : conv(v, a.cur, b.cur)) : ""; };
 const curOpts = sel => S.meta.currencies.map(c => `<option value="${esc(c.code)}" ${c.code === sel ? "selected" : ""}>${esc(c.name)} (${esc(c.sym)})</option>`).join("");
@@ -394,7 +396,7 @@ function openAcc(a) {
     if (!hasCur(cc)) { /* devise pas encore dans l'appli : on l'ajoute avec le cours saisi */
       const rate = parseNum($("#f-newrate").value); if (!(rate > 0)) return err(L("Saisissez un cours supérieur à zéro, par exemple 12,45."), "f-newrate");
       if (overLimit("cur", S.meta.currencies.length)) return;
-      S.meta.currencies.push({...curInfo(cc), rate}); S.meta.ratesDate = today();
+      S.meta.currencies.push({...curInfo(cc), rate, fix: fxFix("f-newrate")});
     }
     if (a) { a.name = name; a.initial = init; a.color = color; if (!used) a.cur = $("#f-cur").value; }
     else S.meta.accounts.push({id: "a-" + uid(), name, cur: $("#f-cur").value, initial: init, color});
@@ -447,6 +449,7 @@ function openCur(c) {
     <small class="hint" id="plural-hint" style="margin:0">${L("Le pluriel sert à la lecture des montants par la synthèse vocale.")}</small>
     <label class="f"><span>${L("Symbole")}</span><input type="text" id="f-sym" maxlength="4" value="${esc(c ? c.sym : "")}" placeholder="£"></label>
     ${isB ? `<p class="hint">${L("C'est la devise de référence : les cours des autres devises sont exprimés en ")}${esc(plural(b))}.</p>` : `<label class="f"><span>${L("Valeur de 1 unité en ")}${esc(plural(b))}</span><input type="text" inputmode="decimal" id="f-rate" value="${c ? String(c.rate).replace(".", ",") : ""}" placeholder="${L("Par exemple : 12,45")}"></label>
+    ${c && !P.fxOff ? `<label class="check"><input type="checkbox" id="f-fix" ${c.fix ? "checked" : ""}> <span>${L("Garder ce cours, sans mise à jour automatique")}</span></label>` : ""}
     <label class="check"><input type="checkbox" id="f-base"> <span>${L("En faire la devise de référence")}</span></label>`}
     <div class="err" id="f-err" role="alert"></div>
     <div class="actions">${c && !isB ? `<button type="button" class="btn danger" data-act="del-cur" data-c="${esc(c.code)}">${L("Supprimer")}</button>` : ""}<button type="submit" class="btn">${L("Enregistrer")}</button></div></form>`, () => {
@@ -458,10 +461,13 @@ function openCur(c) {
     if (!name) return err(L("Donnez un nom à la devise."), "f-name");
     let rate = 1;
     if (!isB) { rate = parseNum($("#f-rate").value); if (!(rate > 0)) return err(L("Saisissez un cours supérieur à zéro, par exemple 12,45."), "f-rate"); }
-    const obj = c || {code}; Object.assign(obj, {name, plural: pl, sym: sy, rate: isB ? 1 : rate});
+    const fixEl = $("#f-fix"), wasFix = c && c.fix, fix = isB ? 0 : !c ? fxFix("f-rate") : fixEl ? (fixEl.checked ? 1 : 0) : c.rate !== rate ? 1 : c.fix;
+    const obj = c || {code}; if (fix != null) obj.fix = fix; Object.assign(obj, {name, plural: pl, sym: sy, rate: isB ? 1 : rate});
     if (!c) S.meta.currencies.push(obj);
     if (!isB && $("#f-base").checked) { const r = obj.rate; S.meta.currencies.forEach(x => x.rate = x.rate / r); obj.rate = 1; S.meta.base = obj.code; }
-    S.meta.ratesDate = today(); touch("meta"); closeSheet(); render(); toast(c ? L("Devise modifiée") : L("Devise ajoutée"));
+    if (fix) S.meta.ratesDate = today();
+    touch("meta"); closeSheet(); if (wasFix && !fix && !demo && !P.fxOff) fxUpdate(); /* de nouveau automatique : cours du jour tout de suite */
+    render(); toast(c ? L("Devise modifiée") : L("Devise ajoutée"));
   });
 }
 

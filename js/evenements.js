@@ -186,6 +186,7 @@ document.addEventListener("click", e => {
   else if (a === "edit-budget") openBudget(S.meta.budgets.find(b => b.id === id));
   else if (a === "del-budget") confirmSheet(L("Supprimer ce budget ?"), L("Supprimer"), () => { S.meta.budgets = S.meta.budgets.filter(b => b.id !== id); touch("meta"); render(); toastDel(L("Budget supprimé")); });
   else if (a === "new-cur") { if (!overLimit("cur", S.meta.currencies.length)) openCur(); }
+  else if (a === "fx-now") fxNow();
   else if (a === "edit-cur") openCur(curOf(el.dataset.c));
   else if (a === "del-cur") {
     const code = el.dataset.c; if (curUsed(code)) return err(L("Cette devise est utilisée par un compte, un budget ou un prêt."));
@@ -199,7 +200,7 @@ document.addEventListener("click", e => {
   else if (a === "daily-skip") { P.skipDay = today(); savePrefs(); render(); $("#title").focus(); }
   else if (a === "snap-restore") { const d = el.dataset.d; IDB.get("snap-" + d).then(data => { if (data) restoreBackup({data, exportedAt: d + "T12:00:00"}); else toast(L("Cette copie est introuvable.")); }); }
   else if (a === "start") {
-    demo = false; S = {meta: startMeta(), months: {}}; localSave(); push("meta"); setSync(col ? "cloud" : "local");
+    demo = false; S = {meta: startMeta(), months: {}}; localSave(); push("meta"); setSync(col ? "cloud" : "local"); fxSoon();
     month = today().slice(0, 7); setPreset("month"); statAccs = null; location.hash = "comptes"; tab = "comptes"; render(); $("#title").focus();
     toast(L("Indiquez le solde de départ de chaque compte, puis ajoutez vos opérations."));
   }
@@ -219,6 +220,7 @@ document.addEventListener("change", async e => {
   if (nm === "bk") { const p = e.target.value === "p"; $("#bk-p").hidden = !p; $("#bk-m").hidden = p; $("#f-lim-lab").textContent = p ? L("Plafond pour la période") : L("Plafond par mois"); }
   if (nm === "k") { const l = $("#f-acc-lab"); if (l) l.textContent = e.target.value === "lent" ? L("Compte d'où sort l'argent") : L("Compte où arrive l'argent"); }
   if (id === "ov-cur") { P.ovCur = e.target.value; savePrefs(); render(); announce(L("Vue d'ensemble en ") + plural(e.target.value)); return; }
+  if (id === "fx-auto") { fxToggle(e.target.checked); return; }
   if (id === "base-cur") { setBase(e.target.value); return; }
   if (draft && id === "f-cat") { draft.catTouched = true; draft.cat = e.target.value; markTiles(); const tb = $("#f-cat-btn"); if (tb) tb.focus(); announce(L("Catégorie : ") + catLabel(draft.cat)); return; }
   if (draft && id === "f-date") { setDateField("f-date", e.target.value); draft.date = e.target.value; const tm = document.getElementById("f-date-tm"); if (tm) draft.time = tm.value; }
