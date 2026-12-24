@@ -115,7 +115,7 @@ function fxCard() {
   const on = !P.fxOff;
   return `<div class="card fx"><label class="check switch"><input type="checkbox" id="fx-auto" ${on ? "checked" : ""} aria-describedby="fx-hint"><span>${L("Mettre les cours à jour automatiquement")}</span></label>
     <p class="hint" id="fx-hint">${on ? L("Vérifiés une fois par jour, avec Internet : les grandes devises changent chaque jour ouvré, les autres, dont le dirham, chaque semaine. Aucune de vos données n'est envoyée.") : L("Les cours restent ceux que vous saisissez.")} ${esc(Lf("Cours du {d}.", {d: dm(S.meta.ratesDate)}))}</p>
-    ${on ? `<p class="hint fx-src">${L("Sources : statistiques de la BCE (Banque centrale européenne) et nbp.pl, obtenues par Frankfurter. Données modifiées : cours convertis dans votre devise de référence par CozyMoney, à titre indicatif.")}</p>` : ""}
+    ${on ? `<p class="hint fx-src">${L("Sources : statistiques de la BCE (Banque centrale européenne) et nbp.pl, obtenues par Frankfurter. Données modifiées : cours convertis dans votre devise de référence par CozyMoney, à titre indicatif. Ces cours sont disponibles gratuitement sur ecb.europa.eu et nbp.pl.")}</p>` : ""}
     ${on && !demo ? `<button type="button" class="btn ghost sm" id="fx-now" data-act="fx-now">${L("Mettre à jour maintenant")}</button>` : ""}</div>`;
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) fxSoon(); });
