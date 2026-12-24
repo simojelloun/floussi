@@ -533,6 +533,7 @@ div.rank{display:grid}
 .tpls{margin:-4px 0 4px}
 .sugs{display:flex;flex-wrap:wrap;gap:6px;margin-top:-6px}.sugs[hidden]{display:none}
 .sugs .chip{width:22px;height:22px;font-size:12px;border-radius:7px}
+.fx-src{margin:0}
 .card.fx{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .cauto{flex:none;font-size:12px;font-weight:600;color:var(--ink-2);background:var(--line);border-radius:99px;padding:2px 8px}
 .imp-prev li small{display:block;color:var(--muted);font-size:12px}
