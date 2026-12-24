@@ -90,7 +90,7 @@ final class EssaiAchatsUITests: XCTestCase {
         attendre("rien à renouveler")
         XCTAssertFalse(element("Gérer mon abonnement").exists, "un achat à vie n'a pas d'abonnement à gérer")
         photo("a-vie-actif")
-        toucher("Fermer")
+        fermer()
 
         let achat = try XCTUnwrap(magasin.allTransactions().first { $0.productIdentifier == aVie }, "achat à vie absent du magasin d'essai")
         try magasin.refundTransaction(identifier: numericCast(achat.identifier))
@@ -172,15 +172,33 @@ final class EssaiAchatsUITests: XCTestCase {
     /// ne voit pas tant que la feuille Premium est ouverte : on la referme d'abord.
     private func message(_ texte: String, file: StaticString = #filePath, line: UInt = #line) {
         sleep(2)
-        toucher("Fermer", file: file, line: line)
+        fermer(file: file, line: line)
         attendre(texte, file: file, line: line)
+    }
+
+    /// Referme la feuille ouverte, par sa croix. (Le titre de la feuille porte aussi le mot « Fermer » pour un lecteur
+    /// d'écran : on vise donc le bouton lui-même, par son nom exact.)
+    private func fermer(file: StaticString = #filePath, line: UInt = #line) {
+        let croix = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "Fermer")).firstMatch
+        if !croix.waitForExistence(timeout: 45) {
+            photo("manque-Fermer")
+            XCTFail("bouton « Fermer » introuvable. Écran : \(ecran())", file: file, line: line)
+        }
+        croix.tap()
+        sleep(1)
     }
 
     /// Ce que l'écran affiche, pour comprendre un échec sans avoir l'image sous les yeux.
     private func ecran() -> String {
-        let textes = app.webViews.descendants(matching: .any).allElementsBoundByIndex.map { $0.label }.filter { !$0.isEmpty }
+        guard let racine = try? app.webViews.firstMatch.snapshot() else { return "(écran illisible)" }
+        var textes: [String] = []
         var vus = Set<String>()
-        return String(textes.filter { vus.insert($0).inserted }.joined(separator: " | ").prefix(2500))
+        func lire(_ e: XCUIElementSnapshot) {
+            if !e.label.isEmpty && vus.insert(e.label).inserted { textes.append(e.label) }
+            e.children.forEach(lire)
+        }
+        lire(racine)
+        return String(textes.joined(separator: " | ").prefix(2500))
     }
 
     @discardableResult

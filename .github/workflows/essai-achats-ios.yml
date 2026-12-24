@@ -28,18 +28,10 @@ jobs:
   achats:
     runs-on: macos-26
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {xcode: "26.4.1", ios: "26.2"}
-          - {xcode: "26.6", ios: "26.2"}
-          - {xcode: "26.4.1", ios: "26.4"}
     env:
-      # Le module d'achat demande Xcode 26.4 ou plus récent ; le simulateur iOS 26.2 est le dernier où le magasin d'essai
-      # se branche quand le test est lancé en ligne de commande.
-      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
-      SIMULATEUR: platform=iOS Simulator,name=iPhone 17,OS=${{ matrix.ios }}
+      # Simulateur iOS 26.2 : avec les simulateurs plus récents, le magasin d'essai ne se branche pas quand le test est lancé
+      # en ligne de commande (défaut connu d'Apple). Xcode, lui, doit être récent : le module d'achat demande Xcode 26.4 ou plus.
+      SIMULATEUR: platform=iOS Simulator,name=iPhone 17,OS=26.2
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,8 +44,6 @@ jobs:
         working-directory: mobile/ios/App
         run: |
           xcodebuild -version
-          ls /Applications | grep -i xcode | tr '\n' ' '; echo
-          xcrun simctl list runtimes | grep -i ios || true
           xcodebuild test -project App.xcodeproj -scheme EssaiAchats -destination "$SIMULATEUR" \
             -resultBundlePath "$RUNNER_TEMP/essai-achats.xcresult" > "$RUNNER_TEMP/essai.log" 2>&1 && ok=1 || ok=0
           grep -E "Test Case .*(passed|failed)|error:|XCTAssert|Executed [0-9]+ tests|\*\* TEST" "$RUNNER_TEMP/essai.log" | cut -c1-3500 || true
@@ -74,7 +64,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: essai-achats-iphone-${{ matrix.xcode }}-${{ matrix.ios }}
+          name: essai-achats-iphone
           path: |
             ${{ runner.temp }}/captures
             ${{ runner.temp }}/essai.log
