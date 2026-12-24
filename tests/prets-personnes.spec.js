@@ -125,3 +125,22 @@ test("« On me doit » et « Je dois » : prêts et emprunts d'une même personn
   await expect(page.locator("#view .kv div", { hasText: "Vous devez" })).toContainText("800,00");
   sansErreur(page);
 });
+
+test("plier et déplier les prêts, les emprunts et le solde par personne : l'état est retenu", async ({ page }) => {
+  await ouvrir(page); await jeu(page);
+  await page.evaluate(() => { mk("Karim", "lent", 100000, today()); mk("Karim", "lent", 50000, today()); mk("Salma", "borrowed", 30000, today()); location.hash = "prets"; render(); });
+  const bloc = k => page.locator(`#view details[data-fold="${k}"]`);
+  // tout est déplié au départ, avec le nombre de lignes à côté du titre
+  for (const [k, n] of [["ln-people", 1], ["ln-lent", 2], ["ln-borrowed", 1]]) { await expect(bloc(k)).toHaveAttribute("open", ""); await expect(bloc(k).locator("summary .fx")).toHaveText(String(n)); }
+  await bloc("ln-lent").locator("summary").click();
+  await expect(bloc("ln-lent").locator("li.ln").first()).toBeHidden();
+  await expect(bloc("ln-borrowed").locator("li.ln")).toBeVisible();
+  // l'état survit à un changement d'écran et à un nouvel affichage
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("carnet-prefs")).fold["ln-lent"])).toBe(false);
+  await page.evaluate(() => { location.hash = "accueil"; }); await expect(page.locator("#title")).toHaveText("MoneyOasis");
+  await page.evaluate(() => { location.hash = "prets"; }); await expect(bloc("ln-lent")).toBeVisible();
+  await expect(bloc("ln-lent").locator("li.ln").first()).toBeHidden();
+  await bloc("ln-lent").locator("summary").click();
+  await expect(bloc("ln-lent").locator("li.ln")).toHaveCount(2); await expect(bloc("ln-lent").locator("li.ln").first()).toBeVisible();
+  sansErreur(page);
+});
