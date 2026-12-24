@@ -1089,12 +1089,11 @@ function balHover(e) {
   const r = svg.getBoundingClientRect(), vx = (e.clientX - r.left) / r.width * 340, n = bal.ser.length;
   balShow(Math.max(0, Math.min(n - 1, Math.round((vx - bal.X0) / bal.W * (n - 1)))));
 }
-/* part de camembert : secteur d'anneau aux coins arrondis, avec un écart régulier entre les parts */
+/* part de camembert : secteur d'anneau ; les parts se touchent, l'anneau est continu */
 let pieId = 0;
 function sectorPath(cx, cy, r0, r1, a0, a1) {
-  const gap = Math.min(3, (a1 - a0) * r0 * .4), A0 = a0 + gap / 2 / r1, A1 = a1 - gap / 2 / r1, B0 = a0 + gap / 2 / r0, B1 = a1 - gap / 2 / r0;
-  const q = Math.min(5, (B1 - B0) * r0 / 2.2), p = (r, a) => (cx + r * Math.cos(a)).toFixed(2) + " " + (cy + r * Math.sin(a)).toFixed(2), big = d => d > Math.PI ? 1 : 0;
-  return `M${p(r1, A0 + q / r1)}A${r1} ${r1} 0 ${big(A1 - A0 - 2 * q / r1)} 1 ${p(r1, A1 - q / r1)}Q${p(r1, A1)} ${p(r1 - q, A1)}L${p(r0 + q, B1)}Q${p(r0, B1)} ${p(r0, B1 - q / r0)}A${r0} ${r0} 0 ${big(B1 - B0 - 2 * q / r0)} 0 ${p(r0, B0 + q / r0)}Q${p(r0, B0)} ${p(r0 + q, B0)}L${p(r1 - q, A0)}Q${p(r1, A0)} ${p(r1, A0 + q / r1)}Z`;
+  const p = (r, a) => (cx + r * Math.cos(a)).toFixed(2) + " " + (cy + r * Math.sin(a)).toFixed(2), big = a1 - a0 > Math.PI ? 1 : 0;
+  return `M${p(r1, a0)}A${r1} ${r1} 0 ${big} 1 ${p(r1, a1)}L${p(r0, a1)}A${r0} ${r0} 0 ${big} 0 ${p(r0, a0)}Z`;
 }
 /* une seule catégorie : l'anneau entier */
 const ringPath = (cx, cy, r0, r1) => [[r1, 1], [r0, 0]].map(([r, s]) => `M${cx - r} ${cy}A${r} ${r} 0 1 ${s} ${cx + r} ${cy}A${r} ${r} 0 1 ${s} ${cx - r} ${cy}Z`).join("");
