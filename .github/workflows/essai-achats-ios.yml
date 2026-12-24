@@ -28,10 +28,18 @@ jobs:
   achats:
     runs-on: macos-26
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {xcode: "26.4.1", ios: "26.2"}
+          - {xcode: "26.6", ios: "26.2"}
+          - {xcode: "26.4.1", ios: "26.4"}
     env:
-      # Xcode 26.2 et son simulateur : les versions suivantes ne branchent plus le magasin d'essai quand le test est lancé en ligne de commande
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
-      SIMULATEUR: platform=iOS Simulator,name=iPhone 17,OS=26.2
+      # Le module d'achat demande Xcode 26.4 ou plus récent ; le simulateur iOS 26.2 est le dernier où le magasin d'essai
+      # se branche quand le test est lancé en ligne de commande.
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
+      SIMULATEUR: platform=iOS Simulator,name=iPhone 17,OS=${{ matrix.ios }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,10 +52,12 @@ jobs:
         working-directory: mobile/ios/App
         run: |
           xcodebuild -version
+          ls /Applications | grep -i xcode | tr '\n' ' '; echo
+          xcrun simctl list runtimes | grep -i ios || true
           xcodebuild test -project App.xcodeproj -scheme EssaiAchats -destination "$SIMULATEUR" \
             -resultBundlePath "$RUNNER_TEMP/essai-achats.xcresult" > "$RUNNER_TEMP/essai.log" 2>&1 && ok=1 || ok=0
-          grep -E "Test Case .*(passed|failed)|error:|XCTAssert|Executed [0-9]+ tests|\*\* TEST" "$RUNNER_TEMP/essai.log" || true
-          if [ "$ok" = 0 ]; then echo "----- fin du journal -----"; tail -n 120 "$RUNNER_TEMP/essai.log"; exit 1; fi
+          grep -E "Test Case .*(passed|failed)|error:|XCTAssert|Executed [0-9]+ tests|\*\* TEST" "$RUNNER_TEMP/essai.log" | cut -c1-3500 || true
+          if [ "$ok" = 0 ]; then echo "----- fin du journal -----"; tail -n 30 "$RUNNER_TEMP/essai.log" | cut -c1-600; exit 1; fi
       - name: Captures d'écran de l'essai
         if: always()
         working-directory: ${{ runner.temp }}
@@ -64,7 +74,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: essai-achats-iphone
+          name: essai-achats-iphone-${{ matrix.xcode }}-${{ matrix.ios }}
           path: |
             ${{ runner.temp }}/captures
             ${{ runner.temp }}/essai.log
