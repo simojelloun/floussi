@@ -106,3 +106,22 @@ test("toucher une personne ouvre le détail de ses prêts, emprunts et rembourse
   await expect(page.locator("#f-amt")).toHaveValue("900,00");
   sansErreur(page);
 });
+
+test("« On me doit » et « Je dois » : prêts et emprunts d'une même personne se compensent, devise par devise", async ({ page }) => {
+  await ouvrir(page); await jeu(page);
+  await page.evaluate(() => {
+    mk("Karim", "borrowed", 100000, today()); mk("karim ", "lent", 40000, today());   // je lui dois 600 net
+    mk("Salma", "borrowed", 20000, today());                                          // je lui dois 200
+    mk("Omar", "lent", 50000, today()); mk("Omar", "borrowed", 50000, today());       // quittes : ne compte nulle part
+    mk("Nadia", "lent", 30000, today());                                              // me doit 300
+    const i = mk("Karim", "lent", 7000, today()); loan(i).cur = "EUR";                // autre devise : pas compensée
+    location.hash = "prets"; render(); });
+  expect(await page.evaluate(() => loanNets())).toEqual({lent: {MAD: 30000, EUR: 7000}, bor: {MAD: 80000}});
+  const tiles = page.locator("#view .tiles.two").first().locator(".tile");
+  await expect(tiles.nth(0)).toContainText("300,00"); await expect(tiles.nth(0)).toContainText("70,00");
+  await expect(tiles.nth(1)).toContainText("800,00"); await expect(tiles.nth(1)).not.toContainText("1 700,00");
+  // l'Accueil montre les mêmes totaux
+  await page.evaluate(() => { location.hash = "accueil"; render(); });
+  await expect(page.locator("#view .kv div", { hasText: "Vous devez" })).toContainText("800,00");
+  sansErreur(page);
+});

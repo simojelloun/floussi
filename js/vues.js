@@ -611,7 +611,7 @@ function vAccueil() {
     return `<div role="group" aria-label="${esc(L(curOf(c).name))}"><span class="lab" aria-hidden="true">${esc(L(curOf(c).name))}</span><span class="big"><span class="sr">${L("Solde total : ")}${hideAmt() ? L("Montants cachés") : ""}</span><span class="bn" aria-hidden="${hideAmt()}"${hideAmt() ? "" : cntA(total, "cur:" + c)}>${hideAmt() ? MASK : NF.format(total / 100)}</span><span> ${esc(sym(c))}</span></span>
       <span class="flow"><span class="fl-m" aria-hidden="true">${L("Ce mois")}</span><span><span aria-hidden="true">${L("Revenus")}</span><span class="sr">${L("Revenus du mois ")}</span><b class="num"${hideAmt() ? "" : cntA(f.rev, "rv:" + c, {pre: "+", cur: c})}>${hideAmt() ? MASK : "+" + fmt(f.rev, c)}</b></span><span><span aria-hidden="true">${L("Dépenses")}</span><span class="sr">${L("Dépenses du mois ")}</span><b class="num"${hideAmt() ? "" : cntA(f.dep, "dp:" + c, {pre: "−", cur: c})}>${hideAmt() ? MASK : "−" + fmt(f.dep, c)}</b></span></span></div>`;
   };
-  const lentM = loanTotals("lent"), borM = loanTotals("borrowed"), hasLoans = Object.keys(lentM).length + Object.keys(borM).length > 0;
+  const {lent: lentM, bor: borM} = loanNets(), hasLoans = Object.keys(lentM).length + Object.keys(borM).length > 0;
   const oc = P.ovCur && S.meta.currencies.some(c => c.code === P.ovCur) ? P.ovCur : base();
   const totB = S.meta.accounts.reduce((s, a) => s + conv(balance(a), a.cur, oc), 0), net = totB + sumBase(lentM, oc) - sumBase(borM, oc);
   const overview = (list.length > 1 || hasLoans) ? `<h2 class="sec-h">${L("Vue d'ensemble en ")}${esc(plural(oc))}</h2>
@@ -953,6 +953,12 @@ function loanPeople() {
   return [...m.values()].map(p => { const net = {}; for (const [c, v] of Object.entries(p.lent)) net[c] = (net[c] || 0) + v; for (const [c, v] of Object.entries(p.bor)) net[c] = (net[c] || 0) - v; return {...p, net}; })
     .sort((a, b) => Math.abs(sumBase(b.net)) - Math.abs(sumBase(a.net)));
 }
+/* totaux « On me doit » / « Je dois » : le solde net de chaque personne, devise par devise (prêts et emprunts avec la même personne se compensent) */
+function loanNets() {
+  const lent = {}, bor = {};
+  for (const p of loanPeople()) for (const [c, v] of Object.entries(p.net)) { if (v > 0) lent[c] = (lent[c] || 0) + v; else if (v < 0) bor[c] = (bor[c] || 0) - v; }
+  return {lent, bor};
+}
 function loanPeopleBlock() {
   /* avec un seul prêt, la ligne du prêt dit déjà tout : le solde par personne n'est montré que s'il regroupe plusieurs prêts ou emprunts */
   const ps = loanPeople().filter(p => p.n > 1); if (!ps.length) return "";
@@ -968,7 +974,8 @@ function vPrets() {
   const anyDone = S.meta.loans.some(l => loanState(l).done); if (!anyDone) loanFilter = "open";
   const show = S.meta.loans.filter(l => loanFilter === "open" ? !loanState(l).done : loanState(l).done);
   const sec = (k, title, empty) => { const it = show.filter(l => l.kind === k); return !it.length && show.length ? "" : `<h2 class="sec-h">${title}</h2><ul class="card rows">${it.length ? it.map(loanRow).join("") : `<li class="empty">${empty}</li>`}</ul>`; };
-  return `<div class="tiles two"><div class="tile"><small>${L("On me doit")}</small><b>${listAmounts(loanTotals("lent"))}</b></div><div class="tile"><small>${L("Je dois")}</small><b>${listAmounts(loanTotals("borrowed"))}</b></div></div>
+  const nets = loanNets();
+  return `<div class="tiles two"><div class="tile"><small>${L("On me doit")}</small><b>${listAmounts(nets.lent)}</b></div><div class="tile"><small>${L("Je dois")}</small><b>${listAmounts(nets.bor)}</b></div></div>
     ${anyDone ? `<div class="seg wide" role="group" aria-label="${L("Afficher")}"><button type="button" data-act="loanfilter" data-v="open" aria-pressed="${loanFilter === "open"}">${L("En cours")}</button><button type="button" data-act="loanfilter" data-v="done" aria-pressed="${loanFilter === "done"}">${L("Remboursés")}</button></div>` : ""}
     ${loanFilter === "open" ? loanPeopleBlock() : ""}
     ${sec("lent", L("Prêts accordés"), loanFilter === "open" ? L("Personne ne vous doit d'argent.") : L("Aucun prêt entièrement remboursé."))}
