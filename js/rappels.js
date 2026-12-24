@@ -76,7 +76,7 @@ function vRappels() {
   const next = P.notif ? notifPlan() : [];
   return backLink("reglages") + `<div class="card" style="display:flex;flex-direction:column;gap:12px">
     <label class="check"><input type="checkbox" id="pnotif" ${P.notif ? "checked" : ""} aria-describedby="notif-hint"><span><b>${L("Recevoir les rappels en notification")}</b></span></label>
-    <small class="hint" id="notif-hint" style="margin-top:-6px">${L("Opérations récurrentes à payer ou à recevoir, cotisations et cagnottes de daret, remboursements de prêts.")}</small>
+    <small class="hint" id="notif-hint" style="margin-top:-6px">${L("Opérations récurrentes à payer ou à recevoir, dépenses prévisionnelles, cotisations et cagnottes de daret, remboursements de prêts.")}</small>
     ${P.notif ? `<label class="f"><span>${L("Quand")}</span><select id="notif-when">${whens.map(([v, l]) => `<option value="${v}" ${notifWhen() === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
     <label class="f"><span>${L("À quelle heure")}</span><select id="notif-h">${NOTIF_HOURS.map(h => `<option value="${h}" ${notifH() === h ? "selected" : ""}>${esc(hourLabel(h))}</option>`).join("")}</select></label>` : ""}
     ${notifPerm === "denied" && !P.notif ? `<p class="hint" role="status">${L("Les notifications sont refusées pour CozyMoney. Autorisez-les dans les réglages du téléphone, puis réessayez.")}</p>` : ""}

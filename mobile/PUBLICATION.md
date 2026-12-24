@@ -129,6 +129,7 @@ SUIVEZ TOUT, SIMPLEMENT
 • Plusieurs comptes et plusieurs devises, cours mis à jour chaque jour
 • Catégories et sous-catégories à votre façon
 • Opérations récurrentes : loyer, salaire, abonnements
+• Dépenses prévisionnelles : notez-les à l'avance, marquez-les payées le moment venu
 • Rappels en notification avant les échéances
 • Widget : votre solde sur l'écran d'accueil
 • Import et export CSV
@@ -182,6 +183,7 @@ TRACK EVERYTHING, SIMPLY
 • Several accounts and currencies, with rates updated daily
 • Categories and subcategories your way
 • Recurring items: rent, salary, subscriptions
+• Planned expenses: note them ahead, mark them paid when the time comes
 • Reminder notifications before due dates
 • Widget: your balance on the home screen
 • CSV import and export

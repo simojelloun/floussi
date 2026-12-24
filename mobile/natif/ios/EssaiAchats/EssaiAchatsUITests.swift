@@ -154,6 +154,8 @@ final class EssaiAchatsUITests: XCTestCase {
 
     private func ouvrirReglages() {
         toucher("Réglages", .link)
+        // tout premier lancement d'un simulateur encore froid : l'appui peut se perdre et l'Accueil reste affiché ; on appuie une seconde fois
+        if !element("CozyMoney Premium").waitForExistence(timeout: 20) { toucher("Réglages", .link) }
         attendre("CozyMoney Premium")
         sleep(1)
     }

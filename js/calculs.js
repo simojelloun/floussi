@@ -6,8 +6,24 @@ const loan = id => S.meta.loans.find(l => l.id === id);
 const recOf = id => S.meta.recurring.find(r => r.id === id);
 /* un remboursement annulé (off) reste enregistré, visible dans l'historique du prêt, mais ne compte nulle part */
 const rawTx = () => Object.values(S.months).flatMap(m => m.items);
-const allTx = () => rawTx().filter(t => !t.off);
-const monthTx = ym => (S.months[ym] ? S.months[ym].items.filter(t => !t.off) : []);
+/* une dépense prévisionnelle (plan) est enregistrée mais ne compte nulle part tant qu'elle n'est pas marquée payée :
+   allTx = ce qui compte ; planTx = les prévisionnelles ; keptTx = les deux (modifier, supprimer, savoir si un compte ou une photo sert encore) */
+const keptTx = () => rawTx().filter(t => !t.off);
+const allTx = () => rawTx().filter(t => !t.off && !t.plan);
+const planTx = () => rawTx().filter(t => t.plan && !t.off);
+const monthTx = ym => (S.months[ym] ? S.months[ym].items.filter(t => !t.off && !t.plan) : []);
+/* prévisionnelles par opération : les lignes d'une dépense répartie restent ensemble */
+function planGroups(list) {
+  const out = [], seen = new Set(), all = planTx();
+  for (const t of list || all) { if (!t.grp) { out.push([t]); continue; } if (seen.has(t.grp)) continue; seen.add(t.grp); out.push(all.filter(x => x.grp === t.grp)); }
+  return out.sort((a, b) => a[0].date.localeCompare(b[0].date));
+}
+/* payée : elle compte à partir de maintenant ; prévue pour plus tard mais payée en avance, elle prend la date du jour */
+function planPay(t) {
+  const t0 = today(), ids = new Set();
+  for (const x of t.grp ? planTx().filter(y => y.grp === t.grp) : [t]) { const n = {...x, date: x.date > t0 ? t0 : x.date}; delete n.plan; putTx(n, x.id).forEach(i => ids.add(i)); }
+  touch(...ids);
+}
 const isIn = t => t.t === "rev" || (t.t === "pret" && t.dir === "in");
 const cats = kind => S.meta.categories.filter(c => c.kind === kind);
 const kids = id => S.meta.categories.filter(c => c.parent === id);

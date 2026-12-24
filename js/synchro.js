@@ -240,7 +240,7 @@ async function syEnable() {
   /* un fichier d'une ancienne activation qui n'est plus en ligne : on repart comme un nouvel appareil, sans perdre les données locales */
   if (ST.up && !files.some(f => f.name === "etat-" + ST.dev)) ST = syNew();
   const others = files.some(f => f.name.startsWith("etat-") && f.name !== "etat-" + ST.dev);
-  if (!others || demo || ST.joined || !allTx().length) return go(false);
+  if (!others || demo || ST.joined || !keptTx().length) return go(false);
   openSheet(head(L("Des données sont déjà synchronisées")) + `<p class="hint" style="font-size:14px">${L("Cet appareil contient aussi des opérations. Que voulez-vous en faire ?")}</p>
     <div style="display:flex;flex-direction:column;gap:10px"><button type="button" class="btn" data-act="sync-join" data-v="merge">${L("Réunir les deux")}</button>
     <p class="hint">${L("Toutes les opérations sont gardées. Si la même fiche diffère, la version déjà synchronisée est gardée.")}</p>
