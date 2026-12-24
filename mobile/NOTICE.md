@@ -157,32 +157,55 @@ Pour essayer : activez les rappels, choisissez l'heure qui suit, et créez une �
 
 ## 7 ter. Synchronisation entre appareils (MoneyOasis Premium) : pas dans la version 1.0
 
-Le code est gardé, mais le module natif n'est pas installé : l'appli cache alors le menu Synchronisation et n'en parle pas dans l'écran Premium. **Pour l'activer dans une mise à jour** :
-1. Dans `mobile` : `npm install ./plugins/floussi-sync`, puis `npm run mettre-a-jour`, puis les réglages iPhone et Android ci-dessous.
-2. Remettre la synchronisation dans la politique de confidentialité, les conditions, la page d'aide, le README et les fiches des magasins. Les textes en 4 langues sont dans l'historique GitHub, juste avant leur retrait (commit `ee9fad8`).
-3. `node outils/verifier-stores.mjs` signale tout écart entre le module et ces textes.
-
-Réglages › **Synchronisation**. Chaque appareil dépose un fichier dans l'espace privé de l'utilisateur et lit ceux des autres : iCloud entre iPhone et iPad, dossier caché de Google Drive entre appareils Android. Aucun serveur à payer. Un iPhone et un Android ne se synchronisent pas entre eux.
+Réglages › **Synchronisation**. Chaque appareil dépose un fichier dans l'espace privé de l'utilisateur et lit ceux des autres : iCloud entre appareils Apple, dossier caché de Google Drive entre appareils Android. Aucun serveur à payer. Un iPhone et un Android ne se synchronisent pas entre eux.
 La fusion se fait opération par opération (`js/synchro.js`) ; le module natif est dans `plugins/floussi-sync`.
 
-**iPhone, une seule fois**
-1. `npm run synchro-ios` ajoute l'autorisation iCloud au projet.
-2. Xcode › cible **App** › Signing & Capabilities › **iCloud** : CloudKit coché, et `iCloud.io.github.simojelloun.floussi` coché dans Containers (bouton **+** pour le créer). Il faut le compte développeur payant.
-3. Lancez l'appli sur un iPhone connecté à iCloud et activez la synchronisation : le premier envoi crée le type « Fichier » dans l'environnement de développement.
-4. **Avant TestFlight ou l'App Store** : [CloudKit Console](https://icloud.developer.apple.com) › le conteneur › **Deploy Schema Changes** vers Production. Sans cela, la synchronisation échoue chez tous les utilisateurs.
+**État** : le code est écrit, testé avec un espace en ligne simulé (`tests/synchro.spec.js`) et compilé à chaque pull request sur iPhone et Android. Il n'a **jamais tourné avec le vrai iCloud ni le vrai Google Drive**. Tant que le module natif n'est pas installé, l'appli cache le menu Synchronisation et n'en parle pas dans l'écran Premium : la version 1.0 n'est donc pas concernée.
 
-Pour revenir en arrière : `npm run synchro-ios -- --retirer`.
+### A. L'essayer sur un Mac, sans rien publier
 
-**Android, une seule fois** ([Google Cloud Console](https://console.cloud.google.com))
-1. Créez un projet, puis activez **Google Drive API**.
-2. Google Auth Platform › Branding : nom, e-mail, adresses de `confidentialite.html` et `conditions.html`. Data Access : ajoutez `.../auth/drive.appdata` (non sensible). Audience : passez l'appli **en production**.
-3. Clients › Create client › **Android** : `io.github.simojelloun.floussi` et l'empreinte SHA-1. Il en faut un par clé : celle de votre Mac pour les essais, et celle de Play Console › Intégrité de l'appli › Signature pour la version publiée. Rien à copier dans le code.
+Dans `mobile` : **`npm run avec-synchro`** installe le module, met les projets à jour et ajoute iCloud au projet iPhone (il faut que `npm run widget-ios` ait déjà été lancé une fois). **`npm run sans-synchro`** défait tout et revient au projet de la version 1.0.
+Ne construisez jamais l'archive de la 1.0 après `avec-synchro` sans avoir relancé `sans-synchro`.
 
-**À essayer avec deux appareils au même compte** : saisir sur l'un, voir arriver sur l'autre (à l'ouverture, puis chaque minute) ; modifier les deux en mode avion, puis reconnecter ; supprimer une opération ; photo d'un ticket.
+### B. iPhone : réglages à faire une seule fois, avec le compte Apple qui signe l'appli
+
+Sur le Mac où Xcode est connecté à ce compte (équipe `X3G5YG5N7V`) :
+1. Ouvrez `ios/App/App.xcodeproj` › cible **App** › **Signing & Capabilities**. La ligne **iCloud** doit apparaître (ajoutée par `avec-synchro`) ; sinon **+ Capability › iCloud**.
+2. Cochez **CloudKit**. Dans **Containers**, cochez `iCloud.io.github.simojelloun.floussi` ; s'il n'est pas dans la liste, bouton **+** et saisissez ce nom exact. Xcode crée l'espace iCloud et met à jour le profil de signature. Une erreur rouge ici veut dire que le compte n'a pas le droit de créer l'espace (rôle Admin ou App Manager nécessaire).
+3. Rien à faire pour la cible du widget.
+
+### C. Premier essai sur de vrais appareils
+
+Il faut **deux appareils Apple connectés au même compte iCloud**, iCloud Drive activé (Réglages › votre nom › iCloud), et **Premium actif** sur les deux (achat de test, voir section 7).
+Le deuxième appareil doit aussi être autorisé par le compte développeur : branchez-le une fois au même Mac et lancez l'appli depuis Xcode, qui l'enregistre. Un iPad convient (l'appli s'y ouvre au format iPhone). Le simulateur peut servir de deuxième appareil si l'on s'y connecte à iCloud dans ses Réglages, mais ce n'est pas vérifié.
+
+1. Lancez l'appli depuis Xcode sur le premier iPhone. Réglages › Synchronisation › **Activer la synchronisation**. Attendu : « Synchronisation activée », puis « Tout est à jour ». Ce premier envoi crée le type « Fichier » dans l'environnement de **développement** de CloudKit.
+2. Même chose sur le deuxième appareil. S'il contient déjà des opérations, l'appli propose « Réunir les deux » ou « Remplacer ». Attendu : chaque appareil apparaît dans « Appareils reliés » de l'autre.
+3. Saisissez une opération sur l'un. Attendu : elle apparaît sur l'autre à sa prochaine ouverture, ou en moins d'une minute s'il est ouvert (sinon bouton « Synchroniser maintenant »).
+4. Mettez les deux en mode avion, saisissez une opération différente sur chacun, modifiez la même opération des deux côtés, puis reconnectez. Attendu : les deux nouvelles opérations sont partout, et l'opération modifiée a partout la valeur saisie en dernier.
+5. Supprimez une opération sur l'un. Attendu : elle disparaît de l'autre et ne revient pas.
+6. Joignez la photo d'un ticket à une opération. Attendu : la photo s'ouvre sur l'autre appareil.
+7. Fermez l'appli juste après une saisie, puis ouvrez l'autre. Attendu : la saisie y est.
+
+**Si un essai échoue**, l'écran Synchronisation affiche une ligne « Détail technique : … » avec le message d'iCloud : notez-la telle quelle. « iCloud n'est pas encore prêt dans cette version » veut dire que l'étape B n'est pas faite ou que le profil de signature n'a pas été régénéré.
+
+### D. Avant TestFlight ou l'App Store
+
+1. [CloudKit Console](https://icloud.developer.apple.com) › conteneur `iCloud.io.github.simojelloun.floussi` › **Deploy Schema Changes…** vers Production. TestFlight et l'App Store utilisent l'environnement de production : sans cette étape, la synchronisation échoue chez tous les utilisateurs. Les données des essais faits depuis Xcode (développement) ne passent pas en production.
+2. Refaites les essais 1 à 3 avec une version TestFlight.
+3. Dans le dépôt : remettre `"floussi-sync": "file:plugins/floussi-sync"` dans les dépendances de `mobile/package.json`, et remettre la synchronisation dans la politique de confidentialité, les conditions, la page d'aide, le README et les fiches des magasins. Les textes en 4 langues sont dans l'historique GitHub, juste avant leur retrait (commit `ee9fad8`). `node outils/verifier-stores.mjs` signale tout écart entre le module et ces textes.
+4. App Store Connect › Confidentialité de l'app : a priori rien à ajouter, car les données restent dans l'iCloud privé de l'utilisateur et le développeur n'y a pas accès. À revérifier avec les questions d'Apple au moment de la mise à jour.
 
 **Règle Apple 4.10** : écrire « synchronisation entre vos appareils », jamais « stockage iCloud » comme argument de vente.
 
-**Sauvegarde automatique d'Android** (gratuite, pour tous) : active dans le projet. `mettre-a-jour` en exclut les photos et les copies quotidiennes, car Google refuse les sauvegardes de plus de 25 Mo.
+### E. Android, une seule fois ([Google Cloud Console](https://console.cloud.google.com))
+
+1. Créez un projet, puis activez **Google Drive API**.
+2. Google Auth Platform › Branding : nom, e-mail, adresses de `confidentialite.html` et `conditions.html`. Data Access : ajoutez `.../auth/drive.appdata` (non sensible). Audience : passez l'appli **en production**.
+3. Clients › Create client › **Android** : `io.github.simojelloun.floussi` et l'empreinte SHA-1. Il en faut un par clé : celle de votre Mac pour les essais, et celle de Play Console › Intégrité de l'appli › Signature pour la version publiée. Rien à copier dans le code.
+4. Essais : les mêmes qu'en C, avec deux appareils Android au même compte Google.
+
+**Sauvegarde automatique d'Android** (gratuite, pour tous, déjà dans la 1.0) : active dans le projet. `mettre-a-jour` en exclut les photos et les copies quotidiennes, car Google refuse les sauvegardes de plus de 25 Mo.
 
 ## 8. Quand un utilisateur change de téléphone
 
