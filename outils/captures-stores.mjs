@@ -1,7 +1,7 @@
 // CozyMoney : captures d'écran pour l'App Store et Google Play, prises dans la vraie appli avec les données d'exemple.
 // À relancer après chaque changement visible :  node outils/captures-stores.mjs [dossier] [langues]
 //   ex. : node outils/captures-stores.mjs captures-stores fr,en
-// Tailles : App Store iPhone 6,9 pouces (1320 × 2868) ; Google Play téléphone (1080 × 1920).
+// Tailles : App Store iPhone 6,3 pouces (1206 × 2622, exigé par Apple) et 6,9 pouces (1320 × 2868) ; Google Play téléphone (1080 × 1920).
 // Version gratuite, sans prix ni nom d'un autre magasin (voir mobile/PUBLICATION.md, section 7).
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -12,6 +12,7 @@ const dossier = process.argv[2] || "captures-stores", langues = (process.argv[3]
 const PORT = 8182, URL_APP = `http://localhost:${PORT}/index.html`;
 const MAGASINS = [
   { nom: "app-store", platform: "ios", viewport: { width: 440, height: 956 }, deviceScaleFactor: 3 },
+  { nom: "app-store-6-3", platform: "ios", viewport: { width: 402, height: 874 }, deviceScaleFactor: 3 },
   { nom: "google-play", platform: "android", viewport: { width: 432, height: 768 }, deviceScaleFactor: 2.5 }
 ];
 // le 24 du mois en cours : le mois est presque complet et les graphiques sont remplis

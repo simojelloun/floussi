@@ -77,7 +77,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Chiffrement (conformité à l'exportation) | Aucun chiffrement propre (déjà déclaré dans l'appli) |
 | Connexion requise pour la vérification | Décocher : aucun compte |
 | Contrat de licence | Laisser le contrat standard d'Apple |
-| Captures d'écran | iPhone 6,9 pouces : 1320 × 2868 pixels, 3 à 6 images : `node outils/captures-stores.mjs` les crée (dossier `captures-stores/app-store`) |
+| Captures d'écran | iPhone 6,3 pouces, **obligatoire** : 1206 × 2622 pixels (dossier `captures-stores/app-store-6-3`) ; iPhone 6,9 pouces, facultatif : 1320 × 2868 pixels (dossier `captures-stores/app-store`). 3 à 6 images par langue : `node outils/captures-stores.mjs` les crée |
 | Capture pour chaque achat intégré | Une capture de l'écran CozyMoney Premium |
 
 **Notes pour l'équipe de vérification (à coller en anglais dans « App Review Information › Notes »)**
