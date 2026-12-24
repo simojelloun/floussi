@@ -393,19 +393,24 @@ function openStart() {
   const cs = WORLD_CUR.map(c => { const d = DEF_CURS.find(x => x.code === c); return d ? {...curInfo(c), name: L(d.name), sym: d.sym} : curInfo(c); });
   const top = cs.filter(c => c.code === "MAD" || c.code === "EUR"), rest = cs.filter(c => !top.includes(c)).sort((a, b) => a.name.localeCompare(b.name, LOCALE));
   const field = (id, t) => `<label class="f"><span>${t}</span><input type="text" inputmode="decimal" id="${id}" placeholder="0,00" autocomplete="off"></label>`;
+  /* appli installée : proposer les rappels dès le départ (iOS ne montre sa demande d'autorisation qu'une fois) */
+  const askNotif = NATIVE && !!NP("LocalNotifications") && !P.notif;
   openSheet(head(L("Combien avez-vous aujourd'hui ?")) + `<form novalidate>
     <p class="hint" style="margin:0">${L("Un montant approximatif suffit. Vous pourrez tout changer plus tard.")}</p>
     <label class="f"><span>${L("Ma devise")}</span><select id="st-cur">${[...top, ...rest].map(c => `<option value="${c.code}" ${c.code === guess ? "selected" : ""}>${esc(c.name)} (${esc(c.sym)})</option>`).join("")}</select></label>
     <div class="f2">${field("st-cash", L("Espèces"))}${field("st-bank", L("Compte bancaire"))}</div>
+    ${askNotif ? `<label class="check switch"><input type="checkbox" id="st-notif" checked aria-describedby="st-notif-h"><span>${L("Me rappeler mes échéances par notification")}</span></label>
+    <small class="hint" id="st-notif-h" style="margin-top:-6px">${L("Le téléphone vous demandera votre accord. Vous pourrez changer d'avis dans Réglages › Rappels.")}</small>` : ""}
     <div class="err" id="f-err" role="alert"></div>
     <div class="actions"><button type="submit" class="btn">${L("Commencer")}</button></div></form>`, () => {
     const v = ["st-cash", "st-bank"].map(id => { const s = $("#" + id).value.trim(); return s ? parseAmt(s) : 0; }), bad = v.findIndex(x => !isFinite(x));
     if (bad >= 0) return err(L("Le solde de départ doit être un nombre, par exemple 1500,00."), ["st-cash", "st-bank"][bad]);
-    const code = $("#st-cur").value;
+    const code = $("#st-cur").value, wantNotif = askNotif && $("#st-notif").checked;
     demo = false; S = {meta: startMeta(code, ...v), months: {}}; flowsDirty(); localSave(); push("meta"); setSync(col ? "cloud" : "local"); fxSoon();
     cur = code; month = today().slice(0, 7); setPreset("month"); statAccs = null; opAcc = ""; delete P.stepsOff; savePrefs();
     closeSheet(); if (tab !== "accueil") { location.hash = "accueil"; route(); } else render(); $("#view").scrollTop = 0; $("#title").focus();
     announce(L("C'est prêt. Vous pouvez ajouter votre première dépense."));
+    if (wantNotif) setTimeout(() => notifEnable(true, true), 600);
   }, "#sheet-title");
 }
 function openAcc(a) {
