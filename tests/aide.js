@@ -23,11 +23,13 @@ async function ouvrir(page, lang = "fr", prefs = {}) {
   return erreurs;
 }
 
-/** Quitte le mode « exemple » pour enregistrer réellement les données. */
+/** Quitte le mode « exemple » pour enregistrer réellement les données. Une vraie première utilisation commence avec une devise et deux comptes
+    (voir debutant.spec.js) ; la plupart des tests ont besoin de plus : on remet les comptes et devises de l'exemple, à zéro. */
 async function commencer(page) {
   await page.click('[data-act="start"]');
-  if (await page.locator("#wrap").isVisible()) await page.locator('#sheet button[type="submit"]').click();
+  await page.locator('#sheet button[type="submit"]').click();
   await expect.poll(() => page.evaluate(() => demo)).toBe(false);
+  await page.evaluate(() => { const m = freshMeta(), n = isPro() ? 9 : 3; S.meta.accounts = m.accounts.slice(0, n); S.meta.currencies = m.currencies.slice(0, isPro() ? 9 : 2); touch("meta"); render(); });
 }
 
 /** Choisit une option dans une liste déroulante de l'appli (bouton + panneau). */
