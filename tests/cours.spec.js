@@ -7,7 +7,7 @@ const REPONSE = { MAD: 11, USD: 1.1, GBP: 0.88, DZD: 150 };
 async function service(page, statut = 200) {
   const vus = [];
   await page.route("https://api.frankfurter.dev/**", r => { vus.push(r.request().url());
-    return r.fulfill({ status: statut, headers: { "access-control-allow-origin": "*" }, json: Object.entries(REPONSE).map(([quote, rate]) => ({ date: "2026-10-29", base: "EUR", quote, rate })) }); });
+    return r.fulfill({ status: statut, headers: { "access-control-allow-origin": "*" }, json: Object.entries(REPONSE).map(([quote, rate]) => ({ date: "2026-10-29", base: "EUR", quote, rate, providers: [{ key: quote === "MAD" || quote === "DZD" ? "NBP" : "ECB", date: quote === "MAD" || quote === "DZD" ? "2026-10-28" : "2026-10-29", rate }] })) }); });
   return vus;
 }
 const cours = page => page.evaluate(() => Object.fromEntries(S.meta.currencies.map(c => [c.code, c.rate])));
@@ -18,8 +18,8 @@ test("une fois par jour, sans rien envoyer, après la sortie du mode exemple", a
   expect(vus).toEqual([]); // mode exemple : aucune demande
   await commencer(page);
   await expect.poll(() => cours(page)).toEqual({ MAD: 1, EUR: 11, USD: 10 });
-  expect(vus).toEqual(["https://api.frankfurter.dev/v2/rates?base=EUR"]);
-  expect(await page.evaluate(() => S.meta.ratesDate)).toBe("2026-10-29");
+  expect(vus).toEqual(["https://api.frankfurter.dev/v2/rates?base=EUR&providers=ECB,NBP&expand=providers"]); // jamais la moyenne de toutes les sources
+  expect(await page.evaluate(() => S.meta.ratesDate)).toBe("2026-10-28"); // le dirham, hebdomadaire, date du mercredi
   await page.evaluate(() => { touch("meta"); }); await page.waitForTimeout(900);
   expect(vus.length).toBe(1);
   await page.reload(); await page.waitForTimeout(1200);
@@ -74,5 +74,21 @@ test("la mise à jour attend la fin d'une saisie", async ({ page }) => {
   expect(await cours(page)).toEqual(avant);
   await page.evaluate(() => closeSheet());
   await expect.poll(async () => (await cours(page)).EUR).toBe(11);
+  sansErreur(page);
+});
+
+test("seules la BCE et NBP comptent ; la BCE passe avant ; les sources sont citées", async ({ page }) => {
+  await ouvrir(page); await commencer(page);
+  const r = await page.evaluate(() => fxParse([
+    { date: "2026-12-24", base: "EUR", quote: "USD", rate: 1.069, providers: [{ key: "ECB", date: "2026-12-24", rate: 1.0695 }, { key: "NBP", date: "2026-12-23", rate: 1.0685 }] },
+    { date: "2026-12-23", base: "EUR", quote: "MAD", rate: 11.014, providers: [{ key: "NBP", date: "2026-12-23", rate: 11.014 }] },
+    { date: "2026-12-24", base: "EUR", quote: "GBP", rate: 0.84, providers: [{ key: "ECB", date: "2026-12-24", rate: 0.8368 }, { key: "IMF", date: "2026-12-24", rate: 0.85 }] },
+    { date: "2026-12-24", base: "EUR", quote: "TND", rate: 3.3, providers: [{ key: "BCT", date: "2026-12-24", rate: 3.3 }] },
+    { date: "2026-12-24", base: "EUR", quote: "CHF", rate: 0.93 }]));
+  expect(r.r).toEqual({ USD: 1.0695, MAD: 11.014, CHF: 0.93, EUR: 1 });
+  expect(r.d).toEqual({ USD: "2026-12-24", MAD: "2026-12-23", CHF: "2026-12-24" }); expect(r.date).toBe("2026-12-24");
+  await page.evaluate(() => { location.hash = "devises"; });
+  await expect(page.locator(".fx-src")).toContainText("BCE"); await expect(page.locator(".fx-src")).toContainText("nbp.pl");
+  await page.uncheck("#fx-auto"); await expect(page.locator(".fx-src")).toHaveCount(0);
   sansErreur(page);
 });

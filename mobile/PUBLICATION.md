@@ -83,7 +83,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 **Notes pour l'équipe de vérification (à coller en anglais dans « App Review Information › Notes »)**
 
 ```
-CozyMoney is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. One exception: the app downloads daily exchange rates from frankfurter.dev (the request contains no user data).
+CozyMoney is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. One exception: the app downloads exchange rates once a day from frankfurter.dev, limited to two official sources that allow reuse with attribution, both credited in Settings › Currencies and rates: the European Central Bank and Narodowy Bank Polski (the request contains no user data).
 
 HOW TO TEST
 - On first launch the app opens in "Exemple" (demo) mode with sample data, so every screen has content. Tap "Commencer avec mes comptes" on the Home banner, then enter a currency and two balances (they can be left empty) to start with your own data.
@@ -126,7 +126,7 @@ SUIVEZ TOUT, SIMPLEMENT
 • Prêt en un instant : votre devise, ce que vous avez aujourd'hui, et c'est parti
 • Dépenses, revenus et virements en quelques secondes, avec calculette
 • Catégorie proposée d'après vos opérations passées
-• Plusieurs comptes et plusieurs devises, cours mis à jour chaque jour
+• Plusieurs comptes et plusieurs devises, cours mis à jour automatiquement
 • Catégories et sous-catégories à votre façon
 • Opérations récurrentes : loyer, salaire, abonnements
 • Dépenses prévisionnelles : notez-les à l'avance, marquez-les payées le moment venu
@@ -180,7 +180,7 @@ TRACK EVERYTHING, SIMPLY
 • Ready in moments: your currency, what you have today, and off you go
 • Expenses, income and transfers in seconds, with a calculator
 • Category suggested from your past transactions
-• Several accounts and currencies, with rates updated daily
+• Several accounts and currencies, with rates updated automatically
 • Categories and subcategories your way
 • Recurring items: rent, salary, subscriptions
 • Planned expenses: note them ahead, mark them paid when the time comes
