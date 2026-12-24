@@ -299,7 +299,7 @@ function catEvolution(id, kind, F) {
   const l3 = vals.slice(-3).reduce((a, b) => a + b, 0), p3 = vals.slice(-6, -3).reduce((a, b) => a + b, 0), tr = p3 ? Math.round((l3 - p3) / p3 * 100) : null;
   const short = m => new Intl.DateTimeFormat(LOCALE, {month: "narrow"}).format(new Date(+m.slice(0, 4), +m.slice(5) - 1, 1));
   const lab = i => cap1(monthName(ms[i])) + " : " + fmt(vals[i], dc);
-  const svg = `<svg class="chart ce" viewBox="0 0 340 ${H + 34}" aria-hidden="true"><defs><linearGradient id="gCe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${col}"/><stop offset="1" style="stop-color:${col};stop-opacity:.5"/></linearGradient></defs>
+  const svg = `<svg class="chart ce" viewBox="0 0 340 ${H + 34}" aria-hidden="true"><defs><linearGradient id="gCe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,${col} 82%,#fff)"/><stop offset="1" style="stop-color:${col}"/></linearGradient></defs>
     ${[0, .5, 1].map(k => `<line class="grid" x1="${X0}" x2="${X0 + W}" y1="${y(max * k)}" y2="${y(max * k)}"/><text x="${X0 - 5}" y="${y(max * k) + 3}" text-anchor="end">${compact(max * k)}</text>`).join("")}
     ${vals.map((v, i) => { const gx = X0 + i * gw; return `<g class="ceb${inR(ms[i]) ? " in" : ""}" data-l="${esc(lab(i))}"><rect x="${gx}" y="${Y0 - 8}" width="${gw}" height="${H + 30}" fill="transparent"/><path class="bar" style="--i:${i}" d="${barPath(gx + (gw - bw) / 2, y(v), bw, v / max * H)}" fill="url(#gCe)"/>${i === hiI ? `<text class="ce-hi" x="${(gx + gw / 2).toFixed(1)}" y="${(y(v) - 4).toFixed(1)}" text-anchor="middle">${compact(v)}</text>` : ""}<text x="${(gx + gw / 2).toFixed(1)}" y="${Y0 + H + 16}" text-anchor="middle">${esc(short(ms[i]))}</text></g>`; }).join("")}
     <line class="avg" x1="${X0}" x2="${X0 + W}" y1="${y(avg).toFixed(1)}" y2="${y(avg).toFixed(1)}"/>
@@ -324,7 +324,7 @@ function vBilanYear(F, dc) {
   const first = data.findIndex(d => d.rev || d.dep), skip = first > 0 ? first : 0; /* on ne montre pas les mois d'avant le début du suivi */
   const data0 = data.slice(); ms.splice(0, skip); data = data.slice(skip);
   const max = niceMax(Math.max(1, ...data.map(d => Math.max(d.rev, d.dep)))), X0 = 36, W = 300, Y0 = 12, H = 110, gw = W / 12, bw = Math.max(4, Math.min(10, gw / 2 - 2)), y = v => Y0 + H - v / max * H;
-  const svg = `<svg class="chart" viewBox="0 0 340 ${H + 34}" aria-hidden="true"><defs><linearGradient id="gRevY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--s1)"/><stop offset="1" style="stop-color:var(--s1);stop-opacity:.55"/></linearGradient><linearGradient id="gDepY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--s2)"/><stop offset="1" style="stop-color:var(--s2);stop-opacity:.55"/></linearGradient></defs>
+  const svg = `<svg class="chart" viewBox="0 0 340 ${H + 34}" aria-hidden="true"><defs><linearGradient id="gRevY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--s1) 82%,#fff)"/><stop offset="1" style="stop-color:var(--s1)"/></linearGradient><linearGradient id="gDepY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--s2) 82%,#fff)"/><stop offset="1" style="stop-color:var(--s2)"/></linearGradient></defs>
     ${[0, .5, 1].map(k => `<line class="grid" x1="${X0}" x2="${X0 + W}" y1="${y(max * k)}" y2="${y(max * k)}"/><text x="${X0 - 5}" y="${y(max * k) + 3}" text-anchor="end">${compact(max * k)}</text>`).join("")}
     ${[...Array(12)].map((_, i) => { const d = i >= skip ? data0[i] : null, gx = X0 + i * gw, lb = new Intl.DateTimeFormat(LOCALE, {month: "narrow"}).format(new Date(yr, i, 1)); return (d ? `<path class="bar" style="--i:${i}" d="${barPath(gx + gw / 2 - bw - 1, y(d.rev), bw, d.rev / max * H)}" fill="url(#gRevY)"/><path class="bar" style="--i:${i}" d="${barPath(gx + gw / 2 + 1, y(d.dep), bw, d.dep / max * H)}" fill="url(#gDepY)"/>` : "") + `<text x="${(gx + gw / 2).toFixed(1)}" y="${Y0 + H + 16}" text-anchor="middle">${esc(lb)}</text>`; }).join("")}</svg>`;
   const sav = data.map((d, i) => ({m: ms[i], s: d.rev - d.dep, d: d.dep}));
@@ -744,7 +744,7 @@ function accSpark(a, bal) {
   for (let i = 0; i < 30; i++) { vals.unshift(v); v -= per[ymd(d)] || 0; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1); }
   const lo = Math.min(...vals), hi = Math.max(...vals), sp = hi - lo || 1;
   const pts = vals.map((y, i) => (i / 29 * 100).toFixed(1) + "," + (26 - (y - lo) / sp * 22).toFixed(1)).join(" ");
-  return {now, diff: now - vals[0], svg: `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,30 ${pts} 100,30" fill="var(--ac)" opacity=".14"/><polyline points="${pts}" fill="none" stroke="var(--ac)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`};
+  return {now, diff: now - vals[0], svg: `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="gSp-${esc(a.id)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ac);stop-opacity:.34"/><stop offset="1" style="stop-color:var(--ac);stop-opacity:0"/></linearGradient></defs><polygon points="0,30 ${pts} 100,30" fill="url(#gSp-${esc(a.id)})"/><polyline points="${pts}" fill="none" stroke="var(--ac)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`};
 }
 function ratesLine() {
   const b = base(), cs = S.meta.currencies.filter(c => c.code !== b);
@@ -981,7 +981,7 @@ function vPrets() {
 /* ---------- statistiques ---------- */
 function niceMax(v) { if (v <= 0) return 100; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 2, 2.5, 5, 10]) if (v <= m * p) return m * p; return 10 * p; }
 const compact = c => { const v = c / 100; return Math.abs(v) >= 1000 ? NF.format(v / 1000).replace(/,00$/, "").replace(/(,\d)0$/, "$1") + " k" : String(Math.round(v)); };
-function barPath(x, y, w, h) { const r = Math.min(3, h, w / 2); return h <= 0 ? "" : `M${x},${y + h}V${y + r}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}V${y + h}z`; }
+function barPath(x, y, w, h) { const r = Math.min(5, h, w / 2); return h <= 0 ? "" : `M${x},${y + h}V${y + r}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}V${y + h}z`; }
 let range = null, preset = "month", catView = "bars", statView = "cat", statKind = "dep", statAccs = null, bal = null, anaSel = "", catAll = false;
 /* opérations masquées dans « Par catégorie » (le temps de la visite, rien n'est enregistré) : pour voir la répartition sans une dépense exceptionnelle */
 const statHide = new Set();
@@ -1089,23 +1089,33 @@ function balHover(e) {
   const r = svg.getBoundingClientRect(), vx = (e.clientX - r.left) / r.width * 340, n = bal.ser.length;
   balShow(Math.max(0, Math.min(n - 1, Math.round((vx - bal.X0) / bal.W * (n - 1)))));
 }
+/* part de camembert : secteur d'anneau aux coins arrondis, avec un écart régulier entre les parts */
+let pieId = 0;
+function sectorPath(cx, cy, r0, r1, a0, a1) {
+  const gap = Math.min(3, (a1 - a0) * r0 * .4), A0 = a0 + gap / 2 / r1, A1 = a1 - gap / 2 / r1, B0 = a0 + gap / 2 / r0, B1 = a1 - gap / 2 / r0;
+  const q = Math.min(5, (B1 - B0) * r0 / 2.2), p = (r, a) => (cx + r * Math.cos(a)).toFixed(2) + " " + (cy + r * Math.sin(a)).toFixed(2), big = d => d > Math.PI ? 1 : 0;
+  return `M${p(r1, A0 + q / r1)}A${r1} ${r1} 0 ${big(A1 - A0 - 2 * q / r1)} 1 ${p(r1, A1 - q / r1)}Q${p(r1, A1)} ${p(r1 - q, A1)}L${p(r0 + q, B1)}Q${p(r0, B1)} ${p(r0, B1 - q / r0)}A${r0} ${r0} 0 ${big(B1 - B0 - 2 * q / r0)} 0 ${p(r0, B0 + q / r0)}Q${p(r0, B0)} ${p(r0 + q, B0)}L${p(r1 - q, A0)}Q${p(r1, A0)} ${p(r1, A0 + q / r1)}Z`;
+}
+/* une seule catégorie : l'anneau entier */
+const ringPath = (cx, cy, r0, r1) => [[r1, 1], [r0, 0]].map(([r, s]) => `M${cx - r} ${cy}A${r} ${r} 0 1 ${s} ${cx + r} ${cy}A${r} ${r} 0 1 ${s} ${cx - r} ${cy}Z`).join("");
 function pieChart(sp, total, dc) {
   const segs = sp.slice(0, 8).map(([c, v]) => ({id: c, v, color: cat(c)?.color || "var(--other)", n: catName(c)}));
   const rest = sp.slice(8).reduce((x, y) => x + y[1], 0); if (rest > 0) segs.push({v: rest, color: "var(--other)", n: L("Autres")});
-  const R = 80, C = 2 * Math.PI * R; let off = 0;
+  const R = 80, R0 = 64, R1 = 96, uid = "pg" + ++pieId; let off = 0;
   const pcs = v => { const p = v / total * 100; return p >= 10 || p < 1 ? Math.round(p) : Math.round(p * 10) / 10; };
-  const arcs = [], labs = [];
+  const arcs = [], labs = [], grads = [];
   segs.forEach((sg, k) => {
-    const len = sg.v / total * C, gap = segs.length > 1 && len > 6 ? 2.5 : 0, pc = pcs(sg.v);
-    arcs.push(`<circle class="arc" style="--i:${k}" cx="110" cy="110" r="${R}" fill="none" stroke="${esc(sg.color)}" stroke-width="30" ${sg.id ? `data-act="cat-detail" data-id="${esc(sg.id)}"` : ""} data-n="${esc(sg.n)}" data-p="${pc}" data-v="${esc(fmt(sg.v, dc))}" stroke-dasharray="${Math.max(0, len - gap).toFixed(2)} ${(C - len + gap).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 110 110)"></circle>`);
+    const a0 = off * 2 * Math.PI - Math.PI / 2, da = sg.v / total * 2 * Math.PI, pc = pcs(sg.v);
+    /* léger dégradé : la part est un peu plus claire vers l'extérieur */
+    grads.push(`<radialGradient id="${uid}-${k}" gradientUnits="userSpaceOnUse" cx="110" cy="110" r="${R1}"><stop offset="${(R0 / R1).toFixed(3)}" style="stop-color:${esc(sg.color)}"/><stop offset="1" style="stop-color:color-mix(in srgb,${esc(sg.color)} 82%,#fff)"/></radialGradient>`);
+    arcs.push(`<path class="arc" style="--i:${k}" d="${segs.length > 1 ? sectorPath(110, 110, R0, R1, a0, a0 + da) : ringPath(110, 110, R0, R1)}" fill="url(#${uid}-${k})" ${sg.id ? `data-act="cat-detail" data-id="${esc(sg.id)}"` : ""} data-n="${esc(sg.n)}" data-p="${pc}" data-v="${esc(fmt(sg.v, dc))}"></path>`);
     /* pourcentage écrit sur la part, si elle est assez grande */
-    if (sg.v / total >= .055) { const a = (off + len / 2) / C * 2 * Math.PI - Math.PI / 2; labs.push(`<text class="pl" style="--i:${k}" x="${(110 + R * Math.cos(a)).toFixed(1)}" y="${(110 + R * Math.sin(a) + 3.8).toFixed(1)}" text-anchor="middle">${String(pc).replace(".", DEC)}%</text>`); }
-    off += len;
+    if (sg.v / total >= .055) { const a = a0 + da / 2; labs.push(`<text class="pl" style="--i:${k}" x="${(110 + R * Math.cos(a)).toFixed(1)}" y="${(110 + R * Math.sin(a) + 3.8).toFixed(1)}" text-anchor="middle">${String(pc).replace(".", DEC)}%</text>`); }
+    off += sg.v / total;
   });
   const word = statKind === "dep" ? L("dépensés") : L("reçus");
-  return `<div class="donut">${zoomWrap(`<svg viewBox="0 0 220 220" aria-hidden="true" data-t1="${esc(compact(total))}" data-t2="${esc(sym(dc) + " " + word)}" data-t3="${esc(plur(sp.length, L("catégorie"), L("catégories")))}"><defs><filter id="pshadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity=".18"/></filter></defs>
-    <circle cx="110" cy="110" r="${R}" fill="none" stroke="var(--track)" stroke-width="30"/><g class="ring" filter="url(#pshadow)">${arcs.join("")}</g><g class="plabs">${labs.join("")}</g>
-    <circle cx="110" cy="110" r="62" fill="var(--surface)" opacity=".55"/>
+  return `<div class="donut">${zoomWrap(`<svg viewBox="0 0 220 220" aria-hidden="true" data-t1="${esc(compact(total))}" data-t2="${esc(sym(dc) + " " + word)}" data-t3="${esc(plur(sp.length, L("catégorie"), L("catégories")))}"><defs><filter id="pshadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity=".18"/></filter>${grads.join("")}</defs>
+    <g class="ring" filter="url(#pshadow)">${arcs.join("")}</g><g class="plabs">${labs.join("")}</g>
     <text x="110" y="110" text-anchor="middle" class="c1" id="dn-1">${compact(total)}</text><text x="110" y="128" text-anchor="middle" class="c2" id="dn-2">${esc(sym(dc))} ${word}</text><text x="110" y="143" text-anchor="middle" class="c2" id="dn-3">${plur(sp.length, L("catégorie"), L("catégories"))}</text></svg>`)}</div>`;
 }
 /* survol d'une part : le centre du camembert affiche sa catégorie, son % et son montant */
@@ -1133,7 +1143,7 @@ function vStats() {
   const data = ms.map(m => flowsBetween(m + "-01" < range.from ? range.from : m + "-01", lastDay(m) > range.to ? range.to : lastDay(m), F));
   const max = niceMax(Math.max(...data.map(d => Math.max(d.rev, d.dep)))), X0 = 36, W = 300, Y0 = 12, H = fsH("months", 120), gw = W / ms.length, bw = Math.max(4, Math.min(14, gw / 2 - 3));
   const y = v => Y0 + H - v / max * H;
-  const svg = `<svg class="chart" viewBox="0 0 340 ${H + 38}" aria-hidden="true"><defs><linearGradient id="gRev" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--s1)"/><stop offset="1" style="stop-color:var(--s1);stop-opacity:.55"/></linearGradient><linearGradient id="gDep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--s2)"/><stop offset="1" style="stop-color:var(--s2);stop-opacity:.55"/></linearGradient></defs>
+  const svg = `<svg class="chart" viewBox="0 0 340 ${H + 38}" aria-hidden="true"><defs><linearGradient id="gRev" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--s1) 82%,#fff)"/><stop offset="1" style="stop-color:var(--s1)"/></linearGradient><linearGradient id="gDep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--s2) 82%,#fff)"/><stop offset="1" style="stop-color:var(--s2)"/></linearGradient></defs>
     ${[0, .5, 1].map(k => `<line class="grid" x1="${X0}" x2="${X0 + W}" y1="${y(max * k)}" y2="${y(max * k)}"/><text x="${X0 - 5}" y="${y(max * k) + 3}" text-anchor="end">${compact(max * k)}</text>`).join("")}
     ${data.map((d, i) => { const gx = X0 + i * gw; return `<g class="m" data-act="pick-month" data-m="${ms[i]}"><rect x="${gx}" y="${Y0 - 6}" width="${gw}" height="${H + 26}" fill="transparent"/><path d="${barPath(gx + gw / 2 - bw - 1, y(d.rev), bw, d.rev / max * H)}" fill="url(#gRev)" class="bar" style="--i:${i}"/><path d="${barPath(gx + gw / 2 + 1, y(d.dep), bw, d.dep / max * H)}" fill="url(#gDep)" class="bar" style="--i:${i}"/><text x="${gx + gw / 2}" y="${Y0 + H + 14}" text-anchor="middle">${monthName(ms[i], true)}</text></g>`; }).join("")}
   </svg>`;

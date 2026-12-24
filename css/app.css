@@ -348,7 +348,7 @@ li.sw.swiping > .row{border-radius:12px}
 .donut .ring{transform-origin:110px 110px}
 @media (prefers-reduced-motion:no-preference){
   .donut .ring{animation:ringin .9s cubic-bezier(.2,.8,.2,1) both}@keyframes ringin{from{transform:rotate(-40deg) scale(.9)}}
-  .donut .arc{animation:draw .75s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--i,0) * 85ms + .08s)}@keyframes draw{from{stroke-dasharray:0 600}}
+  .donut .arc{animation:arcin .45s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--i,0) * 85ms + .08s)}@keyframes arcin{from{opacity:0;transform:scale(.92)}}@keyframes draw{from{stroke-dasharray:0 600}}
   .donut text{animation:fadein .5s .35s ease-out both}
   svg.chart .bar{transform-box:fill-box;transform-origin:50% 100%;animation:barup .65s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 70ms)}@keyframes barup{from{transform:scaleY(0)}}
   svg.chart .line{stroke-dasharray:1;animation:linedraw 1.1s cubic-bezier(.4,0,.2,1) both}@keyframes linedraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
@@ -891,15 +891,15 @@ svg{direction:ltr}
 
 /* graphiques : pourcentages, survol, dégradés */
 #view.still *,#fs.still *{animation:none!important}
-.donut .arc{cursor:pointer;transition:stroke-width .2s ease,opacity .2s ease}
-.donut svg.hov .arc:not(.on){opacity:.4}.donut .arc.on{stroke-width:38}
+.donut .arc{cursor:pointer;transform-origin:110px 110px;transition:transform .2s ease,opacity .2s ease}
+.donut svg.hov .arc:not(.on){opacity:.4}.donut .arc.on{transform:scale(1.04)}
 .donut .pl{font-size:10.5px;font-weight:800;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.28);stroke-width:2.2px;pointer-events:none;font-variant-numeric:tabular-nums}
 .donut svg.hov .pl{opacity:.35}
 @media (prefers-reduced-motion:no-preference){.donut .pl{animation:fadein .4s both;animation-delay:calc(var(--i,0) * 85ms + .55s)}.ext{animation:fadein .4s 1.1s both}}
 .rank .rk-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rank .rk-b{grid-column:2 / -1;display:flex;align-items:center;gap:8px}.rank .rk-b .track{flex:1}
 .rank .pct{min-width:40px;padding:1px 6px;border-radius:999px;text-align:center;font-size:12px;font-weight:800;color:var(--cc,var(--s1));background:color-mix(in srgb,var(--cc,var(--s1)) 14%,transparent)}
-.rank .track i{background:linear-gradient(90deg,color-mix(in srgb,var(--cc,var(--s1)) 55%,transparent),var(--cc,var(--s1)))}
+.rank .track i{background:var(--cc,var(--s1))}
 .mini td.pos{color:var(--pos,#1a7f4b);font-weight:700}.mini td.neg{color:var(--neg,#c0392b);font-weight:700}
 .ext circle{fill:var(--surface);stroke:var(--s1);stroke-width:2}.ext.lo circle{stroke:var(--s2)}
 .ext text{font-size:9.5px;font-weight:700;fill:var(--ink-2)}
@@ -1259,3 +1259,10 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px colo
 .start-empty p{margin:0 0 8px;color:var(--ink-2);font-size:14px;max-width:32ch}
 .fold[data-fold="fc"]{--fc:#c79100}
 .fc-h{display:flex;justify-content:flex-end}
+
+/* graphes : relief discret, vu de face (reflet doux en haut des barres, ombre légère sous les courbes) */
+.track,.rank .track,.eom-r .track{height:10px;border-radius:5px}
+.track i,.eom-r .track i{border-radius:5px;box-shadow:inset 0 4px 4px -2px rgba(255,255,255,.32)}
+.wkc i{border-radius:7px 7px 2px 2px;box-shadow:inset 0 7px 7px -4px rgba(255,255,255,.28)}
+.heat .hc{box-shadow:inset 0 6px 6px -5px rgba(255,255,255,.22)}
+svg.chart .line{stroke-width:3;filter:drop-shadow(0 3px 3px rgba(0,0,0,.2))}
