@@ -1,6 +1,6 @@
 {
-  "name": "MoneyOasis",
-  "short_name": "MoneyOasis",
+  "name": "CozyMoney",
+  "short_name": "CozyMoney",
   "description": "Comptabilité personnelle : dépenses, revenus, budgets, prêts, plusieurs devises.",
   "lang": "fr",
   "start_url": "./",

@@ -2,7 +2,7 @@
   "name": "floussi-sync",
   "version": "1.0.0",
   "private": true,
-  "description": "MoneyOasis : fichiers de synchronisation dans l'espace privé de l'utilisateur (iCloud sur iPhone, dossier caché de Google Drive sur Android). Appelé par js/synchro.js.",
+  "description": "CozyMoney : fichiers de synchronisation dans l'espace privé de l'utilisateur (iCloud sur iPhone, dossier caché de Google Drive sur Android). Appelé par js/synchro.js.",
   "license": "UNLICENSED",
   "files": ["android/src/main/", "android/build.gradle", "ios/Sources", "Package.swift"],
   "peerDependencies": { "@capacitor/core": ">=8.0.0" },

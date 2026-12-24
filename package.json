@@ -2,7 +2,7 @@
   "name": "floussi",
   "version": "1.0.0",
   "private": true,
-  "description": "MoneyOasis — comptabilité personnelle (application web, sans serveur). Ce fichier ne sert qu'aux tests : l'appli n'a besoin d'aucune installation.",
+  "description": "CozyMoney — comptabilité personnelle (application web, sans serveur). Ce fichier ne sert qu'aux tests : l'appli n'a besoin d'aucune installation.",
   "scripts": {
     "test": "node outils/verifier-ordre.mjs && node outils/verifier-textes.mjs && playwright test",
     "test:rapide": "node outils/verifier-ordre.mjs && node outils/verifier-textes.mjs",

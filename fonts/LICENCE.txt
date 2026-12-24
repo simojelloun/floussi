@@ -1,4 +1,4 @@
-Polices intégrées à MoneyOasis — toutes sous licence SIL Open Font License 1.1 (libre, redistribution autorisée).
+Polices intégrées à CozyMoney — toutes sous licence SIL Open Font License 1.1 (libre, redistribution autorisée).
 Bricolage Grotesque, Figtree, IBM Plex Sans Arabic. Texte complet de la licence ci-dessous.
 
 Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree) Figtree-Italic[wght].ttf: Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)

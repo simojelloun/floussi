@@ -21,16 +21,16 @@ function backupJSON() {
 }
 function backupFile() {
   const data = backupJSON();
-  try { return new File([data], "moneyoasis-sauvegarde-" + today() + ".json", {type: "application/json"}); } catch (e) { return null; }
+  try { return new File([data], "cozymoney-sauvegarde-" + today() + ".json", {type: "application/json"}); } catch (e) { return null; }
 }
 const canCloud = () => { if (NATIVE) return !!NP("Share"); try { const f = new File(["{}"], "test.json", {type: "application/json"}); return !!(f && navigator.canShare && navigator.canShare({files: [f]})); } catch (e) { return false; } };
 const IS_APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
 const cloudName = () => IS_APPLE ? "iCloud" : NATIVE ? "Drive" : L("Fichiers");
 async function doCloudBackup() {
-  if (NATIVE) { await loadPhotos(); if (await nativeShare("moneyoasis-sauvegarde-" + today() + ".json", backupJSON(), L("Sauvegarde du jour faite"))) { P.lastBackup = today(); savePrefs(); render(); } return; }
+  if (NATIVE) { await loadPhotos(); if (await nativeShare("cozymoney-sauvegarde-" + today() + ".json", backupJSON(), L("Sauvegarde du jour faite"))) { P.lastBackup = today(); savePrefs(); render(); } return; }
   if (!canCloud()) return doBackup();
   try {
-    await navigator.share({files: [backupFile()], title: "MoneyOasis"});
+    await navigator.share({files: [backupFile()], title: "CozyMoney"});
     P.lastBackup = today(); savePrefs(); render(); toast(L("Sauvegarde du jour faite"));
   } catch (e) { if (!e || e.name !== "AbortError") doBackup(); }
 }
@@ -56,11 +56,11 @@ function dailyBlock() {
 }
 async function doBackup() {
   await loadPhotos(); const data = backupJSON();
-  if (await offerFile("moneyoasis-sauvegarde-" + today() + ".json", data, L("Sauvegarde enregistrée sur l'appareil"))) { P.lastBackup = today(); savePrefs(); render(); }
+  if (await offerFile("cozymoney-sauvegarde-" + today() + ".json", data, L("Sauvegarde enregistrée sur l'appareil"))) { P.lastBackup = today(); savePrefs(); render(); }
 }
 function restoreBackup(obj) {
   const d = obj && obj.data;
-  if (!d || !d.meta || !d.months || !Array.isArray(d.meta.accounts)) return toast(L("Ce fichier n'est pas une sauvegarde de MoneyOasis."));
+  if (!d || !d.meta || !d.months || !Array.isArray(d.meta.accounts)) return toast(L("Ce fichier n'est pas une sauvegarde de CozyMoney."));
   const when = obj.exportedAt ? longDate(obj.exportedAt.slice(0, 10)) : L("date inconnue"), n = Object.values(d.months).reduce((s, m) => s + (m.items || []).length, 0);
   confirmSheet(`${L("Remplacer toutes vos données actuelles par la sauvegarde du ")}${when} (${plur(d.meta.accounts.length, L("compte"), L("comptes"))}, ${plur(n, L("opération"), L("opérations"))}) ?${syOn() ? " " + L("Les données de vos autres appareils synchronisés seront remplacées aussi.") : ""}`, L("Restaurer"), () => {
     const old = Object.keys(S.months);

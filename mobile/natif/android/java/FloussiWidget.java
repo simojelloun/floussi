@@ -21,13 +21,13 @@ import java.io.FileInputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Widget MoneyOasis : solde par devise et bouton « + Dépense ».
+ * Widget CozyMoney : solde par devise et bouton « + Dépense ».
  * Les textes et montants sont préparés par l'appli (js/widget.js) dans files/floussi/widget.json :
  * le widget ne fait que les afficher. Fichier copié par mobile/scripts/configurer-natif.mjs.
  */
 public class FloussiWidget extends AppWidgetProvider {
 
-    /** Redessine tous les widgets MoneyOasis posés sur l'écran d'accueil (appelé quand l'appli passe en arrière-plan). */
+    /** Redessine tous les widgets CozyMoney posés sur l'écran d'accueil (appelé quand l'appli passe en arrière-plan). */
     public static void refresh(Context ctx) {
         AppWidgetManager m = AppWidgetManager.getInstance(ctx);
         int[] ids = m.getAppWidgetIds(new ComponentName(ctx, FloussiWidget.class));
@@ -64,7 +64,7 @@ public class FloussiWidget extends AppWidgetProvider {
 
     private static void draw(Context ctx, AppWidgetManager m, int[] ids) {
         JSONObject o = read(ctx);
-        String title = "Solde", add = "+ Dépense", note = "Ouvrir MoneyOasis";
+        String title = "Solde", add = "+ Dépense", note = "Ouvrir CozyMoney";
         StringBuilder amounts = new StringBuilder();
         boolean hidden = true;
         int accent = 0;

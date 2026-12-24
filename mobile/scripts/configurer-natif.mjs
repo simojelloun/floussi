@@ -1,4 +1,4 @@
-// MoneyOasis : réglages natifs ajoutés après « npx cap add android » ou « npx cap add ios ».
+// CozyMoney : réglages natifs ajoutés après « npx cap add android » ou « npx cap add ios ».
 // Le script peut être relancé sans risque : il n'ajoute rien qui soit déjà présent.
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -8,7 +8,7 @@ let done = 0;
 const manifest = "android/app/src/main/AndroidManifest.xml";
 if (existsSync(manifest)) {
   let x = readFileSync(manifest, "utf8");
-  // Copie quotidienne dans Documents › MoneyOasis : nécessaire seulement jusqu'à Android 10.
+  // Copie quotidienne dans Documents › CozyMoney : nécessaire seulement jusqu'à Android 10.
   const perms = [
     '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />',
     '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />',
@@ -23,7 +23,7 @@ if (existsSync(manifest)) {
   // (Google Play la réserve aux réveils et agendas). On retire celle que le module de notifications ajoute.
   if (!x.includes("xmlns:tools=")) x = x.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ');
   if (!x.includes('android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove"')) x = x.replace(/(\s*)<\/manifest>/, '$1    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />$1</manifest>');
-  // Petite icône blanche de la barre d'état pour les notifications (portefeuille de l'icône MoneyOasis).
+  // Petite icône blanche de la barre d'état pour les notifications (portefeuille de l'icône CozyMoney).
   const ic = "android/app/src/main/res/drawable/ic_stat_floussi.xml";
   if (!existsSync(ic)) {
     mkdirSync("android/app/src/main/res/drawable", { recursive: true });
@@ -41,14 +41,14 @@ if (existsSync(manifest)) {
   for (const [a, v] of [["allowBackup", "true"], ["dataExtractionRules", "@xml/floussi_sauvegarde"], ["fullBackupContent", "@xml/floussi_sauvegarde_11"]])
     if (!x.includes(`android:${a}=`)) x = x.replace("<application", `<application\n        android:${a}="${v}"`);
   // Widget de l'écran d'accueil (solde + « + Dépense ») : voir WIDGET.md.
-  if (!x.includes('android:name=".FloussiWidget"')) x = x.replace(/(\s*)<\/application>/, `$1    <receiver android:name=".FloussiWidget" android:exported="false" android:label="MoneyOasis">
+  if (!x.includes('android:name=".FloussiWidget"')) x = x.replace(/(\s*)<\/application>/, `$1    <receiver android:name=".FloussiWidget" android:exported="false" android:label="CozyMoney">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/floussi_widget_info" />
         </receiver>$1</application>`);
-  // Projet créé quand l'appli s'appelait Floussi : nouveau nom sous l'icône et dans la liste des widgets.
-  x = x.replace('android:label="Floussi"', 'android:label="MoneyOasis"');
+  // Projet créé quand l'appli s'appelait Floussi ou MoneyOasis : nouveau nom sous l'icône et dans la liste des widgets.
+  x = x.replace(/android:label="(?:Floussi|MoneyOasis)"/g, 'android:label="CozyMoney"');
   const noms = "android/app/src/main/res/values/strings.xml";
-  if (existsSync(noms)) { const y = readFileSync(noms, "utf8"), z = y.replace(/(<string name="(?:app_name|title_activity_main)">)Floussi(<\/string>)/g, "$1MoneyOasis$2"); if (z !== y) { writeFileSync(noms, z); console.log("Android : l'appli s'appelle maintenant MoneyOasis."); } }
+  if (existsSync(noms)) { const y = readFileSync(noms, "utf8"), z = y.replace(/(<string name="(?:app_name|title_activity_main)">)(?:Floussi|MoneyOasis)(<\/string>)/g, "$1CozyMoney$2"); if (z !== y) { writeFileSync(noms, z); console.log("Android : l'appli s'appelle maintenant CozyMoney."); } }
   writeFileSync(manifest, x); done++;
   console.log("Android : réglages ajoutés dans", manifest);
   // Fichiers du widget : toujours recopiés (ce sont les nôtres), puis MainActivity, qui redessine le widget en quittant l'appli.
@@ -59,7 +59,7 @@ if (existsSync(manifest)) {
     const ma = java + "/MainActivity.java", cur = existsSync(ma) ? readFileSync(ma, "utf8") : "";
     if (!cur || /extends BridgeActivity\s*\{\s*\}/.test(cur) || cur.includes("FloussiWidget.refresh")) copyFileSync("natif/android/java/MainActivity.java", ma);
     else console.log("Android : MainActivity.java a été modifié à la main ; ajoutez-y vous-même FloussiWidget.refresh(this) dans onPause() (modèle : natif/android/java/MainActivity.java).");
-    console.log("Android : widget MoneyOasis ajouté.");
+    console.log("Android : widget CozyMoney ajouté.");
   } else console.log("Android : dossier " + java + " introuvable, widget non ajouté.");
   // Google Play refuse les nouvelles applis qui ne ciblent pas Android 16 (niveau d'API 36) ou plus.
   const vg = "android/variables.gradle", MIN = 36;
@@ -87,14 +87,14 @@ const plist = "ios/App/App/Info.plist";
 if (existsSync(plist)) {
   let x = readFileSync(plist, "utf8");
   const keys = [
-    // Rend le dossier MoneyOasis visible dans l'app Fichiers (Sur mon iPhone › MoneyOasis).
+    // Rend le dossier CozyMoney visible dans l'app Fichiers (Sur mon iPhone › CozyMoney).
     ["UIFileSharingEnabled", "<true/>"],
     ["LSSupportsOpeningDocumentsInPlace", "<true/>"],
     // Photos des tickets.
-    ["NSCameraUsageDescription", "<string>MoneyOasis uses the camera only to photograph a receipt you attach to a transaction. / MoneyOasis utilise l'appareil photo uniquement pour photographier un ticket de caisse que vous joignez à une opération.</string>"],
-    ["NSPhotoLibraryUsageDescription", "<string>MoneyOasis accesses your photos only to attach a receipt image to a transaction. / MoneyOasis accède à vos photos uniquement pour joindre l'image d'un ticket à une opération.</string>"],
+    ["NSCameraUsageDescription", "<string>CozyMoney uses the camera only to photograph a receipt you attach to a transaction. / CozyMoney utilise l'appareil photo uniquement pour photographier un ticket de caisse que vous joignez à une opération.</string>"],
+    ["NSPhotoLibraryUsageDescription", "<string>CozyMoney accesses your photos only to attach a receipt image to a transaction. / CozyMoney accède à vos photos uniquement pour joindre l'image d'un ticket à une opération.</string>"],
     // Déverrouillage par Face ID (sans ce texte, l'appli se fermerait à la première demande).
-    ["NSFaceIDUsageDescription", "<string>MoneyOasis uses Face ID only to unlock the app instead of your passcode. / MoneyOasis utilise Face ID uniquement pour déverrouiller l'appli à la place de votre code.</string>"],
+    ["NSFaceIDUsageDescription", "<string>CozyMoney uses Face ID only to unlock the app instead of your passcode. / CozyMoney utilise Face ID uniquement pour déverrouiller l'appli à la place de votre code.</string>"],
     ["ITSAppUsesNonExemptEncryption", "<false/>"],
     // Adresse floussi://… ouverte par le widget (« + Dépense »).
     ["CFBundleURLTypes", "<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLName</key>\n\t\t\t<string>io.github.simojelloun.floussi</string>\n\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>floussi</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>"],
@@ -102,8 +102,8 @@ if (existsSync(plist)) {
     ["CFBundleLocalizations", "<array>\n\t\t<string>fr</string>\n\t\t<string>en</string>\n\t\t<string>es</string>\n\t\t<string>ar</string>\n\t</array>"]
   ];
   for (const [k, v] of keys) if (!x.includes(`<key>${k}</key>`)) x = x.replace(/<\/dict>\s*<\/plist>\s*$/, `\t<key>${k}</key>\n\t${v}\n</dict>\n</plist>\n`);
-  // Projet créé quand l'appli s'appelait Floussi : nouveau nom sous l'icône et dans les demandes d'autorisation.
-  x = x.replace(/(<key>CFBundleDisplayName<\/key>\s*<string>)Floussi(<\/string>)/, "$1MoneyOasis$2").replace(/(<key>NS\w+UsageDescription<\/key>\s*<string>)([^<]*)/g, (m, a, t) => a + t.replace(/\bFloussi\b/g, "MoneyOasis"));
+  // Projet créé quand l'appli s'appelait Floussi ou MoneyOasis : nouveau nom sous l'icône et dans les demandes d'autorisation.
+  x = x.replace(/(<key>CFBundleDisplayName<\/key>\s*<string>)(?:Floussi|MoneyOasis)(<\/string>)/, "$1CozyMoney$2").replace(/(<key>NS\w+UsageDescription<\/key>\s*<string>)([^<]*)/g, (m, a, t) => a + t.replace(/\b(?:Floussi|MoneyOasis)\b/g, "CozyMoney"));
   // iPhone tenu droit uniquement : l'appli est pensée pour le portrait (un écran couché mal rendu est un motif de refus).
   x = x.replace(/(<key>UISupportedInterfaceOrientations<\/key>\s*<array>)[\s\S]*?(<\/array>)/, "$1\n\t\t<string>UIInterfaceOrientationPortrait</string>\n\t$2");
   writeFileSync(plist, x); done++;
@@ -111,8 +111,8 @@ if (existsSync(plist)) {
   // iPhone seulement : sans cela Apple teste aussi l'appli sur iPad et exige des captures d'écran iPad.
   const pbx = "ios/App/App.xcodeproj/project.pbxproj";
   if (existsSync(pbx)) {
-    const y = readFileSync(pbx, "utf8"), nom = y.replace(/(INFOPLIST_KEY_CFBundleDisplayName = )Floussi;/g, "$1MoneyOasis;"), z = nom.replace(/TARGETED_DEVICE_FAMILY = "1,2";/g, 'TARGETED_DEVICE_FAMILY = "1";');
-    if (nom !== y) console.log("iOS : le widget s'appelle maintenant MoneyOasis.");
+    const y = readFileSync(pbx, "utf8"), nom = y.replace(/(INFOPLIST_KEY_CFBundleDisplayName = )(?:Floussi|MoneyOasis);/g, "$1CozyMoney;"), z = nom.replace(/TARGETED_DEVICE_FAMILY = "1,2";/g, 'TARGETED_DEVICE_FAMILY = "1";');
+    if (nom !== y) console.log("iOS : le widget s'appelle maintenant CozyMoney.");
     if (z !== nom) console.log("iOS : appli limitée à l'iPhone (pas d'iPad).");
     if (z !== y) writeFileSync(pbx, z);
   }

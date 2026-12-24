@@ -11,17 +11,17 @@
       "localizations" : [
         {
           "description" : "Toutes les fonctions Premium, en un seul paiement.",
-          "displayName" : "MoneyOasis Premium à vie",
+          "displayName" : "CozyMoney Premium à vie",
           "locale" : "fr"
         },
         {
           "description" : "All Premium features, one payment.",
-          "displayName" : "MoneyOasis Premium lifetime",
+          "displayName" : "CozyMoney Premium lifetime",
           "locale" : "en_US"
         }
       ],
       "productID" : "floussi_pro_a_vie",
-      "referenceName" : "MoneyOasis Premium à vie",
+      "referenceName" : "CozyMoney Premium à vie",
       "type" : "NonConsumable"
     }
   ],
@@ -35,7 +35,7 @@
       "localizations" : [
 
       ],
-      "name" : "MoneyOasis Premium",
+      "name" : "CozyMoney Premium",
       "subscriptions" : [
         {
           "adHocOffers" : [
@@ -53,18 +53,18 @@
           "localizations" : [
             {
               "description" : "Toutes les fonctions Premium, renouvelé chaque année.",
-              "displayName" : "MoneyOasis Premium annuel",
+              "displayName" : "CozyMoney Premium annuel",
               "locale" : "fr"
             },
             {
               "description" : "All Premium features, renewed every year.",
-              "displayName" : "MoneyOasis Premium yearly",
+              "displayName" : "CozyMoney Premium yearly",
               "locale" : "en_US"
             }
           ],
           "productID" : "floussi_pro_annuel",
           "recurringSubscriptionPeriod" : "P1Y",
-          "referenceName" : "MoneyOasis Premium annuel",
+          "referenceName" : "CozyMoney Premium annuel",
           "subscriptionGroupID" : "4D4F0A53",
           "type" : "RecurringSubscription"
         }

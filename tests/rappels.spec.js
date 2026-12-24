@@ -59,7 +59,7 @@ test("avec le code, les notifications ne montrent ni noms ni montants ; désacti
   await page.check("#pnotif");
   await expect.poll(() => prog(page).then(p => p.length)).toBe(3);
   await page.evaluate(() => { setPin("1234"); touch("meta"); });
-  await expect.poll(() => prog(page).then(p => p[0] && p[0].body)).toBe("Ouvrez MoneyOasis pour voir le détail.");
+  await expect.poll(() => prog(page).then(p => p[0] && p[0].body)).toBe("Ouvrez CozyMoney pour voir le détail.");
   expect((await prog(page)).map(x => x.title)).toEqual(["Aujourd'hui · 1 échéance", "Aujourd'hui · 1 échéance", "Aujourd'hui · 1 échéance"]);
   expect(await page.evaluate(() => __notif.demandes)).toBe(0);
   await page.evaluate(() => { location.hash = "rappels"; render(); });

@@ -44,7 +44,7 @@ function goalRow(g) {
 function goalSection() {
   const list = GOALS();
   return `<h2 class="sec-h" id="goals-h">${L("Objectifs d'épargne")}</h2>
-    ${list.length ? `<ul class="card rows" aria-labelledby="goals-h">${list.map(goalRow).join("")}</ul>` : `<p class="hint" style="margin:0 4px">${L("Mettez de l'argent de côté pour un projet : un voyage, l'Aïd, une voiture… MoneyOasis suit vos progrès et vous dit combien mettre de côté chaque mois.")}</p>`}
+    ${list.length ? `<ul class="card rows" aria-labelledby="goals-h">${list.map(goalRow).join("")}</ul>` : `<p class="hint" style="margin:0 4px">${L("Mettez de l'argent de côté pour un projet : un voyage, l'Aïd, une voiture… CozyMoney suit vos progrès et vous dit combien mettre de côté chaque mois.")}</p>`}
     ${addBtn("goal-new", L("Nouvel objectif"))}`;
 }
 

@@ -1,10 +1,10 @@
-# MoneyOasis
+# CozyMoney
 
 Application de comptabilité personnelle, pensée pour le téléphone : dépenses, revenus, budgets, prêts et emprunts, en dirhams, en euros ou dans toute autre devise.
 
-L'appli s'appelait « Floussi » jusqu'en décembre 2026. L'adresse du site, le dépôt et les identifiants techniques gardent ce nom (voir DEVELOPPEMENT.md, section 2).
+L'appli s'est appelée « Floussi », puis « MoneyOasis » en décembre 2026. L'adresse du site, le dépôt et les identifiants techniques gardent le nom « floussi » (voir DEVELOPPEMENT.md, section 2).
 
-MoneyOasis est une application web sans serveur ni compte à créer : les données restent sur l'appareil. Elle existe aussi en version installable (Google Play, App Store), dans le dossier `mobile/`.
+CozyMoney est une application web sans serveur ni compte à créer : les données restent sur l'appareil. Elle existe aussi en version installable (Google Play, App Store), dans le dossier `mobile/`.
 
 **Pour modifier ou ajouter une fonctionnalité, lisez d'abord [DEVELOPPEMENT.md](DEVELOPPEMENT.md).**
 
@@ -43,13 +43,13 @@ En ligne de commande :
 ```bash
 git init
 git add .
-git commit -m "Première version de MoneyOasis"
+git commit -m "Première version de CozyMoney"
 git branch -M main
 git remote add origin https://github.com/<votre-nom>/<votre-depot>.git
 git push -u origin main
 ```
 
-## Installer MoneyOasis sur un téléphone
+## Installer CozyMoney sur un téléphone
 
 - **Android (Chrome)** : ouvrez l'adresse de l'appli, puis menu ⋮ › **Installer l'application** (ou **Ajouter à l'écran d'accueil**).
 - **iPhone (Safari)** : ouvrez l'adresse, puis bouton Partager › **Sur l'écran d'accueil**.
@@ -58,14 +58,14 @@ L'appli s'ouvre alors en plein écran, avec son icône, comme une application cl
 
 Sur iPhone, ajoutez l'appli depuis l'adresse GitHub Pages dans Safari, et non depuis un autre lien : l'icône est intégrée à la page.
 
-**Attention :** supprimer l'icône de l'écran d'accueil ou effacer les données de Safari **efface aussi les données de MoneyOasis**. Faites d'abord une sauvegarde (Réglages › Sauvegarde et import) si vous devez le faire.
+**Attention :** supprimer l'icône de l'écran d'accueil ou effacer les données de Safari **efface aussi les données de CozyMoney**. Faites d'abord une sauvegarde (Réglages › Sauvegarde et import) si vous devez le faire.
 
 ## Où sont mes données ?
 
-Les données sont enregistrées **dans le navigateur de l'appareil** (`localStorage`). Elles ne sont envoyées à aucun serveur de MoneyOasis. En conséquence :
+Les données sont enregistrées **dans le navigateur de l'appareil** (`localStorage`). Elles ne sont envoyées à aucun serveur de CozyMoney. En conséquence :
 
 - deux appareils n'ont pas les mêmes données. Pour passer de l'un à l'autre, utilisez **Réglages › Changer de téléphone** ;
-- effacer les données du navigateur efface aussi celles de MoneyOasis. **Faites des sauvegardes régulières.**
+- effacer les données du navigateur efface aussi celles de CozyMoney. **Faites des sauvegardes régulières.**
 
 Au premier lancement, l'appli affiche des données d'exemple. Touchez **Commencer avec mes comptes** pour repartir à zéro.
 

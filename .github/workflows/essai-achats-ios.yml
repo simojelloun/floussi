@@ -1,4 +1,4 @@
-# Essaie les achats MoneyOasis Premium dans le simulateur iPhone, avec le magasin d'essai de Xcode :
+# Essaie les achats CozyMoney Premium dans le simulateur iPhone, avec le magasin d'essai de Xcode :
 # aucun compte Apple, aucun produit dans App Store Connect, rien de réel n'est acheté.
 # Le test pilote la vraie appli et joue le rôle du magasin (mobile/natif/ios/EssaiAchats, NOTICE.md section 7 quater).
 name: Essayer les achats iPhone

@@ -137,7 +137,7 @@ test("plier et déplier les prêts, les emprunts et le solde par personne : l'é
   await expect(bloc("ln-borrowed").locator("li.ln")).toBeVisible();
   // l'état survit à un changement d'écran et à un nouvel affichage
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("carnet-prefs")).fold["ln-lent"])).toBe(false);
-  await page.evaluate(() => { location.hash = "accueil"; }); await expect(page.locator("#title")).toHaveText("MoneyOasis");
+  await page.evaluate(() => { location.hash = "accueil"; }); await expect(page.locator("#title")).toHaveText("CozyMoney");
   await page.evaluate(() => { location.hash = "prets"; }); await expect(bloc("ln-lent")).toBeVisible();
   await expect(bloc("ln-lent").locator("li.ln").first()).toBeHidden();
   await bloc("ln-lent").locator("summary").click();
