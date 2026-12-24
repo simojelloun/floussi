@@ -57,8 +57,8 @@ test("bilan : les tuiles tiennent dans leur cadre", async ({ page }) => {
 
 test("les petits liens et boutons se touchent sur 44 px de haut", async ({ page }) => {
   await ouvrir(page);
-  // 8 px au-dessus et en dessous du lien « Choisir les comptes », on touche encore le lien
-  const hit = await page.evaluate(() => { const e = document.querySelector('[data-act="pins"]'), r = e.getBoundingClientRect(), x = r.x + r.width / 2;
+  // 8 px au-dessus et en dessous du lien « Gérer les comptes », on touche encore le lien
+  const hit = await page.evaluate(() => { const e = document.querySelector('#view .sec-h a[href="#comptes"]'); e.scrollIntoView({block: "center"}); const r = e.getBoundingClientRect(), x = r.x + r.width / 2;
     return [document.elementFromPoint(x, r.y - 8), document.elementFromPoint(x, r.bottom + 8)].map(t => t === e); });
   expect(hit).toEqual([true, true]);
   await page.evaluate(() => { location.hash = "apparence"; });

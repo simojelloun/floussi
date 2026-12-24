@@ -318,7 +318,7 @@ test("changer de téléphone : lien depuis MoneyOasis Premium, restaurer, cas iP
 
 test("version gratuite : un compte dans une 3e devise ouvre l'offre Premium", async ({ page }) => {
   await natif(page);
-  await page.evaluate(() => { demo = false; S = {meta: startMeta(), months: {}}; S.meta.accounts = S.meta.accounts.slice(0, 1); render(); });
+  await page.evaluate(() => { demo = false; S = {meta: startMeta(), months: {}}; S.meta.accounts = S.meta.accounts.slice(0, 1); S.meta.currencies = freshMeta().currencies.slice(0, 2); render(); });
   expect(await page.evaluate(() => S.meta.currencies.length)).toBe(2);
   await page.evaluate(() => openAcc());
   await page.fill("#f-name", "Voyage");
