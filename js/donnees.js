@@ -141,14 +141,14 @@ function nativeSave(now) {
   };
   if (now) go(); else nT = setTimeout(go, 600);
 }
-/* copie quotidienne visible dans Fichiers : iPhone › Sur mon iPhone › MoneyOasis ; Android › Documents › MoneyOasis */
+/* copie quotidienne visible dans Fichiers : iPhone › Sur mon iPhone › CozyMoney ; Android › Documents › CozyMoney */
 async function nativeDailyCopy(d) {
   await loadPhotos();
-  const uri = await NFS.write("MoneyOasis/moneyoasis-sauvegarde-" + d + ".json", backupJSON(), "DOCUMENTS");
+  const uri = await NFS.write("CozyMoney/cozymoney-sauvegarde-" + d + ".json", backupJSON(), "DOCUMENTS");
   if (!uri) return;
   P.autoDoc = d; savePrefs(); /* P.lastBackup ne compte que les sauvegardes envoyées hors du téléphone */
-  const ls = (await NFS.list("MoneyOasis", "DOCUMENTS")).filter(n => /^moneyoasis-sauvegarde-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
-  while (ls.length > 14) await NFS.del("MoneyOasis/" + ls.shift(), "DOCUMENTS");
+  const ls = (await NFS.list("CozyMoney", "DOCUMENTS")).filter(n => /^cozymoney-sauvegarde-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
+  while (ls.length > 14) await NFS.del("CozyMoney/" + ls.shift(), "DOCUMENTS");
 }
 async function nativeLoad() {
   const txt = await NFS.read("floussi/donnees.json"); if (!txt) return null;

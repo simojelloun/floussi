@@ -1,4 +1,4 @@
-# MoneyOasis — passer la validation de l'App Store et de Google Play
+# CozyMoney — passer la validation de l'App Store et de Google Play
 
 Cette fiche complète `NOTICE.md` (qui explique comment fabriquer l'appli). Ici : tout ce que les deux magasins vérifient, ce qui est déjà réglé dans le code, et les textes à copier-coller dans les formulaires.
 
@@ -14,7 +14,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 
 ## 1. Ce qui est déjà réglé dans l'appli
 
-| Motif de refus fréquent | Ce que fait MoneyOasis |
+| Motif de refus fréquent | Ce que fait CozyMoney |
 |---|---|
 | Appli qui n'est qu'un site web emballé (Apple 4.2) | Fonctionne sans Internet, Face ID natif, copie quotidienne dans Fichiers, achats natifs |
 | Achat intégré incomplet (Apple 3.1.2) | Prix et durée affichés, renouvellement expliqué, « Restaurer mes achats », liens Conditions et Confidentialité |
@@ -37,7 +37,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 3. **Fabriquer l'appli** (`NOTICE.md`), puis **la tester sur un vrai téléphone** : saisir une opération, fermer et rouvrir, Face ID, photo d'un ticket, sauvegarde, achat de test, « Restaurer mes achats ». Un plantage au premier lancement est le premier motif de refus.
 4. **iPhone, une seule fois dans Xcode** : glisser `ios/App/App/PrivacyInfo.xcprivacy` sur le dossier « App » (cocher la cible App) ; ajouter la capacité **In-App Purchase** ; vérifier que « iPad » est décoché dans General › Supported Destinations.
 5. **Synchronisation : pas dans la version 1.0.** Son module n'est pas installé, donc l'appli n'en parle nulle part. Pour l'ajouter dans une mise à jour, voir `NOTICE.md`, section 7 ter.
-6. Créer les produits MoneyOasis Premium (`NOTICE.md`, section 7) et **les joindre à la première version** : chez Apple, un achat intégré n'est examiné que s'il est envoyé avec une version de l'appli.
+6. Créer les produits CozyMoney Premium (`NOTICE.md`, section 7) et **les joindre à la première version** : chez Apple, un achat intégré n'est examiné que s'il est envoyé avec une version de l'appli.
 7. Remplir les fiches (sections 3 à 6 ci-dessous), puis envoyer.
 
 ## 3. Google Play : les étapes propres à Google
@@ -58,7 +58,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Classification du contenu | Questionnaire : catégorie « Utilitaire, productivité… » ; « Non » à toutes les questions (violence, jeux d'argent, etc.) |
 | Public cible | **18 ans et plus** uniquement (évite les règles « Familles ») |
 | Sécurité des données | « Non » à « Votre appli collecte-t-elle ou partage-t-elle des données utilisateur ? ». Les achats sont traités par Google Play, pas par vous. La demande de cours des devises ne contient aucune donnée de l'utilisateur. |
-| Fonctionnalités financières | « Mon appli ne propose aucune fonctionnalité financière » : MoneyOasis ne prête pas, ne détient pas d'argent, ne fait pas de paiement, ne conseille pas de placement. C'est un carnet de suivi. |
+| Fonctionnalités financières | « Mon appli ne propose aucune fonctionnalité financière » : CozyMoney ne prête pas, ne détient pas d'argent, ne fait pas de paiement, ne conseille pas de placement. C'est un carnet de suivi. |
 | Applications gouvernementales, santé, actualités | Non |
 | Catégorie | Finance |
 | Captures d'écran | Téléphone, 1080 × 1920 pixels : `node outils/captures-stores.mjs` les crée (dossier `captures-stores/google-play`) |
@@ -78,12 +78,12 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Connexion requise pour la vérification | Décocher : aucun compte |
 | Contrat de licence | Laisser le contrat standard d'Apple |
 | Captures d'écran | iPhone 6,9 pouces : 1320 × 2868 pixels, 3 à 6 images : `node outils/captures-stores.mjs` les crée (dossier `captures-stores/app-store`) |
-| Capture pour chaque achat intégré | Une capture de l'écran MoneyOasis Premium |
+| Capture pour chaque achat intégré | Une capture de l'écran CozyMoney Premium |
 
 **Notes pour l'équipe de vérification (à coller en anglais dans « App Review Information › Notes »)**
 
 ```
-MoneyOasis is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. One exception: the app downloads daily exchange rates from frankfurter.dev (the request contains no user data).
+CozyMoney is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. One exception: the app downloads daily exchange rates from frankfurter.dev (the request contains no user data).
 
 HOW TO TEST
 - On first launch the app opens in "Exemple" (demo) mode with sample data, so every screen has content. Tap "Commencer avec mes comptes" on the Home banner, then enter a currency and two balances (they can be left empty) to start with your own data.
@@ -95,8 +95,8 @@ WHAT THE APP DOES NOT DO
 - "Zakat" is a simple calculator based on amounts the user types in.
 
 IN-APP PURCHASES
-- "MoneyOasis Premium" unlocks advanced tools: floussi_pro_annuel (auto-renewable, 1 year, with a 1-month free trial) and floussi_pro_a_vie (non-consumable, lifetime).
-- Paywall: Settings > MoneyOasis Premium. It shows price, period, auto-renewal terms, "Restaurer mes achats" (Restore purchases), Terms of Use (Apple standard EULA) and Privacy Policy links.
+- "CozyMoney Premium" unlocks advanced tools: floussi_pro_annuel (auto-renewable, 1 year, with a 1-month free trial) and floussi_pro_a_vie (non-consumable, lifetime).
+- Paywall: Settings > CozyMoney Premium. It shows price, period, auto-renewal terms, "Restaurer mes achats" (Restore purchases), Terms of Use (Apple standard EULA) and Privacy Policy links.
 - The free version stays fully usable (unlimited transactions, 3 accounts, 2 currencies, 3 budgets, 1 daret).
 
 PERMISSIONS
@@ -106,7 +106,7 @@ PERMISSIONS
 
 ## 5. Textes de la fiche — français
 
-**Nom** (30 caractères max) : `MoneyOasis : budget, dépenses`
+**Nom** (30 caractères max) : `CozyMoney : budget, dépenses`
 
 **Sous-titre (Apple, 30 caractères max)** : `Dépenses, budgets, épargne`
 
@@ -117,10 +117,10 @@ PERMISSIONS
 **Description**
 
 ```
-MoneyOasis est un carnet de comptes simple et complet pour suivre votre argent au quotidien, en dirhams, en euros ou dans la devise de votre choix.
+CozyMoney est un carnet de comptes simple et complet pour suivre votre argent au quotidien, en dirhams, en euros ou dans la devise de votre choix.
 
 VOS DONNÉES RESTENT SUR VOTRE TÉLÉPHONE
-Pas de compte à créer, pas de publicité, pas de connexion à votre banque. MoneyOasis fonctionne sans Internet : seuls les cours des devises se mettent à jour en ligne, sans envoyer vos données. Vous pouvez le verrouiller par code ou par reconnaissance du visage, et cacher les montants d'un geste.
+Pas de compte à créer, pas de publicité, pas de connexion à votre banque. CozyMoney fonctionne sans Internet : seuls les cours des devises se mettent à jour en ligne, sans envoyer vos données. Vous pouvez le verrouiller par code ou par reconnaissance du visage, et cacher les montants d'un geste.
 
 SUIVEZ TOUT, SIMPLEMENT
 • Prêt en un instant : votre devise, ce que vous avez aujourd'hui, et c'est parti
@@ -146,10 +146,10 @@ PENSÉ POUR LA VIE DE TOUS LES JOURS
 • Zakat : une aide au calcul à partir de vos montants
 • Français, anglais, espagnol et arabe
 
-MONEYOASIS PREMIUM (FACULTATIF)
-MoneyOasis est gratuit. MoneyOasis Premium ajoute les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions, les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, les photos de tickets et la personnalisation (couleurs, styles Verre liquide, Majorelle et Ramadan). Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
+COZYMONEY PREMIUM (FACULTATIF)
+CozyMoney est gratuit. CozyMoney Premium ajoute les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions, les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, les photos de tickets et la personnalisation (couleurs, styles Verre liquide, Majorelle et Ramadan). Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
 
-MoneyOasis est un outil de suivi personnel. Ce n'est ni une banque, ni un service de prêt, ni un conseil financier : l'appli ne détient pas d'argent et ne fait aucun paiement.
+CozyMoney est un outil de suivi personnel. Ce n'est ni une banque, ni un service de prêt, ni un conseil financier : l'appli ne détient pas d'argent et ne fait aucun paiement.
 
 Conditions d'utilisation : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Confidentialité : https://simojelloun.github.io/floussi/confidentialite.html
@@ -159,7 +159,7 @@ Sur Google Play, remplacez la ligne « Conditions d'utilisation » par : `https:
 
 ## 6. Textes de la fiche — anglais
 
-**Name** : `MoneyOasis: Budget & Expenses`
+**Name** : `CozyMoney: Budget & Expenses`
 
 **Subtitle (30)** : `Expenses, budgets, savings`
 
@@ -170,10 +170,10 @@ Sur Google Play, remplacez la ligne « Conditions d'utilisation » par : `https:
 **Description**
 
 ```
-MoneyOasis is a simple yet complete account book to follow your money day to day, in dirhams, euros or any currency you choose.
+CozyMoney is a simple yet complete account book to follow your money day to day, in dirhams, euros or any currency you choose.
 
 YOUR DATA STAYS ON YOUR PHONE
-No account to create, no ads, no bank connection. MoneyOasis works offline: only exchange rates are updated online, without sending your data. You can lock it with a passcode or face recognition, and hide the amounts with one tap.
+No account to create, no ads, no bank connection. CozyMoney works offline: only exchange rates are updated online, without sending your data. You can lock it with a passcode or face recognition, and hide the amounts with one tap.
 
 TRACK EVERYTHING, SIMPLY
 • Ready in moments: your currency, what you have today, and off you go
@@ -199,10 +199,10 @@ MADE FOR EVERYDAY LIFE
 • Zakat: a calculation aid based on your own amounts
 • French, English, Spanish and Arabic
 
-MONEYOASIS PREMIUM (OPTIONAL)
-MoneyOasis is free. MoneyOasis Premium adds advanced statistics, detailed analysis, printable reports, forecasts, unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt photos and personalization (colors, Liquid glass, Majorelle and Ramadan styles). Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
+COZYMONEY PREMIUM (OPTIONAL)
+CozyMoney is free. CozyMoney Premium adds advanced statistics, detailed analysis, printable reports, forecasts, unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt photos and personalization (colors, Liquid glass, Majorelle and Ramadan styles). Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
 
-MoneyOasis is a personal tracking tool. It is not a bank, a lending service or financial advice: the app holds no money and makes no payments.
+CozyMoney is a personal tracking tool. It is not a bank, a lending service or financial advice: the app holds no money and makes no payments.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy: https://simojelloun.github.io/floussi/confidentialite.html
@@ -217,12 +217,12 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 - Pas de « n° 1 », « la meilleure appli », « gratuit » dans le nom ou le sous-titre.
 - Les captures doivent montrer la vraie appli. Utilisez le mode Exemple, sans données personnelles.
 - Sur Google Play, n'utilisez pas de cadre d'iPhone autour des captures ; sur l'App Store, pas de cadre de téléphone Android.
-- Les vidéos promotionnelles existantes montrent toutes les fonctions comme disponibles : c'est la version Premium. Si vous les utilisez sur une fiche, ajoutez la mention « Certaines fonctions nécessitent MoneyOasis Premium ».
+- Les vidéos promotionnelles existantes montrent toutes les fonctions comme disponibles : c'est la version Premium. Si vous les utilisez sur une fiche, ajoutez la mention « Certaines fonctions nécessitent CozyMoney Premium ».
 - Répondez vite si Apple ou Google pose une question (messagerie de la console) : un refus n'est pas définitif, on corrige et on renvoie.
 
 ## 8. Si l'appli est refusée
 
-Envoyez-moi le message exact du magasin (numéro de règle compris). Les refus les plus probables pour MoneyOasis et leur réponse :
+Envoyez-moi le message exact du magasin (numéro de règle compris). Les refus les plus probables pour CozyMoney et leur réponse :
 
 | Message | Réponse |
 |---|---|

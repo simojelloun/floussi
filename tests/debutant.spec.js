@@ -17,7 +17,7 @@ test("premier lancement : la devise et deux montants suffisent, rien n'est crÃ©Ã
   const attendu = { base: "EUR", devises: ["EUR"], comptes: [["EUR", 25000], ["EUR", 180050]] };
   const lire = () => page.evaluate(() => ({ base: base(), devises: S.meta.currencies.map(c => c.code), comptes: S.meta.accounts.map(a => [a.cur, a.initial]) }));
   expect(await lire()).toEqual(attendu);
-  await expect(page.locator("#title")).toHaveText("MoneyOasis");
+  await expect(page.locator("#title")).toHaveText("CozyMoney");
   await page.reload(); await expect(page.locator("#view .steps")).toBeVisible();
   expect(await lire()).toEqual(attendu);
   sansErreur(page);

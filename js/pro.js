@@ -1,5 +1,5 @@
 "use strict";
-/* ================= MoneyOasis Premium (abonnement, applis App Store et Google Play) =================
+/* ================= CozyMoney Premium (abonnement, applis App Store et Google Play) =================
    - Version web : tout est gratuit, isPro() vaut toujours vrai.
    - Version installée : l'abonnement est vérifié sur le téléphone par le module
      @capgo/native-purchases (StoreKit 2 / Google Play Billing), sans serveur.
@@ -8,7 +8,7 @@
      analyse détaillée, bilan PDF), au-delà de 3 comptes, 2 devises, 3 budgets et 1 daret, et personnalisation (style, couleurs, images de catégories).
      Les données déjà saisies restent toujours visibles et modifiables. */
 const PRO_IOS = "floussi_pro_annuel", PRO_AND = "floussi_pro", PRO_PLAN = "annuel", PRO_LIFE = "floussi_pro_a_vie";
-/* conditions d'utilisation : contrat standard d'Apple sur iPhone ; page de MoneyOasis ailleurs (jamais de lien Apple dans l'appli Android) */
+/* conditions d'utilisation : contrat standard d'Apple sur iPhone ; page de CozyMoney ailleurs (jamais de lien Apple dans l'appli Android) */
 const PLATFORM = NATIVE && typeof window.Capacitor.getPlatform === "function" ? window.Capacitor.getPlatform() : "web";
 const PRO_TERMS = PLATFORM === "android" ? "https://simojelloun.github.io/floussi/conditions.html" : "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/", PRO_PRIVACY = "https://simojelloun.github.io/floussi/confidentialite.html";
 const PRO_GRACE = 3 * 864e5;
@@ -28,7 +28,7 @@ async function proCode() {
   let h = "";
   try { h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v)))].map(b => b.toString(16).padStart(2, "0")).join(""); } catch (e) {}
   if (h !== WEB_KEY) { toast(L("Ce code n'est pas reconnu.")); return el.focus(); }
-  P.wp = h; savePrefs(); applyPrefs(); closeSheet(); render(); toast(L("Merci ! MoneyOasis Premium est activé."));
+  P.wp = h; savePrefs(); applyPrefs(); closeSheet(); render(); toast(L("Merci ! CozyMoney Premium est activé."));
 }
 function isPro() {
   if (!NATIVE) return P.wp === WEB_KEY;
@@ -79,7 +79,7 @@ function proOffersHtml() {
   const life = proLife && proPlan === "vie", yr = yp ? `${yp} ${L("par an")}` : "";
   const card = (k, t, price, sub) => `<button type="button" class="pro-plan" role="radio" aria-checked="${proPlan === k}" data-act="pro-plan" data-plan="${k}" ${dis}><span class="pp-t">${t}</span><b class="num">${price}</b><small>${sub}</small></button>`;
   return `${proLife ? `<div class="pro-plans" role="radiogroup" aria-label="${L("Formule")}">${card("an", L("Annuel"), yp, tr ? L("Essai gratuit") : L("Renouvelé chaque année"))}${card("vie", L("À vie"), lp, L("Un seul paiement"))}</div>` : ""}
-    <button type="button" class="btn pro-offer" id="pro-buy" data-act="pro-buy" data-plan="${life ? "vie" : "an"}" ${dis}><b>${life ? L("Acheter à vie") : tr ? L("Essayer gratuitement pendant ") + proTrialText(tr) : L("S'abonner à MoneyOasis Premium")}</b><small>${life ? (lp ? lp + " · " : "") + L("Un seul paiement, sans abonnement.") : yr ? (tr ? L("puis ") : "") + yr : L("Prix affiché par") + " " + (PLATFORM === "android" ? "Google Play" : "App Store") + "."}</small></button>`;
+    <button type="button" class="btn pro-offer" id="pro-buy" data-act="pro-buy" data-plan="${life ? "vie" : "an"}" ${dis}><b>${life ? L("Acheter à vie") : tr ? L("Essayer gratuitement pendant ") + proTrialText(tr) : L("S'abonner à CozyMoney Premium")}</b><small>${life ? (lp ? lp + " · " : "") + L("Un seul paiement, sans abonnement.") : yr ? (tr ? L("puis ") : "") + yr : L("Prix affiché par") + " " + (PLATFORM === "android" ? "Google Play" : "App Store") + "."}</small></button>`;
 }
 function proPick(plan) {
   proPlan = plan === "vie" ? "vie" : "an";
@@ -92,7 +92,7 @@ function proLock(realHtml, label, why) {
   return `<button type="button" class="pro-lock" data-act="pro" data-why="${esc(why || "")}" data-unlock="${esc(realHtml)}"><span class="pl-t">${label}</span><span class="pro-badge">Premium</span></button>`;
 }
 /* encart d'une vue réservée (prévisions, analyse, bilan) */
-const proTeaser = (title, text, why) => `<div class="card pro-teaser"><div class="pt-h"><b>${title}</b><span class="pro-badge">Premium</span></div><p>${text}</p><button type="button" class="btn" data-act="pro" data-why="${esc(why || "")}">${L("Découvrir MoneyOasis Premium")}</button></div>`;
+const proTeaser = (title, text, why) => `<div class="card pro-teaser"><div class="pt-h"><b>${title}</b><span class="pro-badge">Premium</span></div><p>${text}</p><button type="button" class="btn" data-act="pro" data-why="${esc(why || "")}">${L("Découvrir CozyMoney Premium")}</button></div>`;
 /* encart Premium qui montre le vrai contenu de l'utilisateur : net au début, flouté ensuite (real = le graphique ou les chiffres) */
 const proPeek = (title, real, text, cta, why) => `<div class="card pro-teaser"><div class="pt-h"><b>${title}</b><span class="pro-badge">Premium</span></div>
   <div class="pro-peek"><div class="pp-real" inert aria-hidden="true">${real}</div><div class="pp-veil" aria-hidden="true"></div></div>
@@ -110,7 +110,7 @@ function eomCard() {
     <p class="eom-l">${rate > 0 ? esc(Lf("Vous avez gardé {n} % de vos revenus.", {n: rate})) : esc(Lf("Vous avez dépensé {v}.", {v: fmtH(f.dep, dc)}))}</p>
     <ul class="plain eom-r">${sp.map(([c, v]) => `<li style="--cc:${esc(cat(c)?.color || "var(--s2)")}"><span>${esc(catName(c))}</span><span class="track" aria-hidden="true"><i style="width:${Math.max(4, v / sp[0][1] * 100)}%"></i></span><b class="num">${fmtH(v, dc)}</b></li>`).join("")}</ul>
     <p class="eom-p"><span>${L("Bilan complet en PDF")}</span><span class="pro-badge">Premium</span></p>
-    <div class="actions"><button type="button" class="btn ghost" data-act="eom-later">${L("Plus tard")}</button><button type="button" class="btn" data-act="pro" data-why="bilan">${L("Découvrir MoneyOasis Premium")}</button></div></section>`;
+    <div class="actions"><button type="button" class="btn ghost" data-act="eom-later">${L("Plus tard")}</button><button type="button" class="btn" data-act="pro" data-why="bilan">${L("Découvrir CozyMoney Premium")}</button></div></section>`;
 }
 /* bouton d'ajout limité : au-delà de `max` éléments, il devient un bouton Premium */
 function proLimit(realHtml, label, why, n, max, one, many) {
@@ -170,7 +170,7 @@ function proActiveHtml() {
   const p = P.pro || {}, sub = NATIVE && !p.life, d = p.until ? longDate(p.until.slice(0, 10)) : "";
   const plan = !NATIVE ? L("Activé avec votre code d'accès.") : p.life ? L("Achat à vie : rien à renouveler.")
     : !d ? L("Abonnement annuel en cours.") : p.renew === 0 ? Lf("Abonnement arrêté : Premium reste actif jusqu'au {d}.", {d}) : Lf("Abonnement annuel, renouvelé le {d}.", {d});
-  return head("MoneyOasis Premium") + `<div class="pro-sheet">
+  return head("CozyMoney Premium") + `<div class="pro-sheet">
     <div class="pro-hero pro-act"><span class="pa-i" aria-hidden="true">${svgIcon("s:pro")}</span><div><p class="pro-h">${L("Premium est actif")}</p><p class="pro-lead">${esc(plan)}</p></div></div>
     <h3 class="pro-sub">${L("Vos outils Premium")}</h3>
     <ul class="plain pro-top pro-go">${PRO_GO().map(([i, h, t, w]) => `<li><button type="button" data-act="pro-go" data-h="${h}"><span class="pi">${proIco(i)}</span><span><b>${t}</b><small>${w}</small></span><span class="chev" aria-hidden="true">›</span></button></li>`).join("")}</ul>
@@ -193,15 +193,15 @@ function proHtml(why) {
   if (isPro()) return proActiveHtml();
   const lim = {acc: L("La version gratuite est limitée à 3 comptes."), cur: L("La version gratuite est limitée à 2 devises."), bud: L("La version gratuite est limitée à 3 budgets."), dar: L("La version gratuite est limitée à 1 daret.")}[why];
   const store = PLATFORM === "android" ? "Google Play" : "Apple";
-  return head("MoneyOasis Premium") + `<div class="pro-sheet">
-    ${lim ? `<p class="pro-why">${lim}</p>` : ""}<div class="pro-hero"><p class="pro-h">${L("Voyez venir la fin du mois")}</p><p class="pro-lead">${L("MoneyOasis reste gratuit. Premium ajoute les outils avancés et la personnalisation.")}</p></div>
+  return head("CozyMoney Premium") + `<div class="pro-sheet">
+    ${lim ? `<p class="pro-why">${lim}</p>` : ""}<div class="pro-hero"><p class="pro-h">${L("Voyez venir la fin du mois")}</p><p class="pro-lead">${L("CozyMoney reste gratuit. Premium ajoute les outils avancés et la personnalisation.")}</p></div>
     <ul class="plain pro-top">${PRO_TOP().map(([i, t, d]) => `<li><span class="pi">${proIco(i)}</span><span><b>${t}</b><small>${d}</small></span></li>`).join("")}</ul>
     <details class="pro-all"><summary>${L("Voir tout ce que comprend Premium")}</summary>
       <ul class="pro-list">${PRO_LIST().map(([t, d]) => `<li><b>${t}</b><small>${d}</small></li>`).join("")}</ul>
       <p class="pro-free">${L("Toujours gratuits : opérations illimitées, catégories, statistiques par catégorie, récurrentes, prêts et dettes, zakat, import CSV, code et Face ID, sauvegardes.")}</p></details>
-    ${!NATIVE ? `<p class="pro-web">${L("MoneyOasis Premium s'achète dans l'appli MoneyOasis pour iPhone ou Android. Sur le web, MoneyOasis reste en version gratuite.")}</p>
+    ${!NATIVE ? `<p class="pro-web">${L("CozyMoney Premium s'achète dans l'appli CozyMoney pour iPhone ou Android. Sur le web, CozyMoney reste en version gratuite.")}</p>
     <details class="pro-all pro-codebox"><summary>${L("J'ai un code d'accès")}</summary><div class="f"><label for="pro-code">${L("Code d'accès")}</label><input id="pro-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"></div>
-      <button type="button" class="btn" data-act="pro-code">${L("Activer MoneyOasis Premium")}</button></details>`
+      <button type="button" class="btn" data-act="pro-code">${L("Activer CozyMoney Premium")}</button></details>`
       : `<div class="pro-offers" id="pro-price" aria-live="polite">${proOffersHtml()}</div>
     <button type="button" class="link pro-rest" data-act="pro-restore">${L("Restaurer mes achats")}</button>
     <button type="button" class="link pro-rest" data-act="go-transfer">${L("Vous changez de téléphone ?")}</button>
@@ -235,11 +235,11 @@ async function proBuy(plan) {
   try {
     await np.purchaseProduct(plan === "vie" ? {productIdentifier: PRO_LIFE, productType: "inapp"} : PLATFORM === "android" ? {productIdentifier: PRO_AND, planIdentifier: PRO_PLAN, productType: "subs"} : {productIdentifier: PRO_IOS, productType: "subs"});
     await proRefresh();
-    if (isPro()) { proBusy = false; applyPrefs(); closeSheet(); render(); toast(L("Merci ! MoneyOasis Premium est activé.")); }
+    if (isPro()) { proBusy = false; applyPrefs(); closeSheet(); render(); toast(L("Merci ! CozyMoney Premium est activé.")); }
   } catch (e) {
     const m = String((e && (e.code || e.message)) || e);
     /* « pending » : l'achat attend un accord (Demander l'achat d'un parent, validation de la banque) ; le magasin préviendra l'appli (proWatch) */
-    if (/pending/i.test(m)) toast(L("Achat en attente de validation. MoneyOasis Premium s'activera dès qu'il sera accepté."));
+    if (/pending/i.test(m)) toast(L("Achat en attente de validation. CozyMoney Premium s'activera dès qu'il sera accepté."));
     else if (!/cancel/i.test(m)) toast(L("L'achat n'a pas abouti. Réessayez plus tard."));
   } finally { proBusy = false; box(); }
 }
@@ -247,8 +247,8 @@ async function proRestore() {
   const np = NPUR(); if (!np) return;
   try { await np.restorePurchases(); } catch (e) {}
   await proRefresh();
-  if (isPro()) { applyPrefs(); closeSheet(); render(); toast(L("MoneyOasis Premium retrouvé")); }
-  else toast(L("Aucun achat MoneyOasis Premium trouvé pour ce compte."));
+  if (isPro()) { applyPrefs(); closeSheet(); render(); toast(L("CozyMoney Premium retrouvé")); }
+  else toast(L("Aucun achat CozyMoney Premium trouvé pour ce compte."));
 }
 async function proManage() { const np = NPUR(); if (np) { try { await np.manageSubscriptions(); } catch (e) {} } }
 
@@ -258,7 +258,7 @@ async function proWatch() {
   const was = isPro(); await proRefresh();
   if (was || !isPro() || proBusy) return;
   if ($("#pro-price")) { proBack = null; closeSheet(); }
-  toast(L("Merci ! MoneyOasis Premium est activé."));
+  toast(L("Merci ! CozyMoney Premium est activé."));
 }
 if (NATIVE) {
   setTimeout(proRefresh, 400);

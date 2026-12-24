@@ -250,7 +250,7 @@ function vBilan() {
       <div class="period static"><b>${esc(cap1(monthName(ym)))}</b><small>${esc(statAccLabel(F))} · ${esc(sym(dc))}</small></div>
       <button type="button" class="navb" data-act="bil-month" data-n="1" aria-label="${esc(L("Mois suivant"))}" ${isCur ? "disabled" : ""}>›</button></div>
     <div class="bilan">
-    <div class="print-only bil-head"><b>MoneyOasis</b> · ${esc(L("Bilan de"))} ${esc(monthName(ym))} · ${esc(statAccLabel(F))}</div>
+    <div class="print-only bil-head"><b>CozyMoney</b> · ${esc(L("Bilan de"))} ${esc(monthName(ym))} · ${esc(statAccLabel(F))}</div>
     <h2 class="sr">${L("Résumé du mois, en ")}${esc(plural(dc))}</h2>
     <div class="tiles"><div class="tile"><small>${L("Revenus")}</small><b${cntA(f.rev, "bil:rev", {f: "int"})}>${fmtInt(f.rev)}<span>${esc(sym(dc))}</span></b>${evo(dRev, true)}</div><div class="tile"><small>${L("Dépenses")}</small><b${cntA(f.dep, "bil:dep", {f: "int"})}>${fmtInt(f.dep)}<span>${esc(sym(dc))}</span></b>${evo(dDep, false)}</div>
       <div class="tile"><small>${L("Épargne")}</small><b${cntA(net, "bil:net", {sign: 1, f: "int"})}>${net < 0 ? "−" : "+"}${fmtInt(net)}<span>${esc(sym(dc))}</span></b>${rate != null ? `<small class="evo">${rate} % ${L("des revenus")}</small>` : ""}</div></div>
@@ -339,7 +339,7 @@ function vBilanYear(F, dc) {
       <div class="period static"><b>${yr}</b><small>${esc(statAccLabel(F))} · ${esc(sym(dc))}</small></div>
       <button type="button" class="navb" data-act="bil-year" data-n="1" aria-label="${esc(L("Année suivante"))}" ${isCur ? "disabled" : ""}>›</button></div>
     <div class="bilan">
-    <div class="print-only bil-head"><b>MoneyOasis</b> · ${esc(L("Bilan de l'année"))} ${yr} · ${esc(statAccLabel(F))}</div>
+    <div class="print-only bil-head"><b>CozyMoney</b> · ${esc(L("Bilan de l'année"))} ${yr} · ${esc(statAccLabel(F))}</div>
     <h2 class="sr">${L("Résumé de l'année, en ")}${esc(plural(dc))}</h2>
     <div class="tiles"><div class="tile"><small>${L("Revenus")}</small><b${cntA(f.rev, "bil:rev", {f: "int"})}>${fmtInt(f.rev)}<span>${esc(sym(dc))}</span></b>${evo(pct(f.rev, pf.rev), true)}</div><div class="tile"><small>${L("Dépenses")}</small><b${cntA(f.dep, "bil:dep", {f: "int"})}>${fmtInt(f.dep)}<span>${esc(sym(dc))}</span></b>${evo(pct(f.dep, pf.dep), false)}</div>
       <div class="tile"><small>${L("Épargne")}</small><b${cntA(net, "bil:net", {sign: 1, f: "int"})}>${net < 0 ? "−" : "+"}${fmtInt(net)}<span>${esc(sym(dc))}</span></b>${rate != null ? `<small class="evo">${rate} % ${L("des revenus")}</small>` : ""}</div></div>
@@ -375,7 +375,7 @@ function vModeles() {
 
 let opTag = "", searchAll = true;
 let tab = "accueil", month = today().slice(0, 7), cur = "MAD", filter = "all", query = "", loanFilter = "open", catKind = "dep";
-const TITLES = {daret: L("Daret"), objectif: L("Objectif d'épargne"), zakat: L("Zakat"), accueil: "MoneyOasis", operations: L("Opérations"), recurrentes: L("Opérations récurrentes"), prets: L("Prêts et emprunts"), budgets: L("Budgets"),
+const TITLES = {daret: L("Daret"), objectif: L("Objectif d'épargne"), zakat: L("Zakat"), accueil: "CozyMoney", operations: L("Opérations"), recurrentes: L("Opérations récurrentes"), prets: L("Prêts et emprunts"), budgets: L("Budgets"),
   transfert: L("Changer de téléphone"), synchro: L("Synchro"), stats: L("Statistiques"), verrouillage: L("Verrouillage"), comptes: L("Comptes"), reglages: L("Réglages"), devises: L("Devises et cours"), categories: L("Catégories"), apparence: L("Apparence"), donnees: L("Sauvegarde et import"), rappels: L("Rappels"), bilan: L("Bilan imprimable"), modeles: L("Modèles d'opérations")};
 const PARENT = {recurrentes: "operations", bilan: "stats", daret: "prets", objectif: "budgets"};
 const IN_SETTINGS = ["reglages", "devises", "categories", "apparence", "donnees", "synchro", "transfert", "verrouillage", "rappels", "modeles", "zakat"];
@@ -1188,7 +1188,7 @@ function vStats() {
   else body = `<h2 class="sr">${L("Revenus et dépenses par mois")}</h2><div class="card fsw" ${fsA("months", L("Revenus et dépenses par mois"))}><div class="legend" aria-hidden="true"><span><i style="background:var(--s1)"></i>${L("Revenus")}</span><span><i style="background:var(--s2)"></i>${L("Dépenses")}</span></div>${zoomWrap(svg, "months", L("Revenus et dépenses par mois"))}
       <details class="tbl-more"${fsKey === "months" ? " open" : ""}><summary>${L("Voir le détail en tableau")}</summary><table class="mini"><caption class="sr">${L("Revenus, dépenses et solde par mois, en ")}${esc(word)}</caption><thead><tr><th scope="col">${L("Mois")}</th><th scope="col">${L("Revenus")}</th><th scope="col">${L("Dépenses")}</th><th scope="col">${L("Solde")}</th><th scope="col">${L("Épargne")}</th></tr></thead><tbody>${ms.map((m, i) => `<tr><th scope="row"><button type="button" class="linkbtn" data-act="pick-month" data-m="${m}" aria-label="${esc(monthName(m))}${L(", limiter la période à ce mois")}">${monthName(m, true)}${ms.length > 1 && m.slice(5) === "01" || i === 0 ? " " + m.slice(0, 4) : ""}</button></th><td>${NF.format(data[i].rev / 100)}</td><td>${NF.format(data[i].dep / 100)}</td><td>${NF.format((data[i].rev - data[i].dep) / 100)}</td><td class="${data[i].rev && data[i].rev >= data[i].dep ? "pos" : "neg"}">${data[i].rev ? Math.round((data[i].rev - data[i].dep) / data[i].rev * 100) + " %" : "–"}</td></tr>`).join("")}</tbody></table></details>
       <small class="hint">${L("Choisissez un mois pour limiter la période à ce mois.")}${cut ? L(" Seuls les 12 derniers mois de la période sont affichés.") : ""}</small></div>`;
-  if (!isPro() && (statView === "bal" || statView === "months")) body = proPeek(statView === "bal" ? L("Évolution du solde") : L("Revenus et dépenses par mois"), statView === "bal" ? balanceChart(F) : svg, L("Ce graphique est calculé avec vos opérations. MoneyOasis Premium l'affiche en entier.") + " " + L("La répartition par catégorie reste gratuite."), L("Voir mon graphique avec Premium"), "stats");
+  if (!isPro() && (statView === "bal" || statView === "months")) body = proPeek(statView === "bal" ? L("Évolution du solde") : L("Revenus et dépenses par mois"), statView === "bal" ? balanceChart(F) : svg, L("Ce graphique est calculé avec vos opérations. CozyMoney Premium l'affiche en entier.") + " " + L("La répartition par catégorie reste gratuite."), L("Voir mon graphique avec Premium"), "stats");
   const al = statAccLabel(F);
   return `<div class="bar-line"><button type="button" class="period" data-act="period" aria-label="${esc(presetLabel() + L(", du ") + longDate(range.from) + L(" au ") + longDate(range.to) + L(". Changer"))}"><b>${esc(presetLabel())}</b><small>${esc(rangeShort(range.from, range.to))}</small><span aria-hidden="true">${CHEV}</span></button>
       <button type="button" class="period" data-act="stat-accs" aria-label="${esc(al + L(". Changer"))}"><b>${esc(al)}</b><small>${plur(F.ids.length, L("compte"), L("comptes"))} · ${esc(sym(dc))}</small><span aria-hidden="true">${CHEV}</span></button></div>
@@ -1230,9 +1230,9 @@ function anaView(F, f, dc) {
   if (!cur) {
     const info = pro ? anaInfo(F, f, dc) : null;
     const item = x => { const [t, cl] = info ? info[x.k] : [x.d, ""];
-      return `<li><button type="button" class="menu-b" ${pro ? `data-act="ana" data-v="${x.k}"` : `data-act="pro" data-why="ana"`} aria-label="${esc(x.t + ". " + t + (pro ? "" : ". MoneyOasis Premium"))}">${icChip(x.e)}<span><b>${esc(x.t)}</b><small class="${cl}">${esc(t)}</small></span><span class="chev" aria-hidden="true">${pro ? "›" : `<span class="pro-badge">Premium</span>`}</span></button></li>`; };
+      return `<li><button type="button" class="menu-b" ${pro ? `data-act="ana" data-v="${x.k}"` : `data-act="pro" data-why="ana"`} aria-label="${esc(x.t + ". " + t + (pro ? "" : ". CozyMoney Premium"))}">${icChip(x.e)}<span><b>${esc(x.t)}</b><small class="${cl}">${esc(t)}</small></span><span class="chev" aria-hidden="true">${pro ? "›" : `<span class="pro-badge">Premium</span>`}</span></button></li>`; };
     return `<h2 class="sr">${L("Analyse")}</h2>
-      ${pro ? "" : `<p class="hint ana-free">${L("L'analyse détaillée fait partie de MoneyOasis Premium. Touchez un thème pour en savoir plus.")}</p>`}
+      ${pro ? "" : `<p class="hint ana-free">${L("L'analyse détaillée fait partie de CozyMoney Premium. Touchez un thème pour en savoir plus.")}</p>`}
       <ul class="card plain menu ana-menu">${th.map(item).join("")}
       <li>${pro ? `<a href="#bilan"` : `<button type="button" class="menu-b" data-act="pro" data-why="ana"`}>${icChip("📄")}<span><b>${L("Bilan imprimable")}</b><small>${L("Mois ou année, à imprimer ou enregistrer en PDF")}</small></span><span class="chev" aria-hidden="true">${pro ? "›" : `<span class="pro-badge">Premium</span>`}</span>${pro ? "</a>" : "</button>"}</li>
       <li><a href="#annee" data-act="yr-open">${icChip("🎉")}<span><b>${L("Votre année en résumé")}</b><small>${L("Une carte à partager avec vos chiffres de l'année")}</small></span><span class="chev" aria-hidden="true">›</span></a></li></ul>`;
@@ -1259,7 +1259,7 @@ function vReglages() {
   const SC = {"s:pro": "#b8860b", "s:cur": "#1c8a6a", "s:cat": "#c2571a", "s:rec": "#2a78d6", "s:zak": "#6a4fc4", "s:tpl": "#c79100", "s:app": "#c0398a", "s:lock": "#44566c", "s:bell": "#d4572a", "s:data": "#1b7fa3", "s:move": "#3d7a2e", "s:sync": "#0e7c86"};
   const ico = k => `<span class="chip ic set-ic" style="--cc:${SC[k]}" aria-hidden="true">${svgIcon(k)}</span>`;
   const item = (h, e, t, d) => `<li><a href="#${h}">${ico(e)}<span><b>${t}</b><small>${d}</small></span><span class="chev" aria-hidden="true">›</span></a></li>`;
-  const proBan = `<button type="button" class="pro-ban" data-act="pro" data-why="menu"><span class="pb-i" aria-hidden="true">${svgIcon("s:pro")}</span><span><b>${isPro() ? "MoneyOasis Premium" : L("Passer à MoneyOasis Premium")}</b><small>${isPro() ? L("Actif") : L("Prévisions, aucune limite, personnalisation")}</small></span><span class="chev" aria-hidden="true">›</span></button>`;
+  const proBan = `<button type="button" class="pro-ban" data-act="pro" data-why="menu"><span class="pb-i" aria-hidden="true">${svgIcon("s:pro")}</span><span><b>${isPro() ? "CozyMoney Premium" : L("Passer à CozyMoney Premium")}</b><small>${isPro() ? L("Actif") : L("Prévisions, aucune limite, personnalisation")}</small></span><span class="chev" aria-hidden="true">›</span></button>`;
   const group = (t, rows) => `<h2 class="sec-h">${t}</h2><ul class="card plain menu">${rows.join("")}</ul>`;
   return proBan + group(L("Mon argent"), [
     item("devises", "s:cur", L("Devises et cours"), `${plur(ncur, L("devise"), L("devises"))}${L(", référence : ")}${esc(L(curOf(base()).name))}`),
@@ -1317,23 +1317,23 @@ function vApparence() {
       <small class="hint" id="zoom-hint" style="margin-top:0">${L("Désactivé, seuls les graphiques s'agrandissent (pincer, ou boutons + et −). Activez-le si vous avez besoin d'agrandir le texte. Dans l'application Claude, c'est elle qui décide du zoom de la page.")}</small></fieldset>
   </form>`;
 }
-/* changer de téléphone : les données passent par un fichier de sauvegarde, MoneyOasis Premium par le compte Apple ou Google */
+/* changer de téléphone : les données passent par un fichier de sauvegarde, CozyMoney Premium par le compte Apple ou Google */
 function vTransfert() {
   const step = (n, t, body) => `<li class="tr-step"><span class="tr-n" aria-hidden="true">${n}</span><div><b>${t}</b>${body}</div></li>`;
-  const mail = typeof SUPPORT_MAIL === "string" && SUPPORT_MAIL ? `<a class="link" href="mailto:${esc(SUPPORT_MAIL)}?subject=${encodeURIComponent("MoneyOasis Premium")}">${esc(SUPPORT_MAIL)}</a>` : `<a class="link" href="${PRO_PRIVACY}" target="_blank" rel="noopener">${L("l'adresse indiquée dans la politique de confidentialité")}</a>`;
+  const mail = typeof SUPPORT_MAIL === "string" && SUPPORT_MAIL ? `<a class="link" href="mailto:${esc(SUPPORT_MAIL)}?subject=${encodeURIComponent("CozyMoney Premium")}">${esc(SUPPORT_MAIL)}</a>` : `<a class="link" href="${PRO_PRIVACY}" target="_blank" rel="noopener">${L("l'adresse indiquée dans la politique de confidentialité")}</a>`;
   return backLink("reglages") + `<p class="hint" style="margin:2px 2px 10px">${L("Vos données sont enregistrées sur ce téléphone, pas sur un serveur : pour les retrouver sur un nouveau téléphone, on les emporte dans un fichier de sauvegarde.")}</p>
     <h2 class="sec-h">${L("Sur l'ancien téléphone")}</h2>
     <ol class="card plain tr-steps">
-      ${step(1, L("Préparer le transfert"), `<p class="hint">${L("MoneyOasis crée un fichier qui contient tout : comptes, opérations, catégories, budgets, prêts, daret, récurrences et photos des tickets.")}</p><button type="button" class="btn" data-act="transfer-prep">${L("Préparer le transfert")}</button>`)}
+      ${step(1, L("Préparer le transfert"), `<p class="hint">${L("CozyMoney crée un fichier qui contient tout : comptes, opérations, catégories, budgets, prêts, daret, récurrences et photos des tickets.")}</p><button type="button" class="btn" data-act="transfer-prep">${L("Préparer le transfert")}</button>`)}
       ${step(2, L("Envoyer le fichier vers le nouveau téléphone"), `<p class="hint">${L("Par e-mail, par messagerie, ou en l'enregistrant dans un espace de stockage en ligne.")}${P.lastBackup ? " " + L("Dernière sauvegarde : ") + longDate(P.lastBackup) + "." : ""}</p>`)}
     </ol>
     <h2 class="sec-h">${L("Sur le nouveau téléphone")}</h2>
     <ol class="card plain tr-steps" start="3">
-      ${step(3, L("Installer MoneyOasis et restaurer le fichier"), `<p class="hint">${L("Ouvrez cette page sur le nouveau téléphone (Réglages › Changer de téléphone), puis choisissez le fichier reçu.")}</p>
-        <p class="tr-warn" role="note">⚠️ ${L("La restauration remplace tout ce qui se trouve déjà dans MoneyOasis sur ce téléphone. Faites-la avant de saisir de nouvelles opérations.")}</p>
+      ${step(3, L("Installer CozyMoney et restaurer le fichier"), `<p class="hint">${L("Ouvrez cette page sur le nouveau téléphone (Réglages › Changer de téléphone), puis choisissez le fichier reçu.")}</p>
+        <p class="tr-warn" role="note">⚠️ ${L("La restauration remplace tout ce qui se trouve déjà dans CozyMoney sur ce téléphone. Faites-la avant de saisir de nouvelles opérations.")}</p>
         <label class="filebtn"><input type="file" id="backup-file" accept=".json,application/json"><span class="btn ghost">${L("Restaurer une sauvegarde (fichier .json)…")}</span></label>`)}
-      ${NATIVE ? step(4, L("Retrouver MoneyOasis Premium"), `<p class="hint">${PLATFORM === "android" ? L("Utilisez le même compte Google que sur l'ancien téléphone : MoneyOasis Premium revient tout seul à l'ouverture. Sinon, touchez « Restaurer mes achats ».") : L("Utilisez le même identifiant Apple que sur l'ancien téléphone : MoneyOasis Premium revient tout seul à l'ouverture. Sinon, touchez « Restaurer mes achats ».")}</p>
-        ${isPro() ? `<p class="pro-on">✓ ${L("MoneyOasis Premium est actif")}.</p>` : `<button type="button" class="btn ghost" data-act="pro-restore">${L("Restaurer mes achats")}</button>`}`) : ""}
+      ${NATIVE ? step(4, L("Retrouver CozyMoney Premium"), `<p class="hint">${PLATFORM === "android" ? L("Utilisez le même compte Google que sur l'ancien téléphone : CozyMoney Premium revient tout seul à l'ouverture. Sinon, touchez « Restaurer mes achats ».") : L("Utilisez le même identifiant Apple que sur l'ancien téléphone : CozyMoney Premium revient tout seul à l'ouverture. Sinon, touchez « Restaurer mes achats ».")}</p>
+        ${isPro() ? `<p class="pro-on">✓ ${L("CozyMoney Premium est actif")}.</p>` : `<button type="button" class="btn ghost" data-act="pro-restore">${L("Restaurer mes achats")}</button>`}`) : ""}
     </ol>
     ${NATIVE ? `<h2 class="sec-h">${L("Passer à un téléphone d'une autre marque")}</h2>
     <div class="card"><p class="hint" style="margin:0">${L("Vos données passent sans problème avec le fichier de sauvegarde. L'abonnement ou l'achat à vie, lui, reste attaché au magasin d'applications où il a été payé : il ne peut pas être transféré vers un autre magasin.")} ${L("Écrivez-nous à")} ${mail} ${L("en indiquant votre ancien et votre nouveau téléphone : nous vous offrirons la période qu'il vous restait.")}</p></div>` : ""}`;
@@ -1346,16 +1346,16 @@ function vDonnees() {
       <p class="hint">${L("Un fichier de sauvegarde contient tout : comptes, opérations, catégories, budgets, prêts et récurrences. Gardez-le en lieu sûr pour restaurer vos données sur un autre appareil ou après une erreur.")} <a class="link" href="#transfert">${L("Vous changez de téléphone ?")}</a></p>
       <p style="margin:0;font-size:13px">${L("Dernière sauvegarde : ")}<b>${P.lastBackup ? longDate(P.lastBackup) : L("jamais")}</b></p>
       ${canCloud() ? `<button type="button" class="btn" data-act="cloud-backup">${L("Enregistrer dans")} ${cloudName()}…</button>
-      <p class="hint">${IS_APPLE ? L("La première fois, choisissez « Enregistrer dans Fichiers », puis iCloud Drive, et créez un dossier MoneyOasis. Les fois suivantes, l'iPhone repropose ce dossier.") : L("Choisissez l'application de stockage où garder le fichier.")}</p>` : ""}
+      <p class="hint">${IS_APPLE ? L("La première fois, choisissez « Enregistrer dans Fichiers », puis iCloud Drive, et créez un dossier CozyMoney. Les fois suivantes, l'iPhone repropose ce dossier.") : L("Choisissez l'application de stockage où garder le fichier.")}</p>` : ""}
       <button type="button" class="btn${canCloud() ? " ghost" : ""}" data-act="backup">${L("Enregistrer une sauvegarde sur l'appareil")}</button>
       <label class="check"><input type="checkbox" id="pdaily" ${P.daily ? "checked" : ""} aria-describedby="daily-hint"><span><b>${L("Rappel de sauvegarde quotidienne")}</b></span></label>
-      <small class="hint" id="daily-hint" style="margin-top:-4px">${L("Chaque jour où vous ouvrez MoneyOasis, l'Accueil propose d'enregistrer la sauvegarde en un geste.") + (NATIVE ? "" : " " + L("Une appli web ne peut pas l'enregistrer toute seule : votre confirmation reste nécessaire."))}</small>
+      <small class="hint" id="daily-hint" style="margin-top:-4px">${L("Chaque jour où vous ouvrez CozyMoney, l'Accueil propose d'enregistrer la sauvegarde en un geste.") + (NATIVE ? "" : " " + L("Une appli web ne peut pas l'enregistrer toute seule : votre confirmation reste nécessaire."))}</small>
       <label class="filebtn"><input type="file" id="backup-file" accept=".json,application/json"><span class="btn ghost">${L("Restaurer une sauvegarde (fichier .json)…")}</span></label>
     </div>
     <h2 class="sec-h">${L("Sauvegardes automatiques")}</h2>
     <div class="card" style="display:flex;flex-direction:column;gap:8px">
-      ${NATIVE ? `<label class="check"><input type="checkbox" id="pautocopy" ${P.autoCopy !== false ? "checked" : ""}><span><b>${L("Copie quotidienne dans Fichiers")}</b></span></label><p class="hint">${L("Cette copie n'est pas protégée par le code de MoneyOasis : toute personne qui ouvre les fichiers du téléphone peut la lire.")}</p><p class="hint">${IS_APPLE ? L("Chaque jour, MoneyOasis range une sauvegarde complète dans l'app Fichiers › Sur mon iPhone › MoneyOasis (14 derniers jours). Elle est aussi incluse dans la sauvegarde iCloud de l'iPhone.") : L("Chaque jour, MoneyOasis range une sauvegarde complète dans le dossier Documents › MoneyOasis du téléphone (14 derniers jours). Copiez-la de temps en temps sur Drive ou un ordinateur.")}${P.autoDoc ? " " + L("Dernière copie : ") + longDate(P.autoDoc) + "." : ""}</p>` : ""}
-      <p class="hint">${L("MoneyOasis garde une copie de vos données par jour sur cet appareil, pendant 10 jours, en plus de la copie principale. Une mise à jour de l'appli n'efface pas vos données.")}</p>
+      ${NATIVE ? `<label class="check"><input type="checkbox" id="pautocopy" ${P.autoCopy !== false ? "checked" : ""}><span><b>${L("Copie quotidienne dans Fichiers")}</b></span></label><p class="hint">${L("Cette copie n'est pas protégée par le code de CozyMoney : toute personne qui ouvre les fichiers du téléphone peut la lire.")}</p><p class="hint">${IS_APPLE ? L("Chaque jour, CozyMoney range une sauvegarde complète dans l'app Fichiers › Sur mon iPhone › CozyMoney (14 derniers jours). Elle est aussi incluse dans la sauvegarde iCloud de l'iPhone.") : L("Chaque jour, CozyMoney range une sauvegarde complète dans le dossier Documents › CozyMoney du téléphone (14 derniers jours). Copiez-la de temps en temps sur Drive ou un ordinateur.")}${P.autoDoc ? " " + L("Dernière copie : ") + longDate(P.autoDoc) + "." : ""}</p>` : ""}
+      <p class="hint">${L("CozyMoney garde une copie de vos données par jour sur cet appareil, pendant 10 jours, en plus de la copie principale. Une mise à jour de l'appli n'efface pas vos données.")}</p>
       ${snaps.length ? `<ul class="rows">${snaps.slice().reverse().map(d => `<li class="row">${icChip("⏳")}<span class="t"><b>${esc(cap1(longDate(d)))}</b></span><button type="button" class="btn ghost sm" data-act="snap-restore" data-d="${d}" aria-label="${esc(L("Restaurer la copie du") + " " + longDate(d))}">${L("Restaurer")}</button></li>`).join("")}</ul>` : `<p class="empty" style="padding:8px">${L("Aucune copie pour l'instant.")}</p>`}
     </div>
     <h2 class="sec-h">${L("Importer et exporter")}</h2>

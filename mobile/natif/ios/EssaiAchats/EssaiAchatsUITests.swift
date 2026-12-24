@@ -1,4 +1,4 @@
-// MoneyOasis : essai des achats Premium dans le simulateur iPhone, avec le magasin d'essai de Xcode.
+// CozyMoney : essai des achats Premium dans le simulateur iPhone, avec le magasin d'essai de Xcode.
 // Aucun compte Apple, aucun produit dans App Store Connect, rien de réel n'est acheté.
 // Le test pilote la vraie appli (mêmes écrans, même module d'achat @capgo/native-purchases, StoreKit 2)
 // et joue le rôle du magasin : achat, achat fait sur un autre appareil, résiliation, expiration, remboursement, « Demander l'achat ».
@@ -14,7 +14,7 @@ final class EssaiAchatsUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
-        magasin = try SKTestSession(configurationFileNamed: "MoneyOasis")
+        magasin = try SKTestSession(configurationFileNamed: "CozyMoney")
         magasin.resetToDefaultState()
         magasin.disableDialogs = true
         magasin.clearTransactions()
@@ -72,8 +72,8 @@ final class EssaiAchatsUITests: XCTestCase {
         try magasin.expireSubscription(productIdentifier: annuel)
         relancer()
         ouvrirReglages()
-        toucher("Passer à MoneyOasis Premium")
-        attendre("S'abonner à MoneyOasis Premium")
+        toucher("Passer à CozyMoney Premium")
+        attendre("S'abonner à CozyMoney Premium")
         XCTAssertFalse(element("Essayer gratuitement").exists, "l'essai gratuit est encore proposé alors qu'il a déjà servi")
         photo("apres-expiration")
     }
@@ -94,7 +94,7 @@ final class EssaiAchatsUITests: XCTestCase {
 
         let achat = try XCTUnwrap(magasin.allTransactions().first { $0.productIdentifier == aVie }, "achat à vie absent du magasin d'essai")
         try magasin.refundTransaction(identifier: numericCast(achat.identifier))
-        attendre("Passer à MoneyOasis Premium")
+        attendre("Passer à CozyMoney Premium")
     }
 
     /// Rien à restaurer, puis un achat fait ailleurs (autre appareil, code) : Premium arrive tout seul, et à l'ouverture suivante.
@@ -102,7 +102,7 @@ final class EssaiAchatsUITests: XCTestCase {
         lancer()
         ouvrirOffre()
         toucher("Restaurer mes achats")
-        message("Aucun achat MoneyOasis Premium")
+        message("Aucun achat CozyMoney Premium")
 
         try magasin.buyProduct(productIdentifier: aVie)
         attendre("Actif")
@@ -121,7 +121,7 @@ final class EssaiAchatsUITests: XCTestCase {
         toucher("Essayer gratuitement pendant 1 mois")
         photo("achat-en-attente")
         message("Achat en attente de validation")
-        attendre("Passer à MoneyOasis Premium")
+        attendre("Passer à CozyMoney Premium")
 
         let achat = try XCTUnwrap(magasin.allTransactions().first { $0.productIdentifier == annuel }, "demande d'achat absente du magasin d'essai")
         try magasin.approveAskToBuyTransaction(identifier: numericCast(achat.identifier))
@@ -135,7 +135,7 @@ final class EssaiAchatsUITests: XCTestCase {
         ouvrirOffre()
         toucher("Essayer gratuitement pendant 1 mois")
         message("pas abouti")
-        attendre("Passer à MoneyOasis Premium")
+        attendre("Passer à CozyMoney Premium")
     }
 
     // MARK: - Outils
@@ -154,13 +154,13 @@ final class EssaiAchatsUITests: XCTestCase {
 
     private func ouvrirReglages() {
         toucher("Réglages", .link)
-        attendre("MoneyOasis Premium")
+        attendre("CozyMoney Premium")
         sleep(1)
     }
 
     private func ouvrirOffre() {
         ouvrirReglages()
-        toucher("Passer à MoneyOasis Premium")
+        toucher("Passer à CozyMoney Premium")
         attendre("Voyez venir la fin du mois")
     }
 

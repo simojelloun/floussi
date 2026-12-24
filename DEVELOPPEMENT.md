@@ -1,4 +1,4 @@
-# MoneyOasis — guide de développement
+# CozyMoney — guide de développement
 
 Ce guide explique comment le code est organisé et comment ajouter une fonctionnalité sans rien casser.
 L'appli reste **sans serveur et sans compilation** : les fichiers sont servis tels quels (GitHub Pages).
@@ -29,7 +29,7 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 | `preferences.js` | réglages de l'appareil (`P`, clé `carnet-prefs`) : thème, langue, couleurs |
 | `icones.js` | icônes au trait des catégories (données) |
 | `devises-categories.js` | couleurs et groupes d'icônes |
-| `pro.js` | abonnement MoneyOasis Premium (achat dans l'appli installée ; sur le web, version gratuite, Premium seulement avec le code d'accès personnel dont l'empreinte est `WEB_KEY`) |
+| `pro.js` | abonnement CozyMoney Premium (achat dans l'appli installée ; sur le web, version gratuite, Premium seulement avec le code d'accès personnel dont l'empreinte est `WEB_KEY`) |
 | `donnees.js` | **structure des données `S`, migration, enregistrement** (localStorage, IndexedDB, fichier natif) |
 | `calculs.js` | soldes, flux, budgets, prêts |
 | `recurrentes.js` | échéances, payée / impayée |
@@ -56,7 +56,7 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 ## 2. Les règles d'or
 
 1. **Ne jamais changer l'emplacement des données** : `localStorage` `carnet-comptes-v1` et `carnet-prefs`, base IndexedDB `flousi`, fichier natif `floussi/donnees.json`. Sinon les données des utilisateurs ne sont plus retrouvées. (Vérifié par `npm test`.)
-   L'appli s'appelle **MoneyOasis** depuis décembre 2026 (avant : Floussi). Seuls les textes visibles ont changé : dossiers privés, identifiants des achats (`floussi_pro…`), identifiant de l'appli, adresse `floussi://`, module `FloussiSync` et adresse du site gardent l'ancien nom. Ne pas les renommer.
+   L'appli s'appelle **CozyMoney** depuis décembre 2026 (avant : Floussi, puis MoneyOasis). Seuls les textes visibles ont changé : dossiers privés, identifiants des achats (`floussi_pro…`), identifiant de l'appli, adresse `floussi://`, module `FloussiSync` et adresse du site gardent l'ancien nom. Ne pas les renommer.
 2. **Ajouter des champs aux données, ne jamais en retirer ni en renommer.** Toute nouvelle donnée doit avoir une valeur par défaut dans `migrate()` (`js/donnees.js`), pour que les anciennes sauvegardes s'ouvrent.
 3. **Tout texte visible s'écrit `L("texte en français")`** et reçoit sa traduction anglaise, espagnole et arabe dans `js/traductions.js`. (Vérifié par `npm test`.) Une phrase qui contient un nom ou un nombre s'écrit d'un seul bloc avec `Lf("Supprimer la catégorie « {n} » ?", {n: nom})` : ne pas coller des morceaux de phrase, l'ordre des mots change d'une langue à l'autre.
 4. **Un nouveau fichier `js/` s'ajoute dans `index.html` ET dans `FILES` de `sw.js`.** Le code exécuté au chargement d'un fichier ne doit utiliser que ce qui est défini avant lui. (Vérifié par `npm test`.)

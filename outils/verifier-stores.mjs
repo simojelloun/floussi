@@ -1,4 +1,4 @@
-// MoneyOasis : contrôle avant d'envoyer l'appli à l'App Store et à Google Play.
+// CozyMoney : contrôle avant d'envoyer l'appli à l'App Store et à Google Play.
 // À lancer à la main :  node outils/verifier-stores.mjs
 // (Ce contrôle n'est pas lancé par les tests GitHub : il signale ce qu'il VOUS reste à remplir.)
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -30,7 +30,7 @@ ok.push("Textes de l'appli : aucune mention d'une plateforme concurrente sans co
 
 // 4. Achats : tout ce qu'Apple vérifie sur l'écran d'abonnement
 for (const [motif, nom] of [[/pro-restore/, "bouton « Restaurer mes achats »"], [/PRO_TERMS/, "lien Conditions d'utilisation"], [/PRO_PRIVACY/, "lien Confidentialité"], [/renouvelé automatiquement/, "mention du renouvellement automatique"]])
-  (motif.test(pro) ? ok : bloquant).push(`Écran MoneyOasis Premium : ${nom}${motif.test(pro) ? " présent." : " MANQUE."}`);
+  (motif.test(pro) ? ok : bloquant).push(`Écran CozyMoney Premium : ${nom}${motif.test(pro) ? " présent." : " MANQUE."}`);
 
 // 5. Réglages de la version installée
 const cap = JSON.parse(lire("mobile/capacitor.config.json") || "{}"), pkg = JSON.parse(lire("mobile/package.json") || "{}");

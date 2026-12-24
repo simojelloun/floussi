@@ -1,4 +1,4 @@
-# MoneyOasis : ajoute une fois la cible « FloussiWidgetExtension » (widget de l'écran d'accueil) au projet Xcode,
+# CozyMoney : ajoute une fois la cible « FloussiWidgetExtension » (widget de l'écran d'accueil) au projet Xcode,
 # à la place des étapes faites à la main dans Xcode (voir WIDGET.md).
 # Usage (depuis mobile/) :  gem install --user-install xcodeproj   puis   npm run widget-ios
 # Le script peut être relancé sans risque : la cible n'est créée qu'une fois ; à chaque passage il ajoute
@@ -38,7 +38,7 @@ def creer_widget(projet, app)
   dossier = File.join(RACINE, NOM)
   FileUtils.mkdir_p(dossier)
   File.write(File.join(dossier, "#{NOM}Bundle.swift"), <<~SWIFT)
-    // Point d'entrée du widget MoneyOasis (le widget lui-même est dans FloussiWidget.swift, recopié par « npm run mettre-a-jour »).
+    // Point d'entrée du widget CozyMoney (le widget lui-même est dans FloussiWidget.swift, recopié par « npm run mettre-a-jour »).
     import SwiftUI
     import WidgetKit
 
@@ -88,7 +88,7 @@ def creer_widget(projet, app)
     s["PRODUCT_BUNDLE_IDENTIFIER"] = "#{APP_ID}.#{NOM}"
     s["INFOPLIST_FILE"] = "#{NOM}/Info.plist"
     s["GENERATE_INFOPLIST_FILE"] = "YES"
-    s["INFOPLIST_KEY_CFBundleDisplayName"] = "MoneyOasis"
+    s["INFOPLIST_KEY_CFBundleDisplayName"] = "CozyMoney"
     s["INFOPLIST_KEY_NSHumanReadableCopyright"] = ""
     s["CODE_SIGN_ENTITLEMENTS"] = "#{NOM}/#{NOM}.entitlements"
     s["CODE_SIGN_STYLE"] = "Automatic"

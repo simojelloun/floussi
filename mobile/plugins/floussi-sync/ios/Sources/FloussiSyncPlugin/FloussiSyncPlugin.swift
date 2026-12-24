@@ -3,7 +3,7 @@ import CloudKit
 import Foundation
 import UIKit
 
-/// Fichiers de synchronisation de MoneyOasis dans la base PRIVÉE iCloud de l'utilisateur (CloudKit).
+/// Fichiers de synchronisation de CozyMoney dans la base PRIVÉE iCloud de l'utilisateur (CloudKit).
 /// Un enregistrement « Fichier » par fichier, dans une zone à part ; le contenu est compressé dans une pièce jointe.
 /// Codes d'erreur attendus par js/synchro.js : offline, noaccount, quota, setup, error.
 @objc(FloussiSyncPlugin)

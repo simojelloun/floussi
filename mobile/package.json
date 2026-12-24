@@ -2,7 +2,7 @@
   "name": "floussi-app",
   "version": "1.0.0",
   "private": true,
-  "description": "MoneyOasis — version installable (Google Play et App Store). Le code de l'appli vient du dossier parent (copié dans www/ par « npm run copier-web »).",
+  "description": "CozyMoney — version installable (Google Play et App Store). Le code de l'appli vient du dossier parent (copié dans www/ par « npm run copier-web »).",
   "scripts": {
     "preparer-android": "npm run copier-web && npx cap add android && node scripts/configurer-natif.mjs && npx capacitor-assets generate --android && npx cap sync android",
     "preparer-ios": "npm run copier-web && npx cap add ios && node scripts/configurer-natif.mjs && npx capacitor-assets generate --ios && npx cap sync ios",

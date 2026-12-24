@@ -1,4 +1,4 @@
-// ===== MoneyOasis : widget de l'écran d'accueil (ajouté par mobile/scripts/configurer-natif.mjs) =====
+// ===== CozyMoney : widget de l'écran d'accueil (ajouté par mobile/scripts/configurer-natif.mjs) =====
 // L'appli écrit Documents/floussi/widget.json ; on le recopie dans le groupe d'applis partagé avec le widget,
 // puis on demande au widget de se redessiner. Sans le groupe d'applis (pas encore activé dans Xcode), rien ne se passe.
 extension AppDelegate {

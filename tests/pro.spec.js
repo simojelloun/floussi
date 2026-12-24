@@ -1,4 +1,4 @@
-// MoneyOasis Premium : abonnement dans l'appli installée (module d'achat simulé). Sur le web, tout reste gratuit.
+// CozyMoney Premium : abonnement dans l'appli installée (module d'achat simulé). Sur le web, tout reste gratuit.
 const { test, expect } = require("@playwright/test");
 const { jourFixe, ouvrir, commencer, toast, sansErreur } = require("./aide");
 
@@ -40,7 +40,7 @@ test("sur le web sans code : version gratuite, Premium ne s'y achète pas, un ma
   await page.keyboard.press("Escape");
   await page.evaluate(() => { location.hash = "reglages"; });
   await page.click("#view .pro-ban");
-  await expect(page.locator("#sheet")).toContainText("s'achète dans l'appli MoneyOasis pour iPhone ou Android");
+  await expect(page.locator("#sheet")).toContainText("s'achète dans l'appli CozyMoney pour iPhone ou Android");
   await expect(page.locator("#pro-buy")).toHaveCount(0);
   await expect(page.locator('#sheet [data-act="pro-restore"]')).toHaveCount(0);
   await page.locator("#sheet .pro-codebox summary").click();
@@ -72,7 +72,7 @@ test("appli installée sans abonnement : outils avancés verrouillés, la saisie
   await expect(page.locator("#sheet .pro-lock")).toHaveCount(3); // répartition, étiquettes, photo
   await expect(page.locator("#f-split")).toHaveCount(0);
   await page.click('#sheet [data-why="split"]');
-  await expect(page.locator("#sheet-title")).toHaveText(/MoneyOasis Premium/);
+  await expect(page.locator("#sheet-title")).toHaveText(/CozyMoney Premium/);
   await expect(page.locator("#pro-price")).toContainText("7,99 €");
   await expect(page.locator("#sheet")).toContainText("Restaurer mes achats");
   await expect(page.locator("#sheet a", { hasText: "Conditions d'utilisation" })).toHaveCount(1);
@@ -89,7 +89,7 @@ test("s'abonner débloque tout de suite, sans perdre la saisie", async ({ page }
   await page.locator("#f-more summary").click();
   await page.click('#sheet [data-why="photo"]');
   await page.click("#pro-buy");
-  await expect.poll(() => toast(page)).toContain("MoneyOasis Premium est activé");
+  await expect.poll(() => toast(page)).toContain("CozyMoney Premium est activé");
   expect(await page.evaluate(() => isPro())).toBe(true);
   expect(await page.evaluate(() => __appels.find(a => a[0] === "achat")[1])).toMatchObject({productIdentifier: "floussi_pro_annuel", productType: "subs"});
   await expect(page.locator("#f-amt")).toHaveValue("42");
@@ -137,7 +137,7 @@ test("vues réservées : prévisions, analyse, bilan ; l'import CSV est gratuit"
   await expect(page.locator('#view .ana-menu [data-act="pro"][data-why="ana"]')).toHaveCount(7);
   await expect(page.locator('#view [data-act="ana"]')).toHaveCount(0);
   await page.locator('#view .ana-menu [data-act="pro"]').first().click();
-  await expect(page.locator("#sheet")).toContainText("MoneyOasis Premium");
+  await expect(page.locator("#sheet")).toContainText("CozyMoney Premium");
   await page.keyboard.press("Escape");
   await page.evaluate(() => { location.hash = "bilan"; });
   await expect(page.locator("#view .pro-teaser")).toContainText("Bilan du mois");
@@ -241,7 +241,7 @@ test("version gratuite : la première daret se crée sans Premium", async ({ pag
   await page.evaluate(() => { location.hash = "prets"; });
   await expect(page.locator('#view [data-act="dar-new"]')).toBeVisible();
   await page.click('#view [data-act="dar-new"]');
-  await expect(page.locator("#sheet-title")).not.toHaveText(/MoneyOasis Premium/);
+  await expect(page.locator("#sheet-title")).not.toHaveText(/CozyMoney Premium/);
   sansErreur(page);
 });
 
@@ -270,7 +270,7 @@ test("sans essai : bouton « S'abonner »", async ({ page }) => {
   await natif(page, { essai: false });
   await page.evaluate(() => { location.hash = "reglages"; });
   await page.click('[data-act="pro"]');
-  await expect(page.locator("#pro-buy")).toContainText("S'abonner à MoneyOasis Premium");
+  await expect(page.locator("#pro-buy")).toContainText("S'abonner à CozyMoney Premium");
   await expect(page.locator("#pro-buy")).toContainText("7,99 € par an");
   sansErreur(page);
 });
@@ -286,7 +286,7 @@ test("achat à vie : un seul paiement, Premium sans date de fin ni abonnement à
   await expect(page.locator('.pro-plan[data-plan="vie"]')).toHaveAttribute("aria-checked", "true");
   await expect(page.locator("#pro-buy")).toContainText("Acheter à vie");
   await page.click("#pro-buy");
-  await expect.poll(() => toast(page)).toContain("MoneyOasis Premium est activé");
+  await expect.poll(() => toast(page)).toContain("CozyMoney Premium est activé");
   expect(await page.evaluate(() => __appels.find(a => a[0] === "achat")[1])).toMatchObject({productIdentifier: "floussi_pro_a_vie", productType: "inapp"});
   expect(await page.evaluate(() => [isPro(), P.pro.life, P.pro.until])).toEqual([true, 1, ""]);
   await page.click('[data-act="pro"]');
@@ -297,7 +297,7 @@ test("achat à vie : un seul paiement, Premium sans date de fin ni abonnement à
   sansErreur(page);
 });
 
-test("changer de téléphone : lien depuis MoneyOasis Premium, restaurer, cas iPhone vers Android", async ({ page }) => {
+test("changer de téléphone : lien depuis CozyMoney Premium, restaurer, cas iPhone vers Android", async ({ page }) => {
   await natif(page);
   await page.evaluate(() => { location.hash = "reglages"; });
   await page.click('[data-act="pro"][data-why="menu"]');
@@ -325,7 +325,7 @@ test("version gratuite : un compte dans une 3e devise ouvre l'offre Premium", as
   await page.evaluate(() => { const s = document.getElementById("f-cur"); s.value = "GBP"; s.dispatchEvent(new Event("change", {bubbles: true})); });
   await page.fill("#f-newrate", "12,8");
   await page.click('#sheet button[type="submit"]');
-  await expect(page.locator("#sheet")).toContainText("MoneyOasis Premium");
+  await expect(page.locator("#sheet")).toContainText("CozyMoney Premium");
   expect(await page.evaluate(() => S.meta.currencies.length)).toBe(2);
   expect(await page.evaluate(() => S.meta.accounts.length)).toBe(1);
   expect(page.erreurs).toEqual([]);
@@ -342,7 +342,7 @@ test("accueil : la carte de fin de mois s'affiche les premiers jours du mois et 
   await expect(carte.locator(".eom-r li")).not.toHaveCount(0);
   await expect(carte).toContainText("Bilan complet en PDF");
   await carte.locator('[data-act="pro"]').click();
-  await expect(page.locator("#sheet")).toContainText("MoneyOasis Premium");
+  await expect(page.locator("#sheet")).toContainText("CozyMoney Premium");
   await page.keyboard.press("Escape");
   await carte.locator('[data-act="eom-later"]').click();
   await expect(page.locator("#view .eom")).toHaveCount(0);
@@ -362,11 +362,11 @@ test("accueil : pas de carte de fin de mois pour un abonné", async ({ page }) =
 test("réglages : bandeau Premium en tête et trois groupes", async ({ page }) => {
   await natif(page);
   await page.evaluate(() => { location.hash = "reglages"; });
-  await expect(page.locator("#view .pro-ban")).toContainText("Passer à MoneyOasis Premium");
+  await expect(page.locator("#view .pro-ban")).toContainText("Passer à CozyMoney Premium");
   await expect(page.locator("#view h2.sec-h")).toHaveText(["Mon argent", "Mes données", "L'appli"]);
   await expect(page.locator("#view .menu a")).toHaveCount(10);
   await page.click("#view .pro-ban");
-  await expect(page.locator("#sheet")).toContainText("MoneyOasis Premium");
+  await expect(page.locator("#sheet")).toContainText("CozyMoney Premium");
   sansErreur(page);
 });
 
@@ -381,7 +381,7 @@ test("Premium actif : chaque ligne de l'écran mène à l'outil débloqué", asy
   await expect(page.locator('[data-act="statview"][data-v="bal"]')).toHaveAttribute("aria-pressed", "true");
   await ouvrirPremium();
   await page.click('#sheet [data-act="pro-go"][data-h="accueil"]');
-  await expect(page.locator("#title")).toHaveText("MoneyOasis");
+  await expect(page.locator("#title")).toHaveText("CozyMoney");
   await expect(page.locator("#view .fc")).toBeInViewport();
   await ouvrirPremium();
   await page.click('#sheet [data-act="pro-go"][data-h="bilan"]');
@@ -397,7 +397,7 @@ test("accueil : la couronne Premium ne s'affiche que si Premium est actif, et ou
   await expect(page.locator("#pro-mark")).toBeHidden();
   await natif(page, { actif: true });
   await expect(page.locator("#pro-mark")).toBeVisible();
-  await expect(page.locator("#pro-mark")).toHaveAttribute("aria-label", "MoneyOasis Premium est actif");
+  await expect(page.locator("#pro-mark")).toHaveAttribute("aria-label", "CozyMoney Premium est actif");
   await page.click("#pro-mark");
   await expect(page.locator("#sheet .pro-act")).toContainText("Premium est actif");
   await page.keyboard.press("Escape");
@@ -420,7 +420,7 @@ test("essai déjà utilisé : pas d'essai promis, simple abonnement", async ({ p
   await natif(page, { dejaEssaye: true });
   await page.evaluate(() => { location.hash = "reglages"; });
   await page.click('[data-act="pro"]');
-  await expect(page.locator("#pro-buy")).toContainText("S'abonner à MoneyOasis Premium");
+  await expect(page.locator("#pro-buy")).toContainText("S'abonner à CozyMoney Premium");
   await expect(page.locator("#pro-buy")).toContainText("7,99 € par an");
   await expect(page.locator("#pro-buy")).not.toContainText("Essayer gratuitement");
   await expect(page.locator('.pro-plan[data-plan="an"]')).toContainText("Renouvelé chaque année");
@@ -438,7 +438,7 @@ test("achat en attente d'accord : message clair, puis Premium dès que le magasi
   // l'accord arrive : le magasin prévient l'appli, qui active Premium et referme l'offre
   await page.evaluate(() => { __achats = [{productIdentifier: "floussi_pro_annuel", isActive: true, expirationDate: new Date(Date.now() + 2e10).toISOString(), subscriptionState: "subscribed", willCancel: false}]; __emettre(__achats[0]); });
   await expect.poll(() => page.evaluate(() => isPro())).toBe(true);
-  await expect.poll(() => toast(page)).toContain("MoneyOasis Premium est activé");
+  await expect.poll(() => toast(page)).toContain("CozyMoney Premium est activé");
   await expect(page.locator("#wrap")).toBeHidden();
   await expect(page.locator("#view .pro-ban")).toContainText("Actif");
   sansErreur(page);

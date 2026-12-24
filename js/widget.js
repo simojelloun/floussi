@@ -8,8 +8,8 @@ const WIDGET_FILE = "floussi/widget.json";
 function widgetData() {
   const t = curTheme();
   const w = {v: 1, at: Date.now(), rtl: LANG === "ar", accent: t.l[0],
-    title: L("Solde"), add: L("+ Dépense"), open: L("Ouvrir MoneyOasis")};
-  if (demo || !S) return {...w, hidden: true, note: L("Ouvrir MoneyOasis")};
+    title: L("Solde"), add: L("+ Dépense"), open: L("Ouvrir CozyMoney")};
+  if (demo || !S) return {...w, hidden: true, note: L("Ouvrir CozyMoney")};
   // code de verrouillage activé : le solde ne doit pas être lisible sur l'écran d'accueil
   if (LOCK()) return {...w, hidden: true, note: L("Solde masqué : code activé")};
   const lines = usedCurs().slice(0, 3).map(c => ({cur: c, amount: fmt(S.meta.accounts.filter(a => a.cur === c).reduce((s, a) => s + balance(a), 0), c)}));

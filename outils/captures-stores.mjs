@@ -1,4 +1,4 @@
-// MoneyOasis : captures d'écran pour l'App Store et Google Play, prises dans la vraie appli avec les données d'exemple.
+// CozyMoney : captures d'écran pour l'App Store et Google Play, prises dans la vraie appli avec les données d'exemple.
 // À relancer après chaque changement visible :  node outils/captures-stores.mjs [dossier] [langues]
 //   ex. : node outils/captures-stores.mjs captures-stores fr,en
 // Tailles : App Store iPhone 6,9 pouces (1320 × 2868) ; Google Play téléphone (1080 × 1920).

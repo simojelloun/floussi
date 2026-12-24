@@ -1,4 +1,4 @@
-// Synchronisation entre appareils (MoneyOasis Premium) : plusieurs appareils simulés partagent un même espace en ligne simulé.
+// Synchronisation entre appareils (CozyMoney Premium) : plusieurs appareils simulés partagent un même espace en ligne simulé.
 const { test, expect } = require("@playwright/test");
 const { jourFixe, toast, sansErreur, PNG } = require("./aide");
 

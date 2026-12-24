@@ -70,7 +70,7 @@ test("version installée (Capacitor simulé) : fichier privé, reprise et partag
   await page.click("#fab"); await page.fill("#f-amt", "250"); await page.fill("#f-note", "Pharmacie"); await page.click('#sheet button[type="submit"]');
   const fichiers = () => page.evaluate(() => Object.keys(JSON.parse(sessionStorage.getItem("__fs") || "{}")));
   await expect.poll(fichiers).toContain("DATA:floussi/donnees.json");
-  expect((await fichiers()).some(f => f.startsWith("DOCUMENTS:MoneyOasis/moneyoasis-sauvegarde-"))).toBe(true);
+  expect((await fichiers()).some(f => f.startsWith("DOCUMENTS:CozyMoney/cozymoney-sauvegarde-"))).toBe(true);
   await page.evaluate(() => { localStorage.removeItem("carnet-comptes-v1"); indexedDB.deleteDatabase("flousi"); });
   await page.reload();
   await expect.poll(() => page.evaluate(() => allTx().some(t => t.note === "Pharmacie")), { timeout: 5000 }).toBe(true);
