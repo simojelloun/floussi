@@ -1260,22 +1260,18 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px colo
 .fold[data-fold="fc"]{--fc:#c79100}
 .fc-h{display:flex;justify-content:flex-end}
 
-/* barres bombées et brillantes, vues de face : un tube éclairé par le haut (barres couchées) ou par la gauche (barres debout),
-   posé dans une rainure pour les barres de progression */
-.track,.rank .track,.eom-r .track,.goal-top .gl-big{height:12px;border-radius:6px;overflow:visible;box-shadow:inset 0 2px 3px rgba(5,4,15,.16)}
-.track i,.eom-r .track i,.goal-top .gl-big i{position:relative;min-width:12px;border-radius:6px;background-image:linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.3) 28%,rgba(255,255,255,0) 60%,rgba(5,4,15,.42));box-shadow:1px 3px 4px -1px rgba(5,4,15,.35)}
-.track i::after{content:"";position:absolute;left:5px;right:5px;top:20%;height:16%;border-radius:1px;background:#fff;opacity:.5}
-:root[data-mode="dark"] .track,:root[data-theme="dark"]:not([data-mode="light"]) .track{box-shadow:inset 0 3px 4px rgba(0,0,0,.42)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-mode="light"]) .track{box-shadow:inset 0 3px 4px rgba(0,0,0,.42)}}
-.wkc i,:root[data-style="fissa"] .fis-bars i{position:relative;overflow:hidden;border-radius:99px 99px 2px 2px;background-image:linear-gradient(90deg,rgba(5,4,15,.22),rgba(255,255,255,.34) 30%,rgba(255,255,255,0) 58%,rgba(5,4,15,.48));box-shadow:2px 3px 4px -1px rgba(5,4,15,.3)}
-.wkc i::before,.fis-bars i::before{content:"";position:absolute;left:22%;top:14%;width:32%;aspect-ratio:1;max-height:60%;border-radius:50%;background:#fff;opacity:.5}
-svg.chart .bar{filter:drop-shadow(2px 3px 2.5px rgba(5,4,15,.3))}
-/* courbes en relief : ombre portée du tube, plus marquée sur fond sombre */
-svg.chart .tsh{opacity:.22}
-:root[data-mode="dark"] svg.chart .tsh,:root[data-theme="dark"]:not([data-mode="light"]) svg.chart .tsh{opacity:.5}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-mode="light"]) svg.chart .tsh{opacity:.5}}
-@media (prefers-reduced-motion:no-preference){svg.chart .tsh{animation:fadein .6s .7s ease-out both}}
-@media print{svg.chart .tsh{display:none}}
+/* barres et courbes : relief discret, vu de face (reflet doux en haut des barres, ombre légère sous les courbes) */
+.track,.rank .track,.eom-r .track{height:10px;border-radius:5px}
+.track i,.eom-r .track i{border-radius:5px;box-shadow:inset 0 4px 4px -2px rgba(255,255,255,.32)}
+.wkc i{border-radius:7px 7px 2px 2px;box-shadow:inset 0 7px 7px -4px rgba(255,255,255,.28)}
+.heat .hc{box-shadow:inset 0 6px 6px -5px rgba(255,255,255,.22)}
+svg.chart .line{stroke-width:3;filter:drop-shadow(0 3px 3px rgba(0,0,0,.2))}
+/* graphes : ni sélection de texte ni menu d'appui long quand on les touche ou qu'on glisse dessus */
+svg.chart,.donut,.spark,.aspark,.ring-card svg,.wk,.heat,.track,.fis-bars,.fis-tot,.legend,.zoomable,.cap{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+svg.chart text,.donut text,.ring text{pointer-events:none}
+/* plein écran : bouton Retour bien visible, à gauche du titre */
+.fs-h #fs-close{order:-1;width:auto;display:inline-flex;align-items:center;gap:4px;padding:0 14px 0 8px;font-size:15px;font-weight:600;color:var(--accent);flex:none}
+[dir="rtl"] .fs-h #fs-close svg{transform:scaleX(-1)}
 /* camembert 3D : ombre portée, plus marquée sur fond sombre */
 .donut .psh{fill:#000;opacity:.3;pointer-events:none}
 :root[data-mode="dark"] .donut .psh,:root[data-theme="dark"]:not([data-mode="light"]) .donut .psh{opacity:.6}
