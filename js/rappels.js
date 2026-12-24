@@ -53,7 +53,7 @@ async function notifApply(now) {
   } catch (e) { notifSig = ""; }
 }
 /* activer : le téléphone demande l'autorisation la première fois */
-async function notifEnable(on) {
+async function notifEnable(on, quiet) {
   const ln = LN();
   if (!on) { P.notif = false; savePrefs(); notifSync(); announce(L("Rappels en notification désactivés")); render(); return; }
   if (!ln) return;
@@ -62,6 +62,7 @@ async function notifEnable(on) {
   notifPerm = st;
   P.notif = st === "granted"; savePrefs(); notifSync(); render();
   if (P.notif) toast(L("Rappels activés : CozyMoney vous préviendra des échéances, à ") + hourLabel(notifH()) + ".");
+  else if (quiet) toast(L("Pas de rappels pour l'instant. Vous pourrez les activer dans Réglages › Rappels."));
   else toast(L("Les notifications sont refusées pour CozyMoney. Autorisez-les dans les réglages du téléphone, puis réessayez."));
 }
 function notifSummary() {
@@ -84,6 +85,6 @@ function vRappels() {
     ${P.notif ? `<h2 class="sec-h">${L("Prochains rappels")}</h2>${next.length ? `<ul class="card rows notif-next">${next.slice(0, 5).map(x => `<li class="row">${icChip("🔔")}<span class="t"><b>${esc(x.title)}</b><small>${esc(cap1(longDate(x.at.getFullYear() + "-" + String(x.at.getMonth() + 1).padStart(2, "0") + "-" + String(x.at.getDate()).padStart(2, "0"))))} · ${esc(hourLabel(notifH()))}</small></span></li>`).join("")}</ul>` : `<p class="empty card">${L("Aucune échéance dans les 45 prochains jours.")}</p>`}` : ""}`;
 }
 if (NATIVE) {
-  setTimeout(() => { const ln = LN(); if (ln && P.notif) ln.checkPermissions().then(r => { notifPerm = r.display; if (r.display !== "granted") { P.notif = false; savePrefs(); } notifSync(); }).catch(() => {}); }, 1500);
+  setTimeout(() => { const ln = LN(); if (ln) ln.checkPermissions().then(r => { notifPerm = r.display; if (P.notif && r.display !== "granted") { P.notif = false; savePrefs(); } if (P.notif) notifSync(); }).catch(() => {}); }, 1500);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && P.notif) notifSync(); });
 }

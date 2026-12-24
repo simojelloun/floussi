@@ -3,7 +3,7 @@ const { test, expect } = require("@playwright/test");
 const { ouvrir, commencer, choisir, sansErreur } = require("./aide");
 
 /** Simule l'appli installée (Capacitor) avec un module LocalNotifications qui garde les notifications programmées. */
-async function natif(page, { perm = "prompt", reponse = "granted" } = {}) {
+async function simuler(page, { perm = "prompt", reponse = "granted" } = {}) {
   await page.addInitScript(([perm, reponse]) => {
     const N = window.__notif = {perm, reponse, prog: [], demandes: 0};
     window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {LocalNotifications: {
@@ -14,7 +14,19 @@ async function natif(page, { perm = "prompt", reponse = "granted" } = {}) {
       schedule: async ({notifications}) => { N.prog.push(...notifications.map(x => ({...x, at: +x.schedule.at}))); return {notifications: notifications.map(x => ({id: x.id}))}; }
     }}};
   }, [perm, reponse]);
-  await ouvrir(page); await commencer(page);
+}
+/** Premier lancement : la fiche « Combien avez-vous aujourd'hui ? », avec ou sans les rappels. */
+async function demarrer(page, rappels) {
+  await page.click('[data-act="start"]');
+  const c = page.locator("#st-notif");
+  await expect(c).toBeChecked();
+  if (!rappels) await c.uncheck();
+  await page.locator('#sheet button[type="submit"]').click();
+  await expect.poll(() => page.evaluate(() => demo)).toBe(false);
+}
+async function natif(page, opts = {}) {
+  await simuler(page, opts);
+  await ouvrir(page); await demarrer(page, false);
   // échéances : récurrente aujourd'hui, demain, dans 3 jours ; prêt à rembourser dans 2 jours
   await page.evaluate(() => {
     const a = S.meta.accounts.find(x => x.cur === "MAD").id, rec = (id, j, note) => S.meta.recurring.push({id, t: "dep", amt: 50000, acc: a, cat: cats("dep")[0].id, note, unit: "m", every: 1, start: addDays(today(), j), end: "", k: 0, mode: "manual", paused: false});
@@ -85,5 +97,37 @@ test("version web : l'écran Rappels renvoie vers l'appli installée", async ({ 
   await page.click('a[href="#rappels"]');
   await expect(page.locator("#view")).toContainText("disponibles dans l'appli installée");
   await expect(page.locator("#pnotif")).toHaveCount(0);
+  sansErreur(page);
+});
+
+test("premier lancement : accepter les rappels les active vraiment", async ({ page }) => {
+  await simuler(page);
+  await ouvrir(page); await demarrer(page, true);
+  await expect.poll(() => page.evaluate(() => P.notif)).toBe(true);
+  expect(await page.evaluate(() => __notif.demandes)).toBe(1);
+  await page.evaluate(() => { const a = S.meta.accounts[0].id; S.meta.recurring.push({id: "r1", t: "dep", amt: 50000, acc: a, cat: cats("dep")[0].id, note: "Assurance", unit: "m", every: 1, start: addDays(today(), 1), end: "", k: 0, mode: "manual", paused: false}); touch("meta"); });
+  await expect.poll(() => prog(page)).toEqual([{title: "Aujourd'hui · Assurance", body: "−500,00 DH", h: 9, j: 1}]);
+  await page.evaluate(() => { location.hash = "reglages"; });
+  await expect(page.locator('a[href="#rappels"]')).toContainText("Activés, à 9:00");
+  sansErreur(page);
+});
+
+test("premier lancement : si le téléphone refuse, rien n'est programmé et l'appli dit où les activer", async ({ page }) => {
+  await simuler(page, { reponse: "denied" });
+  await ouvrir(page); await demarrer(page, true);
+  await expect(page.locator("#toast")).toContainText("Pas de rappels pour l'instant");
+  expect(await page.evaluate(() => [P.notif, __notif.demandes, __notif.prog.length])).toEqual([false, 1, 0]);
+  // plus tard, Réglages › Rappels explique qu'il faut passer par les réglages du téléphone
+  await page.evaluate(() => { location.hash = "rappels"; });
+  await page.click("#pnotif");
+  await expect(page.locator("#view")).toContainText("Autorisez-les dans les réglages du téléphone");
+  sansErreur(page);
+});
+
+test("premier lancement sur le web : pas de question sur les notifications", async ({ page }) => {
+  await ouvrir(page);
+  await page.click('[data-act="start"]');
+  await expect(page.locator("#sheet")).toContainText("Combien avez-vous aujourd'hui");
+  await expect(page.locator("#st-notif")).toHaveCount(0);
   sansErreur(page);
 });
