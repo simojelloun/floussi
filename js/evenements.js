@@ -200,15 +200,12 @@ document.addEventListener("click", e => {
   else if (a === "off-skip") { const d = new Date(); d.setDate(d.getDate() + 30); P.offSkip = ymd(d); savePrefs(); render(); $("#title").focus(); }
   else if (a === "daily-skip") { P.skipDay = today(); savePrefs(); render(); $("#title").focus(); }
   else if (a === "snap-restore") { const d = el.dataset.d; IDB.get("snap-" + d).then(data => { if (data) restoreBackup({data, exportedAt: d + "T12:00:00"}); else toast(L("Cette copie est introuvable.")); }); }
-  else if (a === "start") {
-    demo = false; S = {meta: startMeta(), months: {}}; localSave(); push("meta"); setSync(col ? "cloud" : "local"); fxSoon();
-    month = today().slice(0, 7); setPreset("month"); statAccs = null; location.hash = "comptes"; tab = "comptes"; render(); $("#title").focus();
-    toast(L("Indiquez le solde de départ de chaque compte, puis ajoutez vos opérations."));
-  }
+  else if (a === "start") openStart();
+  else if (a === "steps-off") { P.stepsOff = 1; savePrefs(); render(); $("#title").focus(); }
   else if (a === "reset") confirmSheet(L("Effacer tous les comptes, opérations, prêts, récurrences et budgets, ainsi que les copies de sécurité et les photos de tickets ? Cette action est définitive. Pensez à enregistrer une sauvegarde avant.") + (NATIVE ? " " + L("Les sauvegardes rangées dans Fichiers ne sont pas effacées.") : "") + (syOn() ? " " + L("La synchronisation s'arrête sur cet appareil ; vos autres appareils gardent leurs données.") : ""), L("Tout effacer"), () => {
     syForget();
     const ids = Object.keys(S.months).map(m => "tx-" + m), ph = [...new Set(rawTx().filter(t => t.ph).map(phKeyOf))];
-    ids.forEach(i => getDoc(i).items = []); S.meta = startMeta(); undoSnap = null; flowsDirty(); render(); toast(L("Données effacées"));
+    ids.forEach(i => getDoc(i).items = []); S.meta = startMeta(base()); cur = base(); undoSnap = null; flowsDirty(); render(); toast(L("Données effacées"));
     /* les copies de sécurité et les photos d'abord, l'enregistrement ensuite : la copie du jour repart ainsi des données vides */
     purgeCopies(ph).finally(() => { touch("meta", ...ids); if (tab === "donnees") render(); });
   });
@@ -275,7 +272,7 @@ document.addEventListener("mouseup", e => { if (selOnUp && e.target.matches && e
 document.addEventListener("touchend", e => { if (selOnUp && e.target.matches && e.target.matches('input[inputmode="decimal"]')) { setTimeout(() => { try { e.target.setSelectionRange(0, e.target.value.length); } catch (x) {} }, 30); } selOnUp = false; });
 let searchT;
 document.addEventListener("input", e => {
-  if (draft && e.target.id === "f-amt") { const r = $("#f-amt-res"); if (r) r.textContent = calcRes(e.target.value, acc(draft.acc)); }
+  if (draft && e.target.id === "f-amt") { const r = $("#f-amt-res"); if (r) r.textContent = calcRes(e.target.value, acc(draft.acc)); const g = $("#f-neg"); if (g) g.hidden = !/^\s*[-−]/.test(e.target.value); }
   if (draft && e.target.id === "f-amt") { const to = $("#f-amt-to"), a = acc(draft.acc), b = acc(draft.to); if (to && a && b && draft.autoTo !== false) to.value = autoTo(e.target.value, a, b); }
   if (draft && e.target.id === "f-amt-to") draft.autoTo = false;
   if (draft && draft.parts && /^p-amt-/.test(e.target.id)) { readTx(); const pt = $("#p-total"); if (pt) pt.textContent = splitTotal(draft); return; }
