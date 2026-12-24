@@ -1277,3 +1277,8 @@ svg.chart text,.donut text,.ring text{pointer-events:none}
 :root[data-mode="dark"] .donut .psh,:root[data-theme="dark"]:not([data-mode="light"]) .donut .psh{opacity:.6}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-mode="light"]) .donut .psh{opacity:.6}}
 @media print{.donut .psh{display:none}}
+/* Prêts : listes pliables, avec le même titre que les autres sections */
+.fold.ln-f > summary{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:10px;padding:0 2px;min-height:44px;margin:-6px 0}
+.fold.ln-f > summary h2.sec-h{margin:0;flex:1}
+.fold.ln-f > summary .fx{min-width:26px;padding:2px 8px;border-radius:99px;text-align:center;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--ink-2)}
+.fold.ln-f > .fold-b{margin-top:2px}
