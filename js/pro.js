@@ -116,11 +116,12 @@ function proLimit(realHtml, label, why, n, max, one, many) {
 }
 /* ajout bloqué par une limite (comptes, devises, budgets) : ouvre la présentation de Premium */
 const overLimit = (kind, n) => !isPro() && n >= FREE[kind] && (openPro(kind), true);
-/* données de départ : la version gratuite commence avec 2 comptes et 2 devises */
-function startMeta() {
-  const m = freshMeta(); if (isPro()) return m;
-  m.accounts = m.accounts.slice(0, FREE.acc); m.currencies = m.currencies.filter(c => c.code === m.base || m.accounts.some(a => a.cur === c.code)).concat(m.currencies.filter(c => c.code !== m.base && !m.accounts.some(a => a.cur === c.code))).slice(0, FREE.cur);
-  return m;
+/* données de départ, volontairement simples : une seule devise et deux comptes. Le reste s'ajoute ensuite. */
+function startMeta(code = "MAD", cash = 0, bank = 0) {
+  const m = freshMeta(), c = DEF_CURS.find(x => x.code === code) || curInfo(code);
+  m.base = code; m.currencies = [{...c, rate: 1}];
+  m.accounts = [{id: "a-esp", name: L("Espèces"), cur: code, initial: cash, color: "#eda100"}, {id: "a-bq", name: L("Compte bancaire"), cur: code, initial: bank, color: "#2a78d6"}];
+  return migrate(m);
 }
 /* true si la fonction est bloquée (et ouvre alors la présentation de Premium) */
 function needPro(why) { if (isPro()) return false; openPro(why); return true; }
@@ -180,8 +181,9 @@ function proActiveHtml() {
 function proGo(h) {
   proBack = null; closeSheet();
   if (h === "stats") statView = "bal";
+  if (h === "accueil") { P.fold = {...P.fold, fc: true}; savePrefs(); } /* les prévisions s'ouvrent dépliées */
   location.hash = h; route();
-  if (h === "accueil") { const el = $("#view .fc"); if (el) (el.previousElementSibling || el).scrollIntoView({block: "start"}); }
+  if (h === "accueil") { const el = $('#view [data-fold="fc"]'); if (el) el.scrollIntoView({block: "start"}); }
   $("#title").focus({preventScroll: true});
 }
 function proHtml(why) {

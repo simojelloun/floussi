@@ -105,7 +105,7 @@ function renderTx(focusId) {
     ${SPL ? splitHtml(d) : `<div class="amt-hero t-${d.t}"><label for="f-amt" class="sr">${L("Montant")}${a ? " (" + esc(L(curOf(a.cur).name)) + ")" : ""}</label><span class="sgn" aria-hidden="true">${d.t === "rev" ? "+" : d.t === "dep" ? "−" : ""}</span><input class="amount-in" type="text" inputmode="${d.calc ? "none" : "decimal"}" id="f-amt" placeholder="0,00" value="${esc(d.amtS)}" autocomplete="off" enterkeyhint="done" aria-describedby="f-amt-res"><span class="amt-cur" aria-hidden="true">${a ? esc(sym(a.cur)) : ""}</span></div>
       <p class="calc-res num" id="f-amt-res" aria-live="polite">${calcRes(d.amtS, a)}</p>
       ${d.t === "vir" ? `<p class="amt-cap">${L("Montant envoyé")}</p>` : ""}
-      <div class="amt-tools"><button type="button" class="signb calc-tg" id="f-calc" data-act="calc" aria-expanded="${d.calc ? "true" : "false"}" aria-controls="f-calc-pad" aria-label="${esc(L("Calculette"))}">${CALC_ICON}</button>${!isRec && d.t !== "vir" ? `${signBtn("f-amt")}<small>${L("Montant négatif pour un remboursement")}</small>` : ""}</div>
+      <div class="amt-tools"><button type="button" class="signb calc-tg" id="f-calc" data-act="calc" aria-expanded="${d.calc ? "true" : "false"}" aria-controls="f-calc-pad" aria-label="${esc(L("Calculette"))}">${CALC_ICON}</button>${!isRec && d.t !== "vir" ? `${signBtn("f-amt")}<small id="f-neg" ${/^[-−]/.test(d.amtS) ? "" : "hidden"}>${L("Montant négatif : un remboursement")}</small>` : ""}</div>
       ${d.calc ? calcPad() : ""}`}
     <div class="fgrp">
       ${SPL ? "" : d.t !== "vir" ? `<div class="frow"><span class="fl" id="f-cat-lab">${L("Catégorie")}</span>${catBtn(d)}<select id="f-cat" hidden data-nopk aria-hidden="true" tabindex="-1">${catOpts(d.t, d.cat)}</select></div>
@@ -377,6 +377,28 @@ function openLoanEdit(l) {
 }
 
 /* ---------- comptes, budgets, devises ---------- */
+/* Premier lancement : la devise et ce qu'on a aujourd'hui, rien d'autre. Rien n'est créé avant « Commencer ». */
+function openStart() {
+  const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return ""; } })();
+  const guess = /^Europe\/(Paris|Brussels|Madrid|Rome|Berlin|Amsterdam|Luxembourg|Lisbon|Dublin|Vienna|Helsinki|Athens|Monaco)$/.test(tz) ? "EUR" : "MAD";
+  const cs = WORLD_CUR.map(c => { const d = DEF_CURS.find(x => x.code === c); return d ? {...curInfo(c), name: L(d.name), sym: d.sym} : curInfo(c); });
+  const top = cs.filter(c => c.code === "MAD" || c.code === "EUR"), rest = cs.filter(c => !top.includes(c)).sort((a, b) => a.name.localeCompare(b.name, LOCALE));
+  const field = (id, t) => `<label class="f"><span>${t}</span><input type="text" inputmode="decimal" id="${id}" placeholder="0,00" autocomplete="off"></label>`;
+  openSheet(head(L("Combien avez-vous aujourd'hui ?")) + `<form novalidate>
+    <p class="hint" style="margin:0">${L("Un montant approximatif suffit. Vous pourrez tout changer plus tard.")}</p>
+    <label class="f"><span>${L("Ma devise")}</span><select id="st-cur">${[...top, ...rest].map(c => `<option value="${c.code}" ${c.code === guess ? "selected" : ""}>${esc(c.name)} (${esc(c.sym)})</option>`).join("")}</select></label>
+    <div class="f2">${field("st-cash", L("Espèces"))}${field("st-bank", L("Compte bancaire"))}</div>
+    <div class="err" id="f-err" role="alert"></div>
+    <div class="actions"><button type="submit" class="btn">${L("Commencer")}</button></div></form>`, () => {
+    const v = ["st-cash", "st-bank"].map(id => { const s = $("#" + id).value.trim(); return s ? parseAmt(s) : 0; }), bad = v.findIndex(x => !isFinite(x));
+    if (bad >= 0) return err(L("Le solde de départ doit être un nombre, par exemple 1500,00."), ["st-cash", "st-bank"][bad]);
+    const code = $("#st-cur").value;
+    demo = false; S = {meta: startMeta(code, ...v), months: {}}; flowsDirty(); localSave(); push("meta"); setSync(col ? "cloud" : "local"); fxSoon();
+    cur = code; month = today().slice(0, 7); setPreset("month"); statAccs = null; opAcc = ""; delete P.stepsOff; savePrefs();
+    closeSheet(); if (tab !== "accueil") { location.hash = "accueil"; route(); } else render(); $("#view").scrollTop = 0; $("#title").focus();
+    announce(L("C'est prêt. Vous pouvez ajouter votre première dépense."));
+  }, "#sheet-title");
+}
 function openAcc(a) {
   const used = a && allTx().some(t => t.acc === a.id || t.to === a.id);
   openSheet(head(a ? L("Modifier le compte") : L("Nouveau compte")) + `<form novalidate>

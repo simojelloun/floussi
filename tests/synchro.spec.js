@@ -33,7 +33,7 @@ async function appareil(browser, cloud, nom, { pro = true, commence = true, plat
   await jourFixe(page);
   await page.goto("/index.html");
   await expect(page.locator("#view")).not.toBeEmpty();
-  if (commence) await page.evaluate(() => { demo = false; S = { meta: startMeta(), months: {} }; localSave(); render(); });
+  if (commence) await page.evaluate(() => { demo = false; S = { meta: migrate(freshMeta()), months: {} }; localSave(); render(); });
   return page;
 }
 const ajoute = (page, id, amt, plus = {}) => page.evaluate(([id, amt, plus]) => { const t = { id, t: "dep", amt, acc: "a-mad", cat: "c-alim", note: id, date: today(), ...plus }; touch(...putTx(t)); }, [id, amt, plus]);

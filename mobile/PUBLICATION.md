@@ -86,7 +86,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 MoneyOasis is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. One exception: the app downloads daily exchange rates from frankfurter.dev (the request contains no user data).
 
 HOW TO TEST
-- On first launch the app opens in "Exemple" (demo) mode with sample data, so every screen has content. Tap "Commencer avec mes comptes" on the Home banner to start with your own data.
+- On first launch the app opens in "Exemple" (demo) mode with sample data, so every screen has content. Tap "Commencer avec mes comptes" on the Home banner, then enter a currency and two balances (they can be left empty) to start with your own data.
 - Language: gear icon (top right) > Apparence > Langue: French, English, Spanish, Arabic.
 
 WHAT THE APP DOES NOT DO
@@ -123,6 +123,7 @@ VOS DONNÉES RESTENT SUR VOTRE TÉLÉPHONE
 Pas de compte à créer, pas de publicité, pas de connexion à votre banque. MoneyOasis fonctionne sans Internet : seuls les cours des devises se mettent à jour en ligne, sans envoyer vos données. Vous pouvez le verrouiller par code ou par reconnaissance du visage, et cacher les montants d'un geste.
 
 SUIVEZ TOUT, SIMPLEMENT
+• Prêt en un instant : votre devise, ce que vous avez aujourd'hui, et c'est parti
 • Dépenses, revenus et virements en quelques secondes, avec calculette
 • Catégorie proposée d'après vos opérations passées
 • Plusieurs comptes et plusieurs devises, cours mis à jour chaque jour
@@ -175,6 +176,7 @@ YOUR DATA STAYS ON YOUR PHONE
 No account to create, no ads, no bank connection. MoneyOasis works offline: only exchange rates are updated online, without sending your data. You can lock it with a passcode or face recognition, and hide the amounts with one tap.
 
 TRACK EVERYTHING, SIMPLY
+• Ready in moments: your currency, what you have today, and off you go
 • Expenses, income and transfers in seconds, with a calculator
 • Category suggested from your past transactions
 • Several accounts and currencies, with rates updated daily
