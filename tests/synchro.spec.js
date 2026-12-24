@@ -3,7 +3,7 @@ const { test, expect } = require("@playwright/test");
 const { jourFixe, toast, sansErreur, PNG } = require("./aide");
 
 /** Espace en ligne commun aux appareils d'un test (iCloud ou Google Drive simulé). */
-const nuage = () => ({ fichiers: new Map(), n: 0, coupe: false });
+const nuage = () => ({ fichiers: new Map(), n: 0, coupe: false, panne: null });
 
 /** Ouvre un appareil : appli installée, Premium actif, système de fichiers propre à l'appareil et gardé d'une ouverture à l'autre. */
 async function appareil(browser, cloud, nom, { pro = true, commence = true, plateforme = "ios" } = {}) {
@@ -11,6 +11,7 @@ async function appareil(browser, cloud, nom, { pro = true, commence = true, plat
   page.erreurs = []; page.on("pageerror", e => page.erreurs.push(e.message)); page.fs = fs;
   await page.exposeFunction("__nuage", (op, name, data) => {
     if (cloud.coupe) return { err: "offline" };
+    if (cloud.panne) return { err: cloud.panne.code, msg: cloud.panne.message };
     if (op === "list") return { files: [...cloud.fichiers].map(([name, f]) => ({ name, rev: f.rev })) };
     if (op === "read") return { data: cloud.fichiers.get(name).data };
     if (op === "write") { const rev = "r" + ++cloud.n; cloud.fichiers.set(name, { rev, data }); return { rev }; }
@@ -18,7 +19,7 @@ async function appareil(browser, cloud, nom, { pro = true, commence = true, plat
   });
   await page.exposeFunction("__fs", (op, k, v) => { if (op === "w") fs.set(k, v); else if (op === "d") fs.delete(k); else if (op === "l") return [...fs.keys()].filter(x => x.startsWith(k + "/")).map(x => x.slice(k.length + 1)); else return fs.has(k) ? fs.get(k) : null; });
   await page.addInitScript(([nom, pro, plateforme]) => {
-    const n = async (...a) => { const r = await __nuage(...a); if (r.err) throw Object.assign(new Error(r.err), { code: r.err }); return r; };
+    const n = async (...a) => { const r = await __nuage(...a); if (r.err) throw Object.assign(new Error(r.msg || r.err), { code: r.err }); return r; };
     window.Capacitor = { isNativePlatform: () => true, getPlatform: () => plateforme, Plugins: {
       FloussiSync: { connect: async () => ({ device: nom }), list: () => n("list"), read: o => n("read", o.name), write: o => n("write", o.name, o.data), remove: o => n("remove", o.name) },
       Filesystem: {
@@ -200,6 +201,25 @@ test("version gratuite : la synchronisation est présentée comme une fonction P
   await a.click('[data-act="pro"]'); await expect(a.locator("#sheet .pro-top")).toContainText("Synchronisation entre vos appareils");
   await expect(a.locator("#sheet")).not.toContainText("stockage iCloud");
   await a.evaluate(() => { P.sync = true; }); await passe(a); expect(c.fichiers.size).toBe(0);
+  sansErreur(a);
+});
+
+test("échec de réglage d'iCloud : le message d'origine est affiché en détail, pas pour une simple coupure", async ({ browser }) => {
+  const c = nuage(), a = await appareil(browser, c, "A");
+  c.panne = { code: "setup", message: "Couldn't get container configuration <b>iCloud</b>" };
+  await a.evaluate(() => { location.hash = "synchro"; }); await a.click('[data-act="sync-on"]');
+  await expect(a.locator("#view")).toContainText("iCloud n'est pas encore prêt dans cette version de l'appli.");
+  await expect(a.locator("#sync-det")).toHaveText("Détail technique : Couldn't get container configuration <b>iCloud</b>");
+  expect(await a.evaluate(() => P.sync)).toBeFalsy(); expect(c.fichiers.size).toBe(0);
+  c.panne = null; await active(a); await expect(a.locator("#sync-det")).toHaveCount(0);
+  await ajoute(a, "x1", 500); c.panne = { code: "error", message: "Cannot create new type Fichier in production schema" };
+  await passe(a); await a.evaluate(() => render());
+  await expect(a.locator("#sync-st")).toContainText("La synchronisation n'a pas abouti");
+  await expect(a.locator("#sync-det")).toContainText("Cannot create new type Fichier in production schema");
+  c.panne = null; c.coupe = true; await ajoute(a, "x2", 700); await passe(a); await a.evaluate(() => render());
+  await expect(a.locator("#sync-st")).toContainText("Pas de connexion"); await expect(a.locator("#sync-det")).toHaveCount(0);
+  c.coupe = false; await passe(a); await a.evaluate(() => render());
+  await expect(a.locator("#sync-st")).toContainText("Tout est à jour"); await expect(a.locator("#sync-det")).toHaveCount(0);
   sansErreur(a);
 });
 

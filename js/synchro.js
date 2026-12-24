@@ -16,7 +16,7 @@ const SY_ARR = {accounts: "id", categories: "id", currencies: "code", budgets: "
 const SY_LOCAL = new Set(["v", "updatedAt"]);
 const SY_KEEP = /^(accounts|categories|loans)\//; /* valeur gardée dans la pierre tombale, pour pouvoir rétablir une fiche encore utilisée */
 const OK_YMD = /^\d{4}-\d{2}-\d{2}$/;
-let ST = null, syBusy = false, syAgain = false, syErr = "", syT = 0, syFirst = true;
+let ST = null, syBusy = false, syAgain = false, syErr = "", syDet = "", syT = 0, syFirst = true;
 
 const syNew = () => ({v: SY_V, dev: uid(), joined: false, stamp: 0, recs: {}, files: {}, peers: {}, ph: {}, need: true, up: false, last: 0});
 async function syLoad() {
@@ -146,6 +146,8 @@ function syApply(keys) {
 const syFree = () => { const e = document.activeElement; return $("#wrap").hidden && !undoFn && !(e && $("#view").contains(e) && e.matches("input:not([type=checkbox]):not([type=radio]),textarea")); };
 async function syIdle() { while (!syFree()) await new Promise(r => setTimeout(r, 700)); }
 const syCode = e => String((e && (e.code || e.message)) || e || "");
+/* échec d'un appel au module natif : son code, et le message d'origine (iCloud, Google Drive) gardé pour l'afficher en détail */
+const syFail = e => { const c = syCode(e) || "error", m = e && e.message ? String(e.message) : ""; syDet = m && m !== c ? m.slice(0, 300) : ""; return c; };
 const syBlank = () => { const m = freshMeta(); for (const a of Object.keys(SY_ARR)) m[a] = []; return {meta: m, months: {}}; };
 
 function syncSoon(ms) { if (!syOn()) return; if (syBusy) { syAgain = true; return; } clearTimeout(syT); syT = setTimeout(() => syCycle(), ms ?? 2500); }
@@ -198,7 +200,7 @@ async function syCycle(replace) {
       catch (e) { ST.need = true; throw e; }
     }
     ST.last = Date.now(); await sySave(); syErr = old ? "version" : ""; ok = true;
-  } catch (e) { syErr = syCode(e) || "error"; }
+  } catch (e) { syErr = syFail(e); }
   finally { syBusy = false; draw(); if (syAgain) syncSoon(); }
   return ok;
 }
@@ -229,7 +231,7 @@ async function syEnable() {
   const pl = SYP(); if (!pl) return;
   let files;
   try { const r = await pl.connect(); P.syncName = (r && r.device) || ""; files = (await pl.list()).files || []; }
-  catch (e) { syErr = syCode(e); if (syErr !== "cancel") toast(syErrText()); render(); return; }
+  catch (e) { syErr = syFail(e); if (syErr !== "cancel") toast(syErrText()); render(); return; }
   await syLoad();
   const go = async replace => {
     P.sync = true; P.syncMsg = ""; savePrefs(); syErr = ""; render();
@@ -254,7 +256,7 @@ async function syWipe() {
   const pl = SYP(); if (!pl) return;
   syStop();
   try { while (syBusy) await new Promise(r => setTimeout(r, 200)); for (const f of (await pl.list()).files || []) await pl.remove({name: f.name}); ST = syNew(); syFirst = true; await sySave(); toast(L("Données en ligne supprimées")); }
-  catch (e) { syErr = syCode(e); toast(syErrText()); }
+  catch (e) { syErr = syFail(e); toast(syErrText()); }
   render();
 }
 function syAction(a, el) {
@@ -273,9 +275,13 @@ function syErrText(c) {
     case "quota": return PLATFORM === "android" ? L("Votre espace Google Drive est plein. Libérez de la place pour reprendre la synchronisation.") : L("Votre espace iCloud est plein. Libérez de la place pour reprendre la synchronisation.");
     case "version": return L("Un autre appareil utilise une version plus récente de MoneyOasis. Mettez l'appli à jour ici.");
     case "auth": case "noaccount": return PLATFORM === "android" ? L("Reconnectez votre compte Google pour reprendre la synchronisation.") : L("Connectez-vous à iCloud dans les réglages de l'iPhone, puis réessayez.");
+    case "setup": return PLATFORM === "android" ? L("La synchronisation n'est pas encore prête dans cette version de l'appli.") : L("iCloud n'est pas encore prêt dans cette version de l'appli.");
     default: return L("La synchronisation n'a pas abouti. Elle sera retentée automatiquement.");
   }
 }
+/* message d'origine d'un échec que l'appli ne sait pas expliquer : utile pour régler iCloud ou Google Drive, et pour l'assistance */
+const SY_KNOWN = new Set(["", "gone", "offline", "quota", "version", "auth", "noaccount", "cancel"]);
+const syDetail = () => syDet && !SY_KNOWN.has(syErr) ? `<p class="hint" id="sync-det" dir="auto">${L("Détail technique : ")}${esc(syDet)}</p>` : "";
 const sySummary = () => !isPro() ? L("Vos comptes à jour sur tous vos appareils") : !P.sync ? L("Désactivée") : syErr ? L("À vérifier") : L("Activée");
 function syWhen(t) { const d = new Date(t), hm = new Intl.DateTimeFormat(LOCALE, {hour: "numeric", minute: "2-digit"}).format(d); return (ymd(d) === today() ? L("Aujourd'hui") : cap1(longDate(ymd(d)))) + ", " + hm; }
 function vSynchro() {
@@ -286,12 +292,12 @@ function vSynchro() {
   const priv = `<p class="hint">${PLATFORM === "android" ? L("Les données passent par un dossier caché de votre propre Google Drive, réservé à MoneyOasis. MoneyOasis n'a pas de serveur et ne voit ni vos fichiers ni vos comptes.") : L("Les données passent par votre propre espace iCloud privé. MoneyOasis n'a pas de serveur et ne voit pas vos comptes.")}</p>`;
   if (!P.sync) return back + `<div class="card" style="display:flex;flex-direction:column;gap:12px"><p style="margin:0"><b>${same}</b></p>
     <p class="hint">${L("Une opération saisie sur l'un apparaît sur l'autre, même si les deux ont été modifiés hors connexion.")}</p>${priv}
-    ${P.syncMsg || syErr ? `<p class="hint" role="status">${syErrText(P.syncMsg)}</p>` : ""}
+    ${P.syncMsg || syErr ? `<p class="hint" role="status">${syErrText(P.syncMsg)}</p>${P.syncMsg ? "" : syDetail()}` : ""}
     <button type="button" class="btn" data-act="sync-on">${L("Activer la synchronisation")}</button></div>`;
   const last = ST && ST.last, peers = ST ? Object.values(ST.peers).sort((a, b) => b.at - a.at) : [];
   const row = (n, d) => `<li class="row">${icChip("📱")}<span class="t"><b>${esc(n || L("Appareil"))}</b><small>${d}</small></span><span></span></li>`;
   return back + `<div class="card" style="display:flex;flex-direction:column;gap:10px"><p style="margin:0" role="status" id="sync-st"><b>${syErr ? syErrText() : syBusy ? L("Synchronisation en cours…") : last ? L("Tout est à jour") : L("En attente de la première synchronisation")}</b></p>
-    ${last ? `<p class="hint">${L("Dernière vérification : ")}${esc(syWhen(last))}</p>` : ""}
+    ${syDetail()}${last ? `<p class="hint">${L("Dernière vérification : ")}${esc(syWhen(last))}</p>` : ""}
     ${syErr === "auth" || syErr === "noaccount" ? `<button type="button" class="btn" data-act="sync-on">${L("Se reconnecter")}</button>` : `<button type="button" class="btn ghost" data-act="sync-now" ${syBusy ? "disabled" : ""}>${L("Synchroniser maintenant")}</button>`}</div>
     <h2 class="sec-h">${L("Appareils reliés")}</h2><ul class="card rows">${row(P.syncName, L("Cet appareil"))}${peers.map(p => row(p.n, L("Dernière modification reçue : ") + esc(p.at ? syWhen(p.at) : "–"))).join("")}</ul>
     ${peers.length ? "" : `<p class="hint">${L("Sur votre autre appareil, installez MoneyOasis, puis activez la synchronisation au même endroit.")}</p>`}
