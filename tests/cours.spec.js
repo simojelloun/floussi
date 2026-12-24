@@ -88,7 +88,7 @@ test("seules la BCE et NBP comptent ; la BCE passe avant ; les sources sont citÃ
   expect(r.r).toEqual({ USD: 1.0695, MAD: 11.014, CHF: 0.93, EUR: 1 });
   expect(r.d).toEqual({ USD: "2026-12-24", MAD: "2026-12-23", CHF: "2026-12-24" }); expect(r.date).toBe("2026-12-24");
   await page.evaluate(() => { location.hash = "devises"; });
-  await expect(page.locator(".fx-src")).toContainText("BCE"); await expect(page.locator(".fx-src")).toContainText("nbp.pl");
+  await expect(page.locator(".fx-src")).toContainText("BCE"); await expect(page.locator(".fx-src")).toContainText("nbp.pl"); await expect(page.locator(".fx-src")).toContainText("gratuitement sur ecb.europa.eu");
   await page.uncheck("#fx-auto"); await expect(page.locator(".fx-src")).toHaveCount(0);
   sansErreur(page);
 });
