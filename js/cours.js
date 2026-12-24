@@ -1,9 +1,10 @@
 "use strict";
 /* ================= cours des devises mis à jour automatiquement =================
    Cours demandés à Frankfurter (frankfurter.dev ; gratuit, sans clé), limités à deux sources officielles dont les conditions
-   permettent la réutilisation, y compris dans une appli payante, à condition de les citer (voir fxCard) :
+   permettent la réutilisation, y compris dans une appli payante, à condition de les citer (voir fxCard). Dans tout texte lu par un utilisateur ou par Apple, écrire seulement
+   « nbp.pl » (le nom et le logo de cette banque sont des marques), avec la date des cours et la mention « données modifiées » :
    - Banque centrale européenne (ECB) : cours de référence de l'euro, chaque jour ouvré, une trentaine de grandes devises ;
-   - Narodowy Bank Polski (NBP, nbp.pl) : les autres devises, dont le dirham, une fois par semaine (le mercredi).
+   - nbp.pl (banque centrale de Pologne, clé NBP chez Frankfurter) : les autres devises, dont le dirham, une fois par semaine (le mercredi).
    Ne pas retirer « providers » de l'adresse : sans lui, Frankfurter mélange plus de 130 sources, dont certaines (FMI, Banque
    d'Angleterre…) demandent une autorisation pour un usage commercial. Quand la BCE publie une devise, c'est son cours qui est
    pris, tel quel ; sinon celui de NBP, converti en euros par Frankfurter.
@@ -114,7 +115,7 @@ function fxCard() {
   const on = !P.fxOff;
   return `<div class="card fx"><label class="check switch"><input type="checkbox" id="fx-auto" ${on ? "checked" : ""} aria-describedby="fx-hint"><span>${L("Mettre les cours à jour automatiquement")}</span></label>
     <p class="hint" id="fx-hint">${on ? L("Vérifiés une fois par jour, avec Internet : les grandes devises changent chaque jour ouvré, les autres, dont le dirham, chaque semaine. Aucune de vos données n'est envoyée.") : L("Les cours restent ceux que vous saisissez.")} ${esc(Lf("Cours du {d}.", {d: dm(S.meta.ratesDate)}))}</p>
-    ${on ? `<p class="hint fx-src">${L("Sources : statistiques de la BCE (Banque centrale européenne) et nbp.pl (Narodowy Bank Polski), obtenues par Frankfurter. Cours convertis dans votre devise de référence par CozyMoney ; ils sont indicatifs.")}</p>` : ""}
+    ${on ? `<p class="hint fx-src">${L("Sources : statistiques de la BCE (Banque centrale européenne) et nbp.pl, obtenues par Frankfurter. Données modifiées : cours convertis dans votre devise de référence par CozyMoney, à titre indicatif.")}</p>` : ""}
     ${on && !demo ? `<button type="button" class="btn ghost sm" id="fx-now" data-act="fx-now">${L("Mettre à jour maintenant")}</button>` : ""}</div>`;
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) fxSoon(); });

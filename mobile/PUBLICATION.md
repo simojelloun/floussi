@@ -83,7 +83,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 **Notes pour l'équipe de vérification (à coller en anglais dans « App Review Information › Notes »)**
 
 ```
-CozyMoney is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. One exception: the app downloads exchange rates once a day from frankfurter.dev, limited to two official sources that allow reuse with attribution, both credited in Settings › Currencies and rates: the European Central Bank and Narodowy Bank Polski (the request contains no user data).
+CozyMoney is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. One exception: the app downloads exchange rates once a day from frankfurter.dev, limited to two official sources that allow reuse with attribution, both credited in Settings › Currencies and rates: ECB statistics and nbp.pl, shown with the date of the data and a note that they are converted by the app (the request contains no user data).
 
 HOW TO TEST
 - On first launch the app opens in "Exemple" (demo) mode with sample data, so every screen has content. Tap "Commencer avec mes comptes" on the Home banner, then enter a currency and two balances (they can be left empty) to start with your own data.
