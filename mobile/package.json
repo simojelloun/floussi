@@ -13,7 +13,8 @@
     "synchro-ios": "node scripts/synchro-ios.mjs",
     "avec-synchro": "npm install ./plugins/floussi-sync && npm run mettre-a-jour && node scripts/synchro-ios.mjs --si-ios",
     "sans-synchro": "node scripts/synchro-ios.mjs --retirer --si-ios && npm uninstall floussi-sync && npm run mettre-a-jour",
-    "widget-ios": "ruby scripts/ajouter-widget-ios.rb && npm run mettre-a-jour"
+    "widget-ios": "ruby scripts/ajouter-widget-ios.rb && npm run mettre-a-jour",
+    "essai-achats-ios": "ruby scripts/essai-achats-ios.rb"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",

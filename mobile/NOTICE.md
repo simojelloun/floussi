@@ -137,7 +137,7 @@ Prix conseillés : **7,99 € par an**, et **19,99 € à vie** au lancement (au
 5. Pour la fiche de l'abonnement, Apple demande une capture de l'écran Premium (Réglages › MoneyOasis Premium) et une courte description.
 
 **Tester sans payer :**
-- iPhone : dans App Store Connect › **Utilisateurs et accès › Sandbox**, créez un compte de test ; sur l'iPhone, Réglages › App Store › **Compte sandbox**. Les achats de test ne sont pas débités, et un abonnement annuel se renouvelle toutes les heures environ.
+- iPhone : d'abord sans compte Apple avec le magasin d'essai de Xcode, puis en bac à sable avec un compte de test créé dans App Store Connect › **Utilisateurs et accès › Sandbox**. La marche à suivre complète est en **section 7 quater**. Les achats de test ne sont pas débités, et un abonnement annuel s'y renouvelle toutes les heures environ.
 - Android : Play Console › **Configuration › Test de licence**, ajoutez votre adresse Gmail ; l'appli doit être publiée au moins en **test interne**.
 
 Points vérifiés par Apple à la relecture, déjà présents dans l'écran Premium : bouton **Restaurer mes achats**, prix et durée affichés, renouvellement automatique expliqué, liens vers les **Conditions d'utilisation** (contrat standard d'Apple) et la **politique de confidentialité**.
@@ -206,6 +206,43 @@ Le deuxième appareil doit aussi être autorisé par le compte développeur : br
 4. Essais : les mêmes qu'en C, avec deux appareils Android au même compte Google.
 
 **Sauvegarde automatique d'Android** (gratuite, pour tous, déjà dans la 1.0) : active dans le projet. `mettre-a-jour` en exclut les photos et les copies quotidiennes, car Google refuse les sauvegardes de plus de 25 Mo.
+
+## 7 quater. Essayer les achats Premium avant la publication
+
+Trois essais, du plus simple au plus proche du réel. Les deux premiers n'ont besoin d'aucun compte Apple : ils utilisent le **magasin d'essai de Xcode** (`natif/ios/EssaiAchats/MoneyOasis.storekit` : abonnement annuel à 7,99 € avec 1 mois d'essai, achat à vie à 19,99 €). Rien de réel n'est acheté.
+
+**A. Essai automatique sur GitHub.** À chaque changement du code d'achat (`js/pro.js`), GitHub lance la vraie appli dans un simulateur iPhone et y joue ces scènes (`natif/ios/EssaiAchats/EssaiAchatsUITests.swift`) :
+1. l'offre affiche les prix du magasin, l'essai d'un mois et « Restaurer mes achats » ;
+2. abonnement annuel avec essai : Premium actif tout de suite et après relance de l'appli ; résiliation (« Abonnement arrêté : Premium reste actif jusqu'au… ») ; à l'expiration, retour à la version gratuite, et l'essai gratuit n'est plus proposé ;
+3. achat à vie : « rien à renouveler », pas de bouton d'abonnement ; un remboursement retire Premium sans relancer l'appli ;
+4. « Restaurer mes achats » sans achat, puis achat fait hors de l'appli (autre appareil, code) : Premium arrive tout seul ;
+5. « Demander l'achat » (accord d'un parent) : l'appli dit que l'achat attend, puis s'active quand il est accepté ;
+6. achat refusé : message clair, l'appli reste gratuite.
+
+Résultat sur GitHub › **Actions › Essayer les achats iPhone** (bouton **Run workflow** pour le relancer à la main). Les captures d'écran de l'essai sont dans l'archive « essai-achats-iphone » de chaque passage.
+
+**B. Essai à la main dans Xcode (simulateur ou iPhone branché).** Une seule fois, dans `mobile` :
+```
+gem install --user-install xcodeproj
+npm run essai-achats-ios
+```
+Dans Xcode, choisissez le schéma **EssaiAchats** en haut de la fenêtre (à la place de « App »), puis ▶. L'appli démarre avec le magasin d'essai : achetez, restaurez, puis jouez le rôle d'Apple avec **Debug › StoreKit › Manage Transactions** (rembourser, faire expirer, accepter un achat en attente). **Product › Test** rejoue l'essai automatique. Le schéma « App », celui des vraies versions, n'est pas touché : une archive faite avec lui ne contient ni le test ni le magasin d'essai.
+
+**C. Essai avec le vrai magasin d'Apple, en bac à sable (à faire avant d'envoyer l'appli à Apple).** C'est le seul qui vérifie ce que A et B ne voient pas : que les produits existent dans App Store Connect avec les bons identifiants et les bons prix, et que le compte a le droit de vendre. Tout se fait avec le compte Apple qui publie l'appli : un compte de test ne marche que pour les applis du compte développeur qui l'a créé.
+1. Section 7, « À faire une seule fois » : accord « Applications payantes » signé, banque et fiscalité renseignées ; les deux produits créés avec nom, identifiant, nom affiché et prix (`floussi_pro_annuel` avec son offre de lancement gratuite d'un mois, `floussi_pro_a_vie`) ; capacité **In-App Purchase** dans Xcode. Un produit créé ou modifié peut mettre jusqu'à une heure à apparaître.
+2. App Store Connect › **Utilisateurs et accès › Sandbox** : créez un compte de test (une adresse qui n'est pas déjà un identifiant Apple).
+3. Installez l'appli sur l'iPhone avec le schéma **App** depuis Xcode (▶ ; le mode développeur de l'iPhone doit être activé). À la première tentative d'achat, connectez-vous avec le compte de test ; il se gère ensuite dans Réglages › **Développeur**, tout en bas (compte Apple Sandbox). Inutile de déconnecter votre vrai compte Apple.
+4. Dans l'appli, Réglages › **Passer à MoneyOasis Premium**, et vérifiez dans l'ordre :
+   - les deux formules affichent leur prix, et le bouton dit « Essayer gratuitement pendant 1 mois » ;
+   - l'abonnement : la feuille d'Apple indique « [Environment: Sandbox] », rien n'est débité ; l'appli affiche « Merci ! », puis Réglages › MoneyOasis Premium › « Premium est actif » avec la date de renouvellement ;
+   - **Gérer mon abonnement** ouvre la page d'Apple ; résiliez-y : en bac à sable un an dure environ 1 heure, l'abonnement s'arrête donc dans l'heure et l'appli revient à la version gratuite ;
+   - supprimez l'appli, réinstallez-la, puis **Restaurer mes achats** : Premium revient tant que l'abonnement court ;
+   - achat à vie : dans Réglages › Développeur › compte Sandbox › **Gérer**, « Effacer l'historique des achats » (le compte redevient neuf, essai gratuit compris), puis dans l'appli **À vie** › « Acheter à vie » : « Premium est actif », « rien à renouveler ».
+5. Faites une capture de l'écran d'achat : Apple la demande sur la fiche de chaque produit.
+
+Si les prix n'apparaissent pas (bouton « S'abonner » sans prix) : les produits ne sont pas encore visibles (attendre une heure), l'accord « Applications payantes » n'est pas actif, ou l'identifiant de l'appli dans Xcode n'est pas `io.github.simojelloun.floussi`.
+
+Avec une appli installée par TestFlight, les achats sont aussi en bac à sable, mais avec votre vrai compte Apple et sans débit ; pour y utiliser le compte de test, il faut d'abord se déconnecter de Réglages › votre nom › **Contenu multimédia et achats**.
 
 ## 8. Quand un utilisateur change de téléphone
 

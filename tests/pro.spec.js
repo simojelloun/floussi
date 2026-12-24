@@ -2,22 +2,28 @@
 const { test, expect } = require("@playwright/test");
 const { jourFixe, ouvrir, commencer, toast, sansErreur } = require("./aide");
 
-/** Ouvre l'appli comme la version installée (iPhone), avec un magasin simulé. `actif` : abonnement déjà en cours. */
-async function natif(page, { actif = false, expire = false, essai = true } = {}) {
+/** Ouvre l'appli comme la version installée (iPhone), avec un magasin simulé. `actif` : abonnement déjà en cours.
+    Les réponses ont la forme de celles du module @capgo/native-purchases 8.11 sur iPhone (StoreKit 2) :
+    `dejaEssaye` : le compte a déjà utilisé l'essai (l'offre d'essai est toujours renvoyée, avec introEligibility 1) ;
+    `attente` : l'achat attend un accord (« Demander l'achat ») ; `__emettre()` joue l'avis « transactionUpdated » du magasin. */
+async function natif(page, { actif = false, expire = false, essai = true, dejaEssaye = false, attente = false } = {}) {
   const erreurs = []; page.on("pageerror", e => erreurs.push(e.message)); page.erreurs = erreurs;
-  await page.addInitScript(([actif, expire, essai]) => {
+  await page.addInitScript(([actif, expire, essai, dejaEssaye, attente]) => {
     const dans = j => new Date(Date.now() + j * 864e5).toISOString();
     window.__achats = actif ? [{productIdentifier: "floussi_pro_annuel", isActive: true, expirationDate: dans(300), willCancel: false}] : expire ? [{productIdentifier: "floussi_pro_annuel", isActive: false, expirationDate: dans(-10), subscriptionState: "expired"}] : [];
     window.__appels = [];
     window.Capacitor = {isNativePlatform: () => true, getPlatform: () => "ios", Plugins: {NativePurchases: {
-      getProducts: async o => { __appels.push(["produits", o]); const tous = {floussi_pro_annuel: {identifier: "floussi_pro_annuel", priceString: "7,99 €", introductoryPrice: essai ? {price: 0, numberOfPeriods: 1, subscriptionPeriod: {numberOfUnits: 2, unit: 1, unitString: "week"}} : null}, floussi_pro_a_vie: {identifier: "floussi_pro_a_vie", priceString: "19,99 €", introductoryPrice: null}};
+      getProducts: async o => { __appels.push(["produits", o]); const tous = {floussi_pro_annuel: {identifier: "floussi_pro_annuel", priceString: "7,99 €", introductoryPrice: essai ? {price: 0, paymentMode: 0, numberOfPeriods: 1, subscriptionPeriod: {numberOfUnits: 2, unit: 1, unitString: "week"}} : null, introEligibility: !essai ? 0 : dejaEssaye ? 1 : 2}, floussi_pro_a_vie: {identifier: "floussi_pro_a_vie", priceString: "19,99 €", introductoryPrice: null}};
         return {products: o.productIdentifiers.map(i => tous[i]).filter(Boolean)}; },
       getPurchases: async () => ({purchases: __achats}),
-      purchaseProduct: async o => { __appels.push(["achat", o]); __achats = [o.productIdentifier === "floussi_pro_a_vie" ? {productIdentifier: o.productIdentifier} : {productIdentifier: o.productIdentifier, isActive: true, expirationDate: dans(365), willCancel: false}]; return __achats[0]; },
+      purchaseProduct: async o => { __appels.push(["achat", o]); if (attente) throw new Error("Transaction pending"); __achats = [o.productIdentifier === "floussi_pro_a_vie" ? {productIdentifier: o.productIdentifier} : {productIdentifier: o.productIdentifier, isActive: true, expirationDate: dans(365), willCancel: false}]; return __achats[0]; },
       restorePurchases: async () => { __appels.push(["restaurer"]); },
-      manageSubscriptions: async () => { __appels.push(["gerer"]); }
+      manageSubscriptions: async () => { __appels.push(["gerer"]); },
+      addListener: async (nom, f) => { (__ecoute[nom] = __ecoute[nom] || []).push(f); return {remove: async () => {}}; }
     }}};
-  }, [actif, expire, essai]);
+    window.__ecoute = {};
+    window.__emettre = t => (__ecoute.transactionUpdated || []).forEach(f => f(t || {}));
+  }, [actif, expire, essai, dejaEssaye, attente]);
   await jourFixe(page);
   await page.goto("/index.html");
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({lang: "fr"})); });
@@ -407,5 +413,52 @@ test("sur le web avec le code d'accès : l'écran Premium confirme, sans abonnem
   await expect(page.locator("#sheet .pro-act")).toContainText("Activé avec votre code d'accès.");
   await expect(page.locator('#sheet [data-act="pro-manage"]')).toHaveCount(0);
   await expect(page.locator("#sheet .pro-legal")).toHaveCount(0);
+  sansErreur(page);
+});
+
+test("essai déjà utilisé : pas d'essai promis, simple abonnement", async ({ page }) => {
+  await natif(page, { dejaEssaye: true });
+  await page.evaluate(() => { location.hash = "reglages"; });
+  await page.click('[data-act="pro"]');
+  await expect(page.locator("#pro-buy")).toContainText("S'abonner à MoneyOasis Premium");
+  await expect(page.locator("#pro-buy")).toContainText("7,99 € par an");
+  await expect(page.locator("#pro-buy")).not.toContainText("Essayer gratuitement");
+  await expect(page.locator('.pro-plan[data-plan="an"]')).toContainText("Renouvelé chaque année");
+  sansErreur(page);
+});
+
+test("achat en attente d'accord : message clair, puis Premium dès que le magasin prévient", async ({ page }) => {
+  await natif(page, { attente: true });
+  await page.evaluate(() => { location.hash = "reglages"; });
+  await page.click('[data-act="pro"]');
+  await page.click("#pro-buy");
+  await expect.poll(() => toast(page)).toContain("Achat en attente de validation");
+  expect(await page.evaluate(() => isPro())).toBe(false);
+  await expect(page.locator("#pro-buy")).toBeEnabled();
+  // l'accord arrive : le magasin prévient l'appli, qui active Premium et referme l'offre
+  await page.evaluate(() => { __achats = [{productIdentifier: "floussi_pro_annuel", isActive: true, expirationDate: new Date(Date.now() + 2e10).toISOString(), subscriptionState: "subscribed", willCancel: false}]; __emettre(__achats[0]); });
+  await expect.poll(() => page.evaluate(() => isPro())).toBe(true);
+  await expect.poll(() => toast(page)).toContain("MoneyOasis Premium est activé");
+  await expect(page.locator("#wrap")).toBeHidden();
+  await expect(page.locator("#view .pro-ban")).toContainText("Actif");
+  sansErreur(page);
+});
+
+test("le magasin prévient d'un remboursement : Premium est retiré sans relancer l'appli", async ({ page }) => {
+  await natif(page, { actif: true });
+  expect(await page.evaluate(() => isPro())).toBe(true);
+  await page.evaluate(() => { __achats = []; __emettre({productIdentifier: "floussi_pro_annuel", revocationDate: new Date().toISOString()}); });
+  await expect.poll(() => page.evaluate(() => isPro())).toBe(false);
+  await expect(page.locator("#pro-mark")).toBeHidden();
+  sansErreur(page);
+});
+
+test("délai de grâce d'Apple : l'abonné garde Premium bien que la date de fin soit passée", async ({ page }) => {
+  await natif(page);
+  await page.evaluate(async () => { __achats = [{productIdentifier: "floussi_pro_annuel", isActive: false, expirationDate: new Date(Date.now() - 6 * 864e5).toISOString(), subscriptionState: "inGracePeriod", willCancel: null}]; await proRefresh(); });
+  expect(await page.evaluate(() => isPro())).toBe(true);
+  await page.evaluate(() => { location.hash = "reglages"; });
+  await page.click("#view .pro-ban");
+  await expect(page.locator("#sheet .pro-act")).toContainText("Abonnement annuel en cours.");
   sansErreur(page);
 });
