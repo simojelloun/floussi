@@ -16,7 +16,7 @@ async function offerFile(filename, data, okMsg) {
 }
 /* sauvegarde vers iCloud Drive (ou Fichiers) par la feuille de partage du téléphone */
 function backupJSON() {
-  const keys = new Set(allTx().filter(t => t.ph).map(phKeyOf)), photos = {}; keys.forEach(k => { if (PHOTOS[k]) photos[k] = PHOTOS[k]; });
+  const keys = new Set(keptTx().filter(t => t.ph).map(phKeyOf)), photos = {}; keys.forEach(k => { if (PHOTOS[k]) photos[k] = PHOTOS[k]; });
   return JSON.stringify({app: "carnet-comptes", version: 3, exportedAt: new Date().toISOString(), data: S, photos});
 }
 function backupFile() {
@@ -45,7 +45,7 @@ function installBlock() {
 /* Rappel de sauvegarde sur l'Accueil : chaque jour si le rappel quotidien est activé ; sinon, dans l'appli installée,
    une fois par mois tant qu'aucune sauvegarde n'est sortie du téléphone (la copie quotidienne automatique reste sur l'appareil). */
 function dailyBlock() {
-  if (demo || P.lastBackup === today() || !allTx().length) return "";
+  if (demo || P.lastBackup === today() || !keptTx().length) return "";
   const ago = new Date(); ago.setDate(ago.getDate() - 30);
   const daily = P.daily && P.skipDay !== today();
   const away = !daily && NATIVE && allTx().length >= 20 && (!P.lastBackup || P.lastBackup < ymd(ago)) && !(P.offSkip && P.offSkip > today());

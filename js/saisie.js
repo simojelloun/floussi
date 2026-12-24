@@ -80,13 +80,16 @@ function catBtn(d) {
   const c = cat(d.cat), p = c && c.parent && cat(c.parent), auto = d.catAuto && !d.catTouched;
   return `<button type="button" class="fv" id="f-cat-btn" data-act="cat-open" aria-haspopup="listbox" aria-label="${esc(L("Catégorie") + " : " + catLabel(d.cat) + (auto ? ", " + L("proposée d'après vos opérations passées") : "") + ". " + L("Changer"))}">${c ? chipHtml(c) : ""}<span class="fvt">${p ? `<small>${esc(p.name)}</small>` : ""}${esc(c ? c.name : L("Choisir"))}</span>${auto ? `<span class="cauto" aria-hidden="true">${L("Proposée")}</span>` : ""}<span class="chev" aria-hidden="true">›</span></button>`;
 }
+/* prévisionnelle : une dépense simple, pas une récurrence (ses échéances se marquent déjà payées une à une) */
+const canPlan = d => d.kind !== "rec" && d.t === "dep" && !d.rec && d.rep === "none";
+const isPlan = d => !!d.plan && canPlan(d);
 /* ---------- opérations (et modèles de récurrence) ---------- */
 function renderTx(focusId) {
   const d = draft, isRec = d.kind === "rec", a = acc(d.acc), b = acc(d.to), vir2 = d.t === "vir" && a && b && a.id !== b.id, cross = vir2 && a.cur !== b.cur;
   /* montant reçu : égal au montant envoyé (même devise) ou converti au cours (devises différentes), tant qu'on ne l'a pas modifié */
   if (vir2 && d.autoTo !== false) d.amtToS = autoTo(d.amtS, a, b);
   const SPL = !isRec && d.split && d.t !== "vir";
-  const showRep = (isRec || !d.rec) && !SPL, repOn = isRec || d.rep !== "none";
+  const PLN = isPlan(d), showRep = (isRec || !d.rec) && !SPL && !PLN, repOn = isRec || d.rep !== "none";
   const title = isRec ? (d.id ? L("Modifier la récurrence") : L("Nouvelle opération récurrente")) : d.id ? L("Modifier l'opération") : L("Nouvelle opération");
   const tplRow = !d.id && !isRec && TPL().length ? `<div class="filters scroll tpls" role="group" aria-label="${esc(L("Modèles"))}">${tplChips("tpl-use")}</div>` : "";
   const known = allTags().filter(g => !parseTags(d.tagsS).includes(g)).slice(0, 8);
@@ -101,6 +104,7 @@ function renderTx(focusId) {
     </div>` : "";
   openSheet(head(title) + `<form novalidate class="txf">${tplRow}
     ${rr ? `<div class="paid-box"><span><b>✓ ${paidW(rr)}</b> · ${L("échéance du ")}${esc(dm(rd))} (${esc(freqLabel(rr).toLowerCase())})</span><button type="button" class="btn sm ghost" data-act="rec-unpay" data-id="${esc(rr.id)}" data-d="${rd}" data-tx="${esc(d.id)}">${rr.t === "rev" ? L("Marquer non reçue") : L("Marquer impayée")}</button></div>` : ""}
+    ${d.id && PLN ? `<div class="paid-box plan"><span><b>${L("Dépense prévisionnelle")}</b> · ${L("pas encore payée")}</span><button type="button" class="btn sm" data-act="plan-pay-form">${L("Marquer payée")}</button></div>` : ""}
     <fieldset class="f tsel"><legend class="sr">${L("Type d'opération")}</legend><div class="seg big">${[["dep", L("Dépense")], ["rev", L("Revenu")], ["vir", L("Virement")]].map(([k, l]) => `<label><input type="radio" name="t" id="f-t-${k}" value="${k}" ${d.t === k ? "checked" : ""}><span>${l}</span></label>`).join("")}</div></fieldset>
     ${SPL ? splitHtml(d) : `<div class="amt-hero t-${d.t}"><label for="f-amt" class="sr">${L("Montant")}${a ? " (" + esc(L(curOf(a.cur).name)) + ")" : ""}</label><span class="sgn" aria-hidden="true">${d.t === "rev" ? "+" : d.t === "dep" ? "−" : ""}</span><input class="amount-in" type="text" inputmode="${d.calc ? "none" : "decimal"}" id="f-amt" placeholder="0,00" value="${esc(d.amtS)}" autocomplete="off" enterkeyhint="done" aria-describedby="f-amt-res"><span class="amt-cur" aria-hidden="true">${a ? esc(sym(a.cur)) : ""}</span></div>
       <p class="calc-res num" id="f-amt-res" aria-live="polite">${calcRes(d.amtS, a)}</p>
@@ -116,6 +120,8 @@ function renderTx(focusId) {
       <label class="frow"><span class="fl">${L("Note")}</span><input class="fin" type="text" id="f-note" maxlength="80" placeholder="${esc(L("Ajouter une note"))}" value="${esc(d.note)}" autocomplete="off" enterkeyhint="done" aria-describedby="${isRec ? "" : "f-sug"}"></label>
       ${showRep ? `<label class="frow"><span class="fl"><span class="ricon" aria-hidden="true">↻</span>${isRec ? L("Fréquence") : L("Répéter")}</span>${freqSelect(d.rep, !isRec)}</label>` : rr || (d.rec && recOf(d.rec)) ? `<div class="frow"><span class="fl"><span class="ricon" aria-hidden="true">↻</span>${L("Répéter")}</span><button type="button" class="fv" data-act="edit-rec" data-id="${esc(d.rec)}"><span class="fvt">${esc(freqLabel(recOf(d.rec)))}</span><span class="chev" aria-hidden="true">›</span></button></div>` : ""}
     </div>
+    ${canPlan(d) ? `<label class="check switch"><input type="checkbox" id="f-plan" ${PLN ? "checked" : ""}${PLN ? ' aria-describedby="plan-hint"' : ""}><span>${L("Dépense prévisionnelle")}</span></label>
+    ${PLN ? `<small class="hint" id="plan-hint" style="margin:-6px 4px 0">${L("Elle ne compte ni dans les soldes, ni dans les budgets, ni dans les statistiques tant que vous ne l'avez pas marquée « Payée ».")}</small>` : ""}` : ""}
     ${vir2 && !cross ? `<small class="hint" id="rate-hint" style="margin:-6px 4px 0">${L("Égal au montant envoyé. Modifiez-le si la banque a prélevé des frais.")}</small>` : ""}
     ${cross ? `<small class="hint" id="rate-hint" style="margin:-6px 4px 0">${L("Calculé au cours 1 ")}${esc(sym(a.cur))} = ${NF4.format(curOf(a.cur).rate / curOf(b.cur).rate)} ${esc(sym(b.cur))}${L(". Modifiez-le si votre banque a appliqué un autre cours.")}</small>` : ""}
     ${!isRec && d.t !== "vir" ? `<div class="sugs" id="f-sug" role="group" aria-label="${esc(L("Libellés déjà utilisés"))}" hidden></div>` : ""}
@@ -164,6 +170,7 @@ function readTx() {
   const rp = document.getElementById("f-repeat"); if (rp) { if (!rp.checked) { if (d.rep !== "none") d.lastRep = d.rep; d.rep = "none"; } else if (d.rep === "none") d.rep = d.lastRep || "m1"; }
   const p = document.getElementById("f-pause"); if (p) d.paused = p.checked;
   const pd = document.getElementById("f-paid"); if (pd) d.paidNow = pd.checked;
+  const pn = document.getElementById("f-plan"); if (pn) d.plan = pn.checked;
   const mo = document.getElementById("f-more"); if (mo) d.moreOpen = mo.open;
   if (d.t === "vir" && (!d.to || d.to === d.acc)) d.to = (S.meta.accounts.find(a => a.id !== d.acc) || {}).id || "";
   if (d.t !== "vir" && !cats(d.t).some(c => c.id === d.cat)) d.cat = (cats(d.t)[0] || {}).id || "";
@@ -182,7 +189,7 @@ function openTx(t, kind) {
   draft.photo = null; draft.photoOld = null; draft.phKey = "";
   if (t && t.ph) { const k = phKeyOf(t); draft.phKey = k; if (PHOTOS[k]) draft.photo = draft.photoOld = PHOTOS[k];
     else IDB.get("ph-" + k).then(v => { if (v && draft && draft.phKey === k && !draft.photo) { PHOTOS[k] = v; draft.photo = draft.photoOld = v; const b = $("#ph-box"); if (b) b.innerHTML = phBox(draft); } }); }
-  if (t && t.grp) { const g = allTx().filter(x => x.grp === t.grp); if (g.length > 1) { draft.split = true; draft.parts = g.map(x => ({amtS: plain(x.amt), cat: x.cat, acc: x.acc, pn: x.pn || ""})); } }
+  if (t && t.grp) { const g = keptTx().filter(x => x.grp === t.grp); if (g.length > 1) { draft.split = true; draft.parts = g.map(x => ({amtS: plain(x.amt), cat: x.cat, acc: x.acc, pn: x.pn || ""})); } }
   draft.calc = !!P.calc; renderTx();
 }
 function openRec(r) {
@@ -204,6 +211,7 @@ function saveTx() {
   if (!a) return err(L("Choisissez un compte."), "f-acc");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return err(L("Choisissez une date."), "f-date");
   const base0 = {t: d.t, amt, acc: d.acc, cat: "", note: d.note.trim()}, tg = parseTags(d.tagsS); if (tg.length) base0.tags = tg;
+  if (isPlan(d)) base0.plan = 1;
   const hm = !isRec && okHM(d.time) ? {time: d.time} : {};
   const bud0 = budSnap(d.date.slice(0, 7));
   if (d.t === "vir") {
@@ -226,7 +234,7 @@ function saveTx() {
   const ids = [], ph = d.photo ? {ph: 1} : {}; let sid;
   /* opération répartie ramenée à une seule ligne (case « Répartir » décochée, ou passage en virement) :
      les autres lignes du groupe sont retirées, sinon elles resteraient comptées en plus */
-  if (d.id && d.grp) allTx().filter(t => t.grp === d.grp && t.id !== d.id).map(t => t.id).forEach(id => { const m = removeTx(id); if (m) ids.push("tx-" + m); });
+  if (d.id && d.grp) keptTx().filter(t => t.grp === d.grp && t.id !== d.id).map(t => t.id).forEach(id => { const m = removeTx(id); if (m) ids.push("tx-" + m); });
   if (d.id && repOn && !d.rec) {
     const r = mkRec("rc-" + uid(), d.date, 1); S.meta.recurring.push(r);
     sid = d.id; ids.push("meta", ...putTx({...base0, ...ph, ...hm, id: d.id, date: d.date, rec: r.id}, d.id));
@@ -240,6 +248,7 @@ function saveTx() {
   touch(...ids); closeSheet(); month = d.date.slice(0, 7); showInOps(d.date); const n = repOn ? runAuto(true) : 0; render();
   const ba = budAlert(bud0, d.date.slice(0, 7));
   if (repOn && !sid) return toast(Lf("Récurrence créée : l'échéance du {n} est à marquer « Payée » le moment venu.", {n: longDate(d.date)}));
+  if (base0.plan && !d.id) return toast(L("Dépense prévisionnelle ajoutée : marquez-la « Payée » le moment venu."));
   toast((d.id && !repOn ? L("Opération modifiée") : repOn ? L("Opération ajoutée et répétée ") + freqLabel({unit: d.rep[0], every: +d.rep.slice(1)}).toLowerCase() + (n ? ". " + plur(n, L("échéance passée ajoutée"), L("échéances passées ajoutées")) : "") : L("Opération ajoutée")) + ba);
 }
 
@@ -400,7 +409,7 @@ function openStart() {
   }, "#sheet-title");
 }
 function openAcc(a) {
-  const used = a && allTx().some(t => t.acc === a.id || t.to === a.id);
+  const used = a && keptTx().some(t => t.acc === a.id || t.to === a.id);
   openSheet(head(a ? L("Modifier le compte") : L("Nouveau compte")) + `<form novalidate>
     <label class="f"><span>${L("Nom du compte")}</span><input type="text" id="f-name" maxlength="40" value="${esc(a ? a.name : "")}" placeholder="${L("Par exemple : Livret, CIH, Espèces")}"></label>
     <div class="f2"><label class="f"><span>${L("Devise")}</span><select id="f-cur" ${used ? `disabled aria-describedby="cur-lock"` : ""}>${used ? curOpts(a.cur) : curOptsAll(a ? a.cur : base())}</select></label>
@@ -532,7 +541,7 @@ async function toThumb(file) {
   return d;
 }
 function catUse(id) {
-  const ops = allTx().filter(t => t.cat === id).length, recs = S.meta.recurring.filter(r => r.cat === id).length, buds = S.meta.budgets.filter(b => b.cat === id).length;
+  const ops = keptTx().filter(t => t.cat === id).length, recs = S.meta.recurring.filter(r => r.cat === id).length, buds = S.meta.budgets.filter(b => b.cat === id).length;
   return {ops, recs, buds, any: ops + recs + buds > 0};
 }
 function openCatDelete(c) {

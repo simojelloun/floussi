@@ -30,7 +30,7 @@ document.addEventListener("click", e => {
   else if (a === "close") closeSheet();
   else if (a === "skip") { e.preventDefault(); const t = $("#view").querySelector("h2, button, a, input") || $("#title"); if (!t.matches("button,a,input")) t.setAttribute("tabindex", "-1"); t.focus(); }
   else if (a === "new-tx") openTx(null, el.dataset.k);
-  else if (a === "edit-tx") openTx(allTx().find(t => t.id === id));
+  else if (a === "edit-tx") openTx(keptTx().find(t => t.id === id));
   else if (a === "tpl-new") { const tp = TPL().find(x => x.id === id); if (!tp) return; openTx(null, tp.t); tplApply(tp); renderTx("f-amt"); announce(Lf("Modèle « {n} » repris. Vérifiez puis enregistrez.", {n: tplLabel(tp)})); }
   else if (a === "tpl-use") { const tp = TPL().find(x => x.id === id); if (!tp || !draft) return; readTx(); tplApply(tp); renderTx("f-amt"); announce(Lf("Modèle « {n} » repris. Vérifiez puis enregistrez.", {n: tplLabel(tp)})); }
   else if (a === "tpl-save") saveTemplate();
@@ -44,7 +44,7 @@ document.addEventListener("click", e => {
   else if (a === "acc-pill") { if (!draft) return; readTx(); draft.acc = el.dataset.id; renderTx(`.apill[data-id="${CSS.escape(el.dataset.id)}"]`); announce(L("Compte : ") + acc(el.dataset.id).name); }
   else if (a === "date-q") { setDateField("f-date", el.dataset.d); if (draft) draft.date = el.dataset.d; announce(longDate(el.dataset.d)); }
   else if (a === "op-view") { P.opView = el.dataset.v; savePrefs(); render(); const b = $("#view").querySelector('[data-act="op-view"]'); if (b) b.focus(); announce(el.dataset.v === "cal" ? L("Calendrier") : L("Liste")); }
-  else if (a === "cal-day") { calDay = el.dataset.d; render(); const b = $("#view").querySelector(`.mc-d[data-d="${calDay}"]`); if (b) b.focus(); const x = calData(calM)[calDay]; announce(x ? plur(x.tx.length, L("opération"), L("opérations")) + (x.due.length ? ", " + plur(x.due.length, L("échéance à payer"), L("échéances à payer")) : "") : L("Rien ce jour-là")); }
+  else if (a === "cal-day") { calDay = el.dataset.d; render(); const b = $("#view").querySelector(`.mc-d[data-d="${calDay}"]`); if (b) b.focus(); const x = calData(calM)[calDay]; announce(x ? plur(x.tx.length, L("opération"), L("opérations")) + (x.due.length + x.plan.length ? ", " + plur(x.due.length + x.plan.length, L("échéance à payer"), L("échéances à payer")) : "") : L("Rien ce jour-là")); }
   else if (a === "calm") { calM = shiftMonth(calM, +el.dataset.n); calDay = calM === today().slice(0, 7) ? today() : calM + "-01"; render(); const b = $("#view").querySelector(`[data-act="calm"][data-n="${el.dataset.n}"]`); if (b) b.focus(); }
   else if (a === "cal-today") { calM = today().slice(0, 7); calDay = today(); render(); const b = $("#view").querySelector(".mc-d.sel"); if (b) b.focus(); }
   else if (a === "new-on-day") { openTx(null, "dep"); readTx(); draft.date = el.dataset.d; renderTx("f-amt"); }
@@ -63,7 +63,7 @@ document.addEventListener("click", e => {
   else if (a === "ph-del") { if (!draft) return; draft.photo = null; $("#ph-box").innerHTML = phBox(draft); $("#f-photo").focus(); announce(L("Photo retirée. Elle sera supprimée à l'enregistrement.")); }
   else if (a === "bil-month") { const n = +el.dataset.n, nm = shiftMonth(bilM, n); if (nm > today().slice(0, 7)) return; bilM = nm; render(); announce(monthName(bilM)); }
   else if (a === "print") { try { window.print(); } catch (x) { toast(L("L'impression n'est pas disponible ici.")); } }
-  else if (a === "del-tx") { const t = draft.id, g = draft.grp; confirmSheet(L("Supprimer cette opération ? Les soldes seront recalculés."), L("Supprimer"), () => { const ms = new Set(); (g ? allTx().filter(x => x.grp === g).map(x => x.id) : [t]).forEach(i => { const m = removeTx(i); if (m) ms.add("tx-" + m); }); touch(...ms); render(); toastDel(L("Opération supprimée")); }); }
+  else if (a === "del-tx") { const t = draft.id, g = draft.grp; confirmSheet(L("Supprimer cette opération ? Les soldes seront recalculés."), L("Supprimer"), () => { const ms = new Set(); (g ? keptTx().filter(x => x.grp === g).map(x => x.id) : [t]).forEach(i => { const m = removeTx(i); if (m) ms.add("tx-" + m); }); touch(...ms); render(); toastDel(L("Opération supprimée")); }); }
   else if (a === "new-rec") openRec();
   else if (a === "edit-rec") openRec(recOf(id));
   else if (a === "del-rec") { const rid = draft.id; confirmSheet(L("Supprimer cette récurrence ? Les opérations déjà créées sont conservées."), L("Supprimer"), () => { S.meta.recurring = S.meta.recurring.filter(r => r.id !== rid); touch("meta"); render(); toastDel(L("Récurrence supprimée")); }); }
@@ -76,6 +76,12 @@ document.addEventListener("click", e => {
     const msg = (a === "rec-skip" ? L("Échéance ignorée : ") : a === "rec-unpay" ? (r.t === "rev" ? L("Marquée non reçue : ") : L("Marquée impayée : ")) : (r.t === "rev" ? L("Marquée reçue : ") : L("Marquée payée : "))) + recTitle(r) + L(" du ") + longDate(d);
     toastUndo(msg, () => { S = snap; touch(...docIds()); render(); announce(L("Modification annulée")); });
   }
+  else if (a === "plan-pay") {
+    const t = planTx().find(x => x.id === id); if (!t) return; const snap = clone(S), key = focusKey(el), early = t.date > today(), ttl = planDue(planGroups([t])[0]).title;
+    planPay(t); render(); const back = key && document.querySelector(key); if (back) back.focus();
+    toastUndo(L("Marquée payée : ") + ttl + (early ? L(", à la date d'aujourd'hui") : ""), () => { S = snap; touch(...docIds()); render(); announce(L("Modification annulée")); });
+  }
+  else if (a === "plan-pay-form") { const c = $("#f-plan"); if (!draft || !c) return; c.checked = false; if ($("#f-date").value > today()) setDateField("f-date", today()); saveTx(); }
   else if (a === "month") { month = shiftMonth(month, +el.dataset.n); dayFilter = ""; render(); announce(cap1(monthName(month))); }
   else if (a === "pick-month") { const m = el.dataset.m; preset = "custom"; range = {from: m + "-01", to: lastDay(m)}; render(); announce(L("Période : ") + monthName(m)); }
   else if (a === "cur") { cur = el.dataset.c; render(); }
@@ -176,7 +182,7 @@ document.addEventListener("click", e => {
   else if (a === "new-acc") { if (!overLimit("acc", S.meta.accounts.length)) openAcc(); }
   else if (a === "edit-acc") openAcc(acc(id));
   else if (a === "del-acc") {
-    if (allTx().some(t => t.acc === id || t.to === id) || S.meta.recurring.some(r => r.acc === id || r.to === id)) return err(L("Ce compte est utilisé par des opérations ou des récurrences. Supprimez-les ou déplacez-les d'abord."));
+    if (keptTx().some(t => t.acc === id || t.to === id) || S.meta.recurring.some(r => r.acc === id || r.to === id)) return err(L("Ce compte est utilisé par des opérations ou des récurrences. Supprimez-les ou déplacez-les d'abord."));
     confirmSheet(L("Supprimer ce compte ?"), L("Supprimer"), () => { S.meta.accounts = S.meta.accounts.filter(x => x.id !== id); touch("meta"); render(); toastDel(L("Compte supprimé")); });
   }
   else if (a === "new-cat") openCat(null, el.dataset.k);
@@ -214,7 +220,7 @@ document.addEventListener("toggle", e => { const k = e.target.dataset && e.targe
 document.addEventListener("submit", e => { e.preventDefault(); if (onSubmit) onSubmit(); });
 document.addEventListener("change", async e => {
   const id = e.target.id, nm = e.target.name;
-  if (draft && (id === "f-split" || nm === "t" || nm === "mode" || id === "f-acc" || id === "f-to" || id === "f-rep" || id === "f-repeat")) { readTx(); renderTx(id || (nm && document.querySelector(`input[name="${nm}"]:checked`)?.id)); return; }
+  if (draft && (id === "f-split" || nm === "t" || nm === "mode" || id === "f-acc" || id === "f-to" || id === "f-rep" || id === "f-plan" || id === "f-repeat")) { readTx(); renderTx(id || (nm && document.querySelector(`input[name="${nm}"]:checked`)?.id)); return; }
   if (nm === "bk") { const p = e.target.value === "p"; $("#bk-p").hidden = !p; $("#bk-m").hidden = p; $("#f-lim-lab").textContent = p ? L("Plafond pour la période") : L("Plafond par mois"); }
   if (nm === "k") { const l = $("#f-acc-lab"); if (l) l.textContent = e.target.value === "lent" ? L("Compte d'où sort l'argent") : L("Compte où arrive l'argent"); }
   if (id === "ov-cur") { P.ovCur = e.target.value; savePrefs(); render(); announce(L("Vue d'ensemble en ") + plural(e.target.value)); return; }

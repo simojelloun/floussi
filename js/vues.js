@@ -2,7 +2,7 @@
 /* ================= vues ================= */
 /* étiquettes */
 const tagsOf = t => Array.isArray(t && t.tags) ? t.tags : [];
-function allTags() { const m = {}; allTx().forEach(t => tagsOf(t).forEach(g => m[g] = (m[g] || 0) + 1)); return Object.entries(m).sort((a, b) => b[1] - a[1]).map(x => x[0]); }
+function allTags() { const m = {}; keptTx().forEach(t => tagsOf(t).forEach(g => m[g] = (m[g] || 0) + 1)); return Object.entries(m).sort((a, b) => b[1] - a[1]).map(x => x[0]); }
 function parseTags(str) {
   const known = allTags(), out = [];
   String(str || "").split(/[,،;#]/).map(x => x.trim().slice(0, 30)).filter(Boolean).forEach(x => { const k = known.find(y => norm(y) === norm(x)) || x; if (!out.some(y => norm(y) === norm(k))) out.push(k); });
@@ -11,7 +11,7 @@ function parseTags(str) {
 /* photos des tickets : gardées à part dans IndexedDB (clé ph-<opération ou groupe>) */
 const PHOTOS = {};
 const phKeyOf = t => t.grp || t.id;
-async function loadPhotos() { for (const k of new Set(allTx().filter(t => t.ph).map(phKeyOf))) if (!PHOTOS[k]) { let v = await IDB.get("ph-" + k); if (!v && NATIVE) { v = await NFS.read("floussi/photos/" + k + ".txt"); if (v) IDB.set("ph-" + k, v); } if (v) PHOTOS[k] = v; } }
+async function loadPhotos() { for (const k of new Set(keptTx().filter(t => t.ph).map(phKeyOf))) if (!PHOTOS[k]) { let v = await IDB.get("ph-" + k); if (!v && NATIVE) { v = await NFS.read("floussi/photos/" + k + ".txt"); if (v) IDB.set("ph-" + k, v); } if (v) PHOTOS[k] = v; } }
 async function toPhoto(file) {
   const url = URL.createObjectURL(file), img = new Image();
   await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
@@ -98,6 +98,7 @@ function upcoming(days, withToday) {
     if (!l.due || l.due > lim || l.due < t0) continue; const st = loanState(l); if (st.done || st.rest <= 0) continue;
     out.push({date: l.due, kind: "loan", id: l.id, late: l.due < t0, title: (l.kind === "lent" ? L("Remboursement attendu de ") : L("Remboursement à ")) + l.person, amt: fmt(st.rest, l.cur), cls: l.kind === "lent" ? "rev" : "dep", chip: chipHtml(null, "🤝")});
   }
+  for (const g of planGroups()) { const x = planDue(g); if (x.date <= lim && (x.date > t0 || (withToday && x.date === t0))) out.push(x); }
   for (const x of darDue(t0, lim)) out.push({date: x.date, kind: "dar", act: "dar-open", id: x.d.id, late: x.date < t0, title: x.d.name + " · " + (x.kind === "pay" ? L("ma cotisation") : L("je reçois la cagnotte")), amt: (x.kind === "pay" ? "−" : "+") + fmt(x.amt, x.c), cls: x.kind === "pay" ? "dep" : "rev", chip: chipHtml(null, "👪"),
     pay: `<button type="button" class="btn sm ghost paybtn" data-act="${x.kind === "pay" ? "dar-pay" : "dar-recv"}" data-id="${esc(x.d.id)}" data-k="${x.k}" aria-label="${esc((x.kind === "pay" ? L("Marquer payée") + " : " : L("Marquer reçue") + " : ") + x.d.name + ", " + say(x.amt, x.c))}">${x.kind === "pay" ? L("Marquer payée") : L("Marquer reçue")}</button>`});
   return out.sort((a, b) => a.date.localeCompare(b.date));
@@ -109,17 +110,25 @@ function overdue() {
     out.push({date: late[0].date, n: late.length, kind: "rec", id: r.id, title: recTitle(r), amt: recSign(r), cls: r.t, chip: r.t === "vir" ? chipHtml(null, "⇄") : chipHtml(cat(r.cat))}); }
   for (const l of S.meta.loans) { if (!l.due || l.due >= t0) continue; const st = loanState(l); if (st.done || st.rest <= 0) continue;
     out.push({date: l.due, kind: "loan", id: l.id, title: (l.kind === "lent" ? L("Remboursement attendu de ") : L("Remboursement à ")) + l.person, amt: fmt(st.rest, l.cur), cls: l.kind === "lent" ? "rev" : "dep", chip: chipHtml(null, "🤝")}); }
+  for (const g of planGroups()) if (g[0].date < t0) out.push(planDue(g));
   for (const x of darDue("*", addDays(t0, -1))) out.push({date: x.date, kind: "dar", id: x.d.id, k: x.k, pk: x.kind, title: x.d.name + " · " + (x.kind === "pay" ? L("ma cotisation") : L("je reçois la cagnotte")), amt: (x.kind === "pay" ? "−" : "+") + fmt(x.amt, x.c), cls: x.kind === "pay" ? "dep" : "rev", chip: chipHtml(null, "👪"), sayAmt: say(x.amt, x.c), dname: x.d.name});
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 const lateSince = d => { const n = Math.round((new Date(today() + "T12:00:00") - new Date(d + "T12:00:00")) / 864e5); const [y, m, x] = d.split("-").map(Number); return L("En retard") + " · " + plur(n, L("jour"), L("jours")) + " · " + new Intl.DateTimeFormat(LOCALE, {day: "numeric", month: "short"}).format(new Date(y, m - 1, x)); };
 /* Une ligne d'échéance, la même partout (Accueil, Opérations récurrentes, calendrier).
    La coche règle l'échéance ; toucher la ligne montre les autres actions (ignorer, modifier, voir la daret).
-   x : {key, date, kind: "rec" | "dar" | "loan", id, title, amt, cls, chip, ok, n?, sub?, k?, pk?, dname?, sayAmt?,
+   x : {key, date, kind: "rec" | "dar" | "loan" | "plan", id, title, amt, cls, chip, ok, n?, sub?, k?, pk?, dname?, sayAmt?,
         payAct? (action de la coche pour une récurrence), skip? et edit? (boutons « Ignorer » et « Modifier » ; par défaut : ignorer si l'échéance est arrivée, modifier si elle est à venir)} */
 let dueOpen = "";
 const recDue = (r, d, n) => ({key: "rec:" + r.id + ":" + d, date: d, kind: "rec", id: r.id, n, title: recTitle(r), amt: recSign(r), cls: r.t === "vir" ? "vir" : r.t, chip: r.t === "vir" ? chipHtml(null, "⇄") : chipHtml(cat(r.cat)), ok: payW(r)});
 const darDueX = x => ({key: "dar:" + x.d.id + ":" + x.k + x.kind, date: x.date, kind: "dar", id: x.d.id, k: x.k, pk: x.kind, dname: x.d.name, sayAmt: say(x.amt, x.c), title: x.d.name + " · " + (x.kind === "pay" ? L("ma cotisation") : L("je reçois la cagnotte")), amt: (x.kind === "pay" ? "−" : "+") + fmt(x.amt, x.c), cls: x.kind === "pay" ? "dep" : "rev", chip: chipHtml(null, "👪"), ok: x.kind === "pay" ? L("Marquer payée") : L("Marquer reçue")});
+/* dépense prévisionnelle : g = ses lignes (une seule, sauf dépense répartie) */
+function planDue(g) {
+  const t = g[0], i = txInfo(t), b = {key: "plan:" + t.id, date: t.date, kind: "plan", id: t.id, title: i.title, amt: i.amt, cls: i.cls, chip: i.chip, ok: L("Marquer payée")};
+  if (g.length < 2) return b;
+  const net = {}; g.forEach(x => { const a = acc(x.acc), c = a ? a.cur : base(); net[c] = (net[c] || 0) - x.amt; });
+  return {...b, title: t.note || L("Opération répartie"), amt: Object.entries(net).map(([c, v]) => (v < 0 ? "−" : "+") + fmt(Math.abs(v), c)).join(" · "), cls: Object.values(net).every(v => v >= 0) ? "rev" : "dep"};
+}
 function dueRow(x) {
   const t0 = today(), late = x.date < t0, nd = Math.round((new Date(t0 + "T12:00:00") - new Date(x.date + "T12:00:00")) / 864e5);
   const when = late ? L("En retard") + " · " + plur(nd, L("jour"), L("jours")) : x.date === t0 ? L("Aujourd'hui") : x.date === addDays(t0, 1) ? L("Demain") : L("Prévu le ") + dm(x.date);
@@ -128,9 +137,9 @@ function dueRow(x) {
   const main = `${x.chip}<span class="t"><b>${esc(x.title)}</b><small>${esc(x.sub || when + more)}</small></span><span class="amt ${x.cls}">${esc(x.amt)}</span>`;
   if (x.kind === "loan") return `<li class="pend due${late ? " late" : ""}"><div class="due-l"><button type="button" class="due-m" data-act="loan" data-id="${esc(x.id)}" aria-label="${esc(say0 + ". " + L("Enregistrer un remboursement"))}">${main}<span class="chev" aria-hidden="true">›</span></button></div></li>`;
   const open = dueOpen === x.key, okLab = x.ok + " : " + (x.kind === "dar" ? x.dname + ", " + x.sayAmt : x.title + ", " + x.amt.replace("−", L("moins") + " ") + L(", du ") + longDate(x.date));
-  const okA = x.kind === "dar" ? `data-act="${x.pk === "pay" ? "dar-pay" : "dar-recv"}" data-id="${esc(x.id)}" data-k="${x.k}"` : `data-act="${x.payAct || (x.date > t0 ? "rec-pay" : "rec-ok")}" data-id="${esc(x.id)}" data-d="${x.date}"`;
+  const okA = x.kind === "plan" ? `data-act="plan-pay" data-id="${esc(x.id)}"` : x.kind === "dar" ? `data-act="${x.pk === "pay" ? "dar-pay" : "dar-recv"}" data-id="${esc(x.id)}" data-k="${x.k}"` : `data-act="${x.payAct || (x.date > t0 ? "rec-pay" : "rec-ok")}" data-id="${esc(x.id)}" data-d="${x.date}"`;
   const canSkip = x.skip != null ? x.skip : x.date <= t0, canEdit = x.edit != null ? x.edit : x.date > t0;
-  const other = x.kind === "dar" ? `<button type="button" class="btn sm ghost" data-act="dar-open" data-id="${esc(x.id)}">${L("Voir la daret")}</button>`
+  const other = x.kind === "plan" ? `<button type="button" class="btn sm ghost" data-act="edit-tx" data-id="${esc(x.id)}">${L("Modifier")}</button>` : x.kind === "dar" ? `<button type="button" class="btn sm ghost" data-act="dar-open" data-id="${esc(x.id)}">${L("Voir la daret")}</button>`
     : (canEdit ? `<button type="button" class="btn sm ghost" data-act="edit-rec" data-id="${esc(x.id)}">${L("Modifier")}</button>` : "")
       + (canSkip ? `<button type="button" class="btn sm ghost" data-act="rec-skip" data-id="${esc(x.id)}" data-d="${x.date}" aria-label="${esc(L("Ignorer ") + x.title + L(" du ") + longDate(x.date))}">${L("Ignorer")}</button>` : "");
   return `<li class="pend due${late ? " late" : ""}"><div class="due-l"><button type="button" class="due-m" data-act="due-x" data-k="${esc(x.key)}" aria-expanded="${open}" aria-label="${esc(say0)}">${main}</button>${open ? "" : `<button type="button" class="due-ok" ${okA}><span aria-hidden="true">✓</span><span class="sr">${esc(okLab)}</span></button>`}</div>
@@ -143,10 +152,12 @@ function duesBlock() {
   for (const x of overdue()) {
     if (x.kind === "rec") { lateRec.add(x.id); rows.push(recDue(recOf(x.id), x.date, x.n)); }
     else if (x.kind === "dar") rows.push({...x, key: "dar:" + x.id + ":" + x.k + x.pk, ok: x.pk === "pay" ? L("Marquer payée") : L("Marquer reçue")});
-    else rows.push({...x, key: "loan:" + x.id});
+    else rows.push(x.kind === "plan" ? x : {...x, key: "loan:" + x.id});
   }
   for (const {r, ds} of pendingRecs()) if (!lateRec.has(r.id) && ds.some(d => d.date === t0)) rows.push(recDue(r, t0, 1));
+  for (const g of planGroups()) if (g[0].date === t0) rows.push(planDue(g));
   for (const x of upcoming(1)) {
+    if (x.kind === "plan") rows.push(x);
     if (x.kind === "rec") rows.push(recDue(recOf(x.id), x.date, 1));
     else if (x.kind === "loan") rows.push({...x, key: "loan:" + x.id});
   }
@@ -632,13 +643,14 @@ function vAccueil() {
 }
 
 let dayFilter = "";
-const opsList = () => {
+const opsFilter = src => {
   if (!opRange) opRange = presetRange("month");
   const q = norm(query.trim()), qa = q.replace(/[\s\u00a0\u202f]/g, "").replace(",", "."), wide = (q || opTag) && searchAll;
   const amtTxt = t => (Math.abs(t.amt) / 100).toFixed(2);
-  return allTx().filter(t => (wide || (t.date >= opRange.from && t.date <= opRange.to)) && (!opAcc || t.acc === opAcc || t.to === opAcc) && (filter === "all" || t.t === filter) && (!opTag || tagsOf(t).includes(opTag))
+  return src.filter(t => (wide || (t.plan && opPreset === "all") || (t.date >= opRange.from && t.date <= opRange.to)) && (!opAcc || t.acc === opAcc || t.to === opAcc) && (filter === "all" || t.t === filter) && (!opTag || tagsOf(t).includes(opTag))
     && (!q || norm([t.note, t.pn, catLabel(t.cat), acc(t.acc)?.name, loan(t.loan)?.person, t.dar && daret(t.dar)?.name, tagsOf(t).map(x => "#" + x).join(" ")].join(" ")).includes(q) || (/\d/.test(qa) && amtTxt(t).includes(qa))));
 };
+const opsList = () => opsFilter(allTx());
 /* Opérations : boutons-icônes du haut (recherche, bascule liste / calendrier) */
 let opSearch = false;
 const IC_SEARCH = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>`,
@@ -652,7 +664,7 @@ function opViewBtn() {
 }
 let calM = today().slice(0, 7), calDay = today();
 function calData(ym) {
-  const from = ym + "-01", to = lastDay(ym), days = {}, day = d => (days[d] = days[d] || {dep: 0, rev: 0, mv: 0, due: [], dar: [], tx: []});
+  const from = ym + "-01", to = lastDay(ym), days = {}, day = d => (days[d] = days[d] || {dep: 0, rev: 0, mv: 0, due: [], dar: [], plan: [], tx: []});
   for (const t of allTx()) { if (t.date < from || t.date > to || (opAcc && t.acc !== opAcc && t.to !== opAcc)) continue; const x = day(t.date); x.tx.push(t); if (t.t === "dep") x.dep++; else if (t.t === "rev") x.rev++; else x.mv++; }
   const have = txIds();
   for (const r of S.meta.recurring) {
@@ -660,6 +672,7 @@ function calData(ym) {
     const set = new Set(recOccs(r, from, to)); (r.open || []).forEach(d => { if (d >= from && d <= to) set.add(d); });
     for (const d of set) if (recState(r, d, have) === "due") day(d).due.push(r);
   }
+  for (const g of planGroups()) if (g[0].date >= from && g[0].date <= to && (!opAcc || g.some(t => t.acc === opAcc))) day(g[0].date).plan.push(g);
   for (const x of darDue(from, to)) day(x.date).dar.push(x);
   return days;
 }
@@ -670,15 +683,16 @@ function vCalendar() {
   let cells = ""; for (let i = 0; i < lead; i++) cells += `<span class="mc-x" aria-hidden="true"></span>`;
   for (let d = 1; d <= nd; d++) {
     const v = ym + "-" + pad(d), x = data[v], parts = [];
-    if (x) { if (x.dep) parts.push(plur(x.dep, L("dépense"), L("dépenses"))); if (x.rev) parts.push(plur(x.rev, L("revenu"), L("revenus"))); if (x.mv) parts.push(plur(x.mv, L("autre opération"), L("autres opérations"))); if (x.due.length + x.dar.length) parts.push(plur(x.due.length + x.dar.length, L("échéance à payer"), L("échéances à payer"))); }
-    const dueDep = x && (x.due.some(r => r.t === "dep") || x.dar.some(y => y.kind === "pay")), dueRev = x && (x.due.some(r => r.t !== "dep") || x.dar.some(y => y.kind === "recv"));
+    if (x) { if (x.dep) parts.push(plur(x.dep, L("dépense"), L("dépenses"))); if (x.rev) parts.push(plur(x.rev, L("revenu"), L("revenus"))); if (x.mv) parts.push(plur(x.mv, L("autre opération"), L("autres opérations"))); if (x.due.length + x.dar.length + x.plan.length) parts.push(plur(x.due.length + x.dar.length + x.plan.length, L("échéance à payer"), L("échéances à payer"))); }
+    const dueDep = x && (x.plan.length || x.due.some(r => r.t === "dep") || x.dar.some(y => y.kind === "pay")), dueRev = x && (x.due.some(r => r.t !== "dep") || x.dar.some(y => y.kind === "recv"));
     const dots = x ? `${x.dep ? '<i class="dt dep"></i>' : ""}${x.rev ? '<i class="dt rev"></i>' : ""}${x.mv ? '<i class="dt mv"></i>' : ""}${dueDep ? '<i class="dt due dep"></i>' : ""}${dueRev ? '<i class="dt due rev"></i>' : ""}` : "";
-    cells += `<button type="button" class="mc-d${v === calDay ? " sel" : ""}${v === t0 ? " today" : ""}${x && x.due.length && v < t0 ? " late" : ""}" data-act="cal-day" data-d="${v}" tabindex="${v === calDay ? 0 : -1}" aria-pressed="${v === calDay}"${v === t0 ? ' aria-current="date"' : ""} aria-label="${esc(cap1(dayName(v)) + (v === t0 ? ", " + L("aujourd'hui") : "") + (parts.length ? ", " + parts.join(", ") : ", " + L("rien")))}"><span class="n">${d}</span><span class="dots" aria-hidden="true">${dots}</span></button>`;
+    cells += `<button type="button" class="mc-d${v === calDay ? " sel" : ""}${v === t0 ? " today" : ""}${x && x.due.length + x.plan.length && v < t0 ? " late" : ""}" data-act="cal-day" data-d="${v}" tabindex="${v === calDay ? 0 : -1}" aria-pressed="${v === calDay}"${v === t0 ? ' aria-current="date"' : ""} aria-label="${esc(cap1(dayName(v)) + (v === t0 ? ", " + L("aujourd'hui") : "") + (parts.length ? ", " + parts.join(", ") : ", " + L("rien")))}"><span class="n">${d}</span><span class="dots" aria-hidden="true">${dots}</span></button>`;
   }
-  const x = data[calDay] || {tx: [], due: [], dar: []}, have = txIds();
+  const x = data[calDay] || {tx: [], due: [], dar: [], plan: []}, have = txIds();
   const dueSt = (late, pay) => late ? L("En retard") : pay ? L("À payer") : L("À recevoir");
   const dueRows = x.due.map(r => dueRow({...recDue(r, calDay, 1), key: "cal:" + r.id + ":" + calDay, sub: dueSt(calDay < t0, r.t !== "rev") + " · " + freqLabel(r), payAct: "rec-pay", skip: true, edit: false})).join("")
-    + x.dar.map(y => dueRow({...darDueX(y), key: "cal:dar:" + y.d.id + ":" + y.k + y.kind, sub: dueSt(y.date < t0, y.kind === "pay") + " · " + L("tour ") + (y.k + 1)})).join("");
+    + x.dar.map(y => dueRow({...darDueX(y), key: "cal:dar:" + y.d.id + ":" + y.k + y.kind, sub: dueSt(y.date < t0, y.kind === "pay") + " · " + L("tour ") + (y.k + 1)})).join("")
+    + x.plan.map(g => dueRow({...planDue(g), sub: dueSt(calDay < t0, true) + " · " + L("prévisionnelle")})).join("");
   const txs = x.tx.slice().sort((a, b) => (a.grp || a.id).localeCompare(b.grp || b.id));
   const txRows = txs.map(t => { const rd = recDateOf(t), r = rd && recOf(t.rec);
     if (!r) return null;
@@ -693,16 +707,16 @@ function vCalendar() {
       ${ym !== t0.slice(0, 7) || calDay !== t0 ? `<button type="button" class="link" data-act="cal-today">${L("Revenir à aujourd'hui")}</button>` : ""}
     </div>
     <div class="sec-h"><h2 id="cal-day-h">${esc(cap1(dayName(calDay)))}</h2>${Object.keys(sums).length ? `<span class="num ${Object.values(sums).every(v => v >= 0) ? "pos" : "neg"}" style="font-weight:700">${Object.entries(sums).map(([c, v]) => (v < 0 ? "−" : "+") + fmt(Math.abs(v), c)).join(" · ")}</span>` : ""}</div>
-    ${x.due.length + x.dar.length ? `<section class="dues"><div class="card"><ul class="rows" aria-label="${esc(L("Échéances à payer"))}">${dueRows}</ul></div></section>` : ""}
+    ${dueRows ? `<section class="dues"><div class="card"><ul class="rows" aria-label="${esc(L("Échéances à payer"))}">${dueRows}</ul></div></section>` : ""}
     ${recPaid || plain.length ? `<div class="card" id="tx-list"><ul class="rows">${recPaid}${plain.length ? txByDay(plain).replace(/^<h3 class="day">.*?<\/h3><ul class="rows">/, "").replace(/<\/ul>$/, "") : ""}</ul></div>` : ""}
-    ${!x.due.length && !x.dar.length && !x.tx.length ? `<p class="empty card">${L("Aucune opération ni échéance ce jour-là.")}</p>` : ""}
+    ${!dueRows && !x.tx.length ? `<p class="empty card">${L("Aucune opération ni échéance ce jour-là.")}</p>` : ""}
     <button type="button" class="btn ghost" data-act="new-on-day" data-d="${calDay}">＋ ${L("Ajouter une opération le ")}${esc(dm(calDay))}</button>`;
 }
 /* écran encore vide : une phrase et un seul bouton, sans filtres ni réglages */
 const emptyStart = (t, d) => `<div class="card start-empty"><h2>${t}</h2><p>${d}</p><button type="button" class="btn" data-act="new-tx" data-k="dep">＋ ${L("Ajouter une opération")}</button></div>`;
 function vOperations() {
   if (opAcc && !acc(opAcc)) opAcc = "";
-  if (!allTx().length && !S.meta.recurring.length) return emptyStart(L("Aucune opération pour l'instant"), L("Notez une dépense ou un revenu : ils apparaîtront ici, jour par jour."));
+  if (!keptTx().length && !S.meta.recurring.length) return emptyStart(L("Aucune opération pour l'instant"), L("Notez une dépense ou un revenu : ils apparaîtront ici, jour par jour."));
   if (P.opView === "cal") return vCalendar();
   if (opTag && !allTags().includes(opTag)) opTag = "";
   const tagsAll = allTags();
@@ -719,6 +733,7 @@ function vOperations() {
     head2 = `<div class="card acc-head" style="--ac:${esc(a.color || "var(--accent)")}"><div class="ah-top">${accChip(a)}<div class="t"><b>${esc(a.name)}</b><small>${L("Solde actuel")}</small></div><b class="num ah-bal">${fmt(balance(a), a.cur)}</b></div>
       <div class="ah-io"><span><small>${L("Entrées")}</small><b class="num pos">+${fmt(inn, a.cur)}</b></span><span><small>${L("Sorties")}</small><b class="num neg">−${fmt(out, a.cur)}</b></span><button type="button" class="btn ghost sm" data-act="edit-acc" data-id="${esc(a.id)}">${L("Modifier le compte")}</button></div></div>`;
   }
+  const plans = planGroups(opsFilter(planTx()));
   const srch = opSearch || q || opTag, recLab = np ? np + " " + L("À payer").toLowerCase() : nr ? plur(nr, L("récurrence"), L("récurrences")) : L("Opérations récurrentes");
   return `<div class="bar-line nowrap opbar"><button type="button" class="navb" data-act="op-month" data-n="-1" aria-label="${esc(L("Mois précédent"))}">‹</button>
       <button type="button" class="period" data-act="period" data-t="ops" aria-label="${esc(lab + L(", du ") + longDate(opRange.from) + L(" au ") + longDate(opRange.to) + L(". Changer"))}"><b>${esc(lab)}</b><small>${esc(rangeShort(opRange.from, opRange.to))}</small><span aria-hidden="true">${CHEV}</span></button>
@@ -730,6 +745,7 @@ function vOperations() {
     <div class="filters scroll opf"><label class="f accsel${opAcc ? " on" : ""}"><span class="sr">${L("Filtrer par compte")}</span><select id="op-acc"><option value="">${L("Tous les comptes")}</option>${accOpts(opAcc)}</select></label>
       <span class="opf-g" role="group" aria-label="${L("Type d'opération")}">${F.map(([k, l]) => `<button type="button" class="pill-btn" data-act="filter" data-f="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}</span></div>
     ${head2}
+    ${plans.length ? `<section class="dues plans" aria-labelledby="plan-t"><div class="sec-h"><h2 id="plan-t">${L("Dépenses prévisionnelles")}</h2></div><div class="card"><ul class="rows">${plans.map(g => dueRow(planDue(g))).join("")}</ul></div></section>` : ""}
     <div class="op-sum"><h2>${plur(list.length, L("opération"), L("opérations"))}</h2><a class="link" href="#recurrentes" aria-label="${esc(L("Opérations récurrentes : ") + nr + (np ? L(", dont ") + np + L(" à payer") : ""))}"><span aria-hidden="true">↻ ${esc(recLab)} <span class="chev">›</span></span></a></div>
     <div class="card" id="tx-list">${list.length ? txByDay(list.sort(txCmp).slice(0, 300)) : `<p class="empty">${L("Aucune opération sur cette période")}${q || filter !== "all" || opAcc ? L(" avec ces filtres") : ""}.</p>`}</div>
     ${list.length > 300 ? `<p class="hint" style="text-align:center">${L("Seules les 300 premières opérations sont affichées. Réduisez la période pour voir le reste.")}</p>` : list.length ? `<p class="hint" style="text-align:center">${L("Astuce : balayez une opération vers la gauche pour la supprimer (touche Suppr au clavier).")}</p>` : ""}`;
@@ -799,10 +815,10 @@ function saveSplit(d) {
   for (let i = 0; i < d.parts.length; i++) { const pt = d.parts[i]; if (!pt.amtS.trim()) continue; const v = parseAmt(pt.amtS); if (!v) return err(L("Saisissez un montant différent de zéro."), "p-amt-" + i); if (!acc(pt.acc)) return err(L("Choisissez un compte."), "p-acc-" + i); parts.push({amt: v, cat: pt.cat, acc: pt.acc, pn: (pt.pn || "").trim()}); }
   if (!parts.length) return err(L("Saisissez un montant différent de zéro."), "p-amt-0");
   const ch = new Set(), grp = parts.length > 1 ? (d.grp || "g-" + uid()) : "", tg = parseTags(d.tagsS), bud0 = budSnap(d.date.slice(0, 7)); let key = "";
-  (d.grp ? allTx().filter(t => t.grp === d.grp).map(t => t.id) : d.id ? [d.id] : []).forEach(id => { const m = removeTx(id); if (m) ch.add("tx-" + m); });
+  (d.grp ? keptTx().filter(t => t.grp === d.grp).map(t => t.id) : d.id ? [d.id] : []).forEach(id => { const m = removeTx(id); if (m) ch.add("tx-" + m); });
   /* une échéance récurrente payée que l'on répartit reste « payée » : la 1re ligne garde son identifiant */
   const keep = !d.grp && d.id && d.rec ? {id: d.id, rec: d.rec} : null;
-  parts.forEach((pt, i) => { const x = {id: i === 0 && keep ? keep.id : uid() + i, t: d.t, amt: pt.amt, acc: pt.acc, cat: pt.cat, date: d.date, note: d.note.trim()}; if (okHM(d.time)) x.time = d.time; if (i === 0 && keep) x.rec = keep.rec; if (grp) x.grp = grp; if (pt.pn) x.pn = pt.pn; if (tg.length) x.tags = tg; if (d.photo) x.ph = 1; if (!key) key = grp || x.id; putTx(x).forEach(k => ch.add(k)); });
+  parts.forEach((pt, i) => { const x = {id: i === 0 && keep ? keep.id : uid() + i, t: d.t, amt: pt.amt, acc: pt.acc, cat: pt.cat, date: d.date, note: d.note.trim()}; if (okHM(d.time)) x.time = d.time; if (i === 0 && keep) x.rec = keep.rec; if (grp) x.grp = grp; if (isPlan(d)) x.plan = 1; if (pt.pn) x.pn = pt.pn; if (tg.length) x.tags = tg; if (d.photo) x.ph = 1; if (!key) key = grp || x.id; putTx(x).forEach(k => ch.add(k)); });
   phSave(d, key);
   touch(...ch); closeSheet(); month = d.date.slice(0, 7); showInOps(d.date); render();
   toast((parts.length > 1 ? L("Opération répartie en") + " " + parts.length + " " + L("lignes") : L("Opération ajoutée")) + budAlert(bud0, d.date.slice(0, 7)));
