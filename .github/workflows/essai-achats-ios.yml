@@ -1,0 +1,71 @@
+# Essaie les achats MoneyOasis Premium dans le simulateur iPhone, avec le magasin d'essai de Xcode :
+# aucun compte Apple, aucun produit dans App Store Connect, rien de réel n'est acheté.
+# Le test pilote la vraie appli et joue le rôle du magasin (mobile/natif/ios/EssaiAchats, NOTICE.md section 7 quater).
+name: Essayer les achats iPhone
+
+on:
+  pull_request:
+    paths:
+      - "js/pro.js"
+      - "mobile/natif/ios/EssaiAchats/**"
+      - "mobile/scripts/essai-achats-ios.rb"
+      - "mobile/package.json"
+      - ".github/workflows/essai-achats-ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: achats-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  achats:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      # Xcode 26.2 et son simulateur : les versions suivantes ne branchent plus le magasin d'essai quand le test est lancé en ligne de commande
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      SIMULATEUR: platform=iOS Simulator,name=iPhone 17,OS=26.2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run copier-web && npx cap add ios && npm run mettre-a-jour
+      - run: npm run essai-achats-ios
+      - name: Essai des achats dans le simulateur
+        working-directory: mobile/ios/App
+        run: |
+          xcodebuild -version
+          xcodebuild test -project App.xcodeproj -scheme EssaiAchats -destination "$SIMULATEUR" \
+            -resultBundlePath "$RUNNER_TEMP/essai-achats.xcresult" > "$RUNNER_TEMP/essai.log" 2>&1 && ok=1 || ok=0
+          grep -E "Test Case .*(passed|failed)|error:|XCTAssert|Executed [0-9]+ tests|\*\* TEST" "$RUNNER_TEMP/essai.log" || true
+          if [ "$ok" = 0 ]; then echo "----- fin du journal -----"; tail -n 120 "$RUNNER_TEMP/essai.log"; exit 1; fi
+      - name: Captures d'écran de l'essai
+        if: always()
+        working-directory: ${{ runner.temp }}
+        run: |
+          [ -d essai-achats.xcresult ] || exit 0
+          xcrun xcresulttool export attachments --path essai-achats.xcresult --output-path captures || exit 0
+          cd captures
+          # les captures utiles, réduites, sont aussi écrites dans le journal (lisibles sans télécharger l'archive)
+          ruby -rjson -e 'JSON.parse(File.read("manifest.json")).each { |t| (t["attachments"] || []).each { |a| n = a["suggestedHumanReadableName"].to_s; next if n.start_with?("fin") || !n.match?(/\.(png|jpe?g|heic)\z/i); puts [a["exportedFileName"], t["testIdentifier"].to_s.split("/").last.to_s.sub("()", "") + "-" + n.sub(/_\d+_[0-9A-F-]+\.\w+\z/i, "")].join("\t") } }' > liste.txt || true
+          while IFS=$'\t' read -r fichier nom; do
+            sips -Z 760 -s format jpeg -s formatOptions 50 "$fichier" --out "petit-$nom.jpg" > /dev/null 2>&1 || continue
+            echo "=====CAPTURE $nom====="; base64 -b 76 -i "petit-$nom.jpg"; echo "=====FIN====="
+          done < liste.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: essai-achats-iphone
+          path: |
+            ${{ runner.temp }}/captures
+            ${{ runner.temp }}/essai.log
+          if-no-files-found: ignore

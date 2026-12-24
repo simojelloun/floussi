@@ -11,7 +11,8 @@
     "ouvrir-ios": "npx cap open ios",
     "copier-web": "node scripts/copier-web.mjs",
     "synchro-ios": "node scripts/synchro-ios.mjs",
-    "widget-ios": "ruby scripts/ajouter-widget-ios.rb && npm run mettre-a-jour"
+    "widget-ios": "ruby scripts/ajouter-widget-ios.rb && npm run mettre-a-jour",
+    "essai-achats-ios": "ruby scripts/essai-achats-ios.rb"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",

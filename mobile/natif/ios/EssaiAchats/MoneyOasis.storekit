@@ -1,0 +1,78 @@
+{
+  "identifier" : "4D4F0A51",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "19.99",
+      "familyShareable" : false,
+      "internalID" : "4D4F0A52",
+      "localizations" : [
+        {
+          "description" : "Toutes les fonctions Premium, en un seul paiement.",
+          "displayName" : "MoneyOasis Premium à vie",
+          "locale" : "fr"
+        },
+        {
+          "description" : "All Premium features, one payment.",
+          "displayName" : "MoneyOasis Premium lifetime",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "floussi_pro_a_vie",
+      "referenceName" : "MoneyOasis Premium à vie",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_locale" : "fr",
+    "_storefront" : "FRA"
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "4D4F0A53",
+      "localizations" : [
+
+      ],
+      "name" : "MoneyOasis Premium",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "displayPrice" : "7.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "4D4F0A54",
+          "introductoryOffer" : {
+            "internalID" : "4D4F0A55",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P1M"
+          },
+          "localizations" : [
+            {
+              "description" : "Toutes les fonctions Premium, renouvelé chaque année.",
+              "displayName" : "MoneyOasis Premium annuel",
+              "locale" : "fr"
+            },
+            {
+              "description" : "All Premium features, renewed every year.",
+              "displayName" : "MoneyOasis Premium yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "floussi_pro_annuel",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "MoneyOasis Premium annuel",
+          "subscriptionGroupID" : "4D4F0A53",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 1,
+    "minor" : 1
+  }
+}

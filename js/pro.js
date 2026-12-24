@@ -39,7 +39,8 @@ function isPro() {
 const subActive = t => {
   if (!t || (t.productIdentifier !== PRO_IOS && t.productIdentifier !== PRO_AND)) return false;
   if (t.subscriptionState === "revoked" || t.subscriptionState === "expired") return false;
-  if (t.isActive === true || t.purchaseState === "1") return true;
+  /* délai de grâce d'Apple (paiement à régulariser) : l'abonné garde l'accès, bien que la date de fin soit passée */
+  if (t.isActive === true || t.purchaseState === "1" || t.subscriptionState === "inGracePeriod") return true;
   return !!t.expirationDate && Date.parse(t.expirationDate) > Date.now();
 };
 /* achat unique « à vie » : sur iPhone, sa présence parmi les droits en cours suffit */
@@ -50,10 +51,11 @@ async function proRefresh() {
   try {
     const r = await np.getPurchases({onlyCurrentEntitlements: true}), list = (r && r.purchases) || [];
     const t = list.filter(subActive).sort((a, b) => String(b.expirationDate || "").localeCompare(String(a.expirationDate || "")))[0];
-    P.pro = list.some(lifeOwned) ? {on: 1, life: 1, until: "", chk: today()} : t ? {on: 1, until: t.expirationDate || "", renew: t.willCancel === true ? 0 : 1, chk: today()} : {on: 0, chk: today()};
+    P.pro = list.some(lifeOwned) ? {on: 1, life: 1, until: "", chk: today()} : t ? {on: 1, until: t.subscriptionState === "inGracePeriod" ? "" : t.expirationDate || "", renew: t.willCancel === true ? 0 : 1, chk: today()} : {on: 0, chk: today()};
     savePrefs();
   } catch (e) { return; } /* hors connexion : on garde l'état connu */
-  if (was !== isPro()) { applyPrefs(); if (S) render(); }
+  /* l'offre à présenter dépend de l'état (un essai gratuit ne se propose qu'une fois) : on la redemandera au magasin */
+  if (was !== isPro()) { proProd = proLife = null; applyPrefs(); if (S) render(); }
 }
 async function proLoadProduct() {
   const np = NPUR(); if (!np || (proProd && proLife)) return;
@@ -64,7 +66,8 @@ async function proLoadProduct() {
 }
 /* nombre de jours de l'essai gratuit proposé par le magasin (0 s'il n'y en a pas) */
 function proTrialDays() {
-  const d = proProd && proProd.introductoryPrice; if (!d || d.price) return 0;
+  /* introEligibility 1 : ce compte a déjà utilisé l'essai. Le magasin facturerait tout de suite : on ne promet donc pas d'essai. */
+  const d = proProd && proProd.introductoryPrice; if (!d || d.price || proProd.introEligibility === 1) return 0;
   const sp = d.subscriptionPeriod || {}, u = sp.unitString || ["day", "week", "month", "year"][sp.unit] || "day";
   return (sp.numberOfUnits || 0) * (d.numberOfPeriods || 1) * ({day: 1, week: 7, month: 30, year: 365}[u] || 1);
 }
@@ -233,7 +236,9 @@ async function proBuy(plan) {
     if (isPro()) { proBusy = false; applyPrefs(); closeSheet(); render(); toast(L("Merci ! MoneyOasis Premium est activé.")); }
   } catch (e) {
     const m = String((e && (e.code || e.message)) || e);
-    if (!/cancel/i.test(m)) toast(L("L'achat n'a pas abouti. Réessayez plus tard."));
+    /* « pending » : l'achat attend un accord (Demander l'achat d'un parent, validation de la banque) ; le magasin préviendra l'appli (proWatch) */
+    if (/pending/i.test(m)) toast(L("Achat en attente de validation. MoneyOasis Premium s'activera dès qu'il sera accepté."));
+    else if (!/cancel/i.test(m)) toast(L("L'achat n'a pas abouti. Réessayez plus tard."));
   } finally { proBusy = false; box(); }
 }
 async function proRestore() {
@@ -245,5 +250,18 @@ async function proRestore() {
 }
 async function proManage() { const np = NPUR(); if (np) { try { await np.manageSubscriptions(); } catch (e) {} } }
 
-if (NATIVE) { setTimeout(proRefresh, 400); document.addEventListener("visibilitychange", () => { if (!document.hidden && P.pro && P.pro.chk !== today()) proRefresh(); }); }
+/* Le magasin prévient l'appli quand un achat change en dehors d'elle : achat accepté plus tard, renouvellement, remboursement,
+   code utilisé dans l'App Store. On relit alors les droits ; si Premium vient d'arriver, on le dit et on referme l'offre. */
+async function proWatch() {
+  const was = isPro(); await proRefresh();
+  if (was || !isPro() || proBusy) return;
+  if ($("#pro-price")) { proBack = null; closeSheet(); }
+  toast(L("Merci ! MoneyOasis Premium est activé."));
+}
+if (NATIVE) {
+  setTimeout(proRefresh, 400);
+  /* au retour dans l'appli : une fois par jour pour un abonné ; à chaque fois sinon (achat ou code validé entre-temps), la lecture est locale */
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && (!isPro() || !P.pro || P.pro.chk !== today())) proRefresh(); });
+  const np = NPUR(); if (np && typeof np.addListener === "function") { try { Promise.resolve(np.addListener("transactionUpdated", proWatch)).catch(() => {}); } catch (e) {} }
+}
 applyPrefs();
