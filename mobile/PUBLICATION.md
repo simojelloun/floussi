@@ -135,7 +135,7 @@ SUIVEZ TOUT, SIMPLEMENT
 • Opérations récurrentes : loyer, salaire, abonnements
 • Dépenses prévisionnelles : notez-les à l'avance, marquez-les payées le moment venu
 • Rappels en notification avant les échéances
-• Widget : votre solde sur l'écran d'accueil
+• Widgets : solde, budget du mois et prochaines échéances sur l'écran d'accueil et l'écran verrouillé
 • Import et export CSV
 
 COMPRENEZ OÙ PART VOTRE ARGENT
@@ -160,7 +160,7 @@ Conditions d'utilisation : https://www.apple.com/legal/internet-services/itunes/
 Confidentialité : https://simojelloun.github.io/floussi/confidentialite.html
 ```
 
-Sur Google Play, remplacez la ligne « Conditions d'utilisation » par : `https://simojelloun.github.io/floussi/conditions.html`
+Sur Google Play, remplacez la ligne « Conditions d'utilisation » par : `https://simojelloun.github.io/floussi/conditions.html`, et retirez « et l'écran verrouillé » / « and Lock Screen » de la ligne des widgets (iPhone seulement).
 
 ## 6. Textes de la fiche — anglais
 
@@ -189,7 +189,7 @@ TRACK EVERYTHING, SIMPLY
 • Recurring items: rent, salary, subscriptions
 • Planned expenses: note them ahead, mark them paid when the time comes
 • Reminder notifications before due dates
-• Widget: your balance on the home screen
+• Widgets: balance, monthly budget and upcoming due dates on your Home Screen and Lock Screen
 • CSV import and export
 
 UNDERSTAND WHERE YOUR MONEY GOES
@@ -220,6 +220,7 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 
 ```
 • Synchronisation entre vos appareils (CozyMoney Premium) : retrouvez les mêmes comptes sur vos appareils Apple connectés au même compte iCloud. Désactivée par défaut : Réglages › Synchronisation.
+• Nouveaux widgets : budget du mois, prochaines échéances et objectif d'épargne sur l'écran d'accueil, et widgets pour l'écran verrouillé (iOS 16 et plus).
 • Rappels : au premier lancement, l'appli propose de vous prévenir avant vos échéances.
 • Corrections et améliorations, grâce à vos retours.
 ```
@@ -228,6 +229,7 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 
 ```
 • Sync across your devices (CozyMoney Premium): find the same accounts on your Apple devices signed in to the same iCloud account. Off by default: Settings › Sync.
+• New widgets: monthly budget, upcoming due dates and savings goal on the Home Screen, plus Lock Screen widgets (iOS 16 and later).
 • Reminders: on first launch, the app offers to notify you before due dates.
 • Fixes and improvements, thanks to your feedback.
 ```
@@ -236,6 +238,7 @@ Complétez la dernière ligne avec les corrections réellement incluses.
 
 **Ordre à suivre**
 
+0. Sur le Mac, avant de construire : `npm run widget-ios` une fois (la cible du widget passe en iOS 16), puis `npm run avec-synchro`.
 1. Essai réussi entre deux appareils avec une version TestFlight (`NOTICE.md`, section 7 ter, C), corrections retenues intégrées, version 1.0 validée par Apple.
 2. Envoi de la build 1.1, puis de la fiche (descriptions, nouveautés, notes de vérification). Choisir la **publication manuelle**.
 3. Quand Apple a accepté la 1.1, et juste avant de la publier : mettre en ligne la politique de confidentialité, les conditions, la page d'aide et les textes de cette branche, avec leur date du jour, et changer `VERSION` dans `sw.js`. Ces pages ne doivent pas annoncer la synchronisation plus tôt.
