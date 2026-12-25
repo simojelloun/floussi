@@ -787,6 +787,11 @@ div.rank:not(:has(.chip)){grid-template-columns:1fr auto}div.rank:not(:has(.chip
 .fc-row b{font-family:var(--display);font-size:20px;grid-row:span 2;align-self:center}
 .fc-row small{grid-column:1;font-size:12px}
 .fc .neg{color:var(--crit)}.fc .pos{color:var(--pos)}
+.fc-row small.fc-rng{grid-column:1/-1;color:var(--ink-2)}
+.fc-sw{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:10px}
+.fc-sw b{font:600 14px var(--body);text-transform:none;text-align:start;min-width:0}.fc .kv + .hint{margin-top:8px}
+.fc-sw small{display:block;color:var(--ink-2);font-size:12px;font-weight:400}
+.fc-c{margin:10px 0 0;font-size:13px}.fc-sub dt{padding-inline-start:14px;color:var(--ink-2)}
 .fc-alert{margin:0;display:flex;gap:8px;align-items:center;font-size:13px;flex-wrap:wrap}
 
 /* langues : arabe et mise en page de droite à gauche */
