@@ -34,6 +34,23 @@ function migrate(m) {
   });
   m.v = 3; return m;
 }
+/* Remet d'aplomb des données lues ailleurs (fichier de sauvegarde, copie de secours) avant de les afficher : listes manquantes,
+   mois sans opérations, lignes illisibles. Une ligne abîmée est écartée, le reste est gardé : l'appli ne doit jamais rester vide. */
+function fixStore(o) {
+  const obj = x => !!x && typeof x === "object" && !Array.isArray(x), m = o.meta;
+  for (const k of ["accounts", "categories", "currencies", "budgets", "loans", "recurring", "templates", "darets", "goals"]) if (m[k] != null || k === "accounts" || k === "categories") m[k] = (Array.isArray(m[k]) ? m[k] : []).filter(obj);
+  m.accounts = m.accounts.filter(a => a.id != null); m.accounts.forEach(a => { a.initial = Number.isFinite(a.initial) ? a.initial : 0; a.name = String(a.name ?? ""); });
+  m.categories = m.categories.filter(c => c.id != null); m.categories.forEach(c => { c.name = String(c.name ?? "") || "?"; });
+  m.currencies = (m.currencies || []).filter(c => /^[A-Z]{3}$/.test(c.code) && c.rate > 0);
+  m.currencies.forEach(c => { c.sym = symClean(c.sym) || c.code; c.name = String(c.name ?? "") || c.code; c.plural = String(c.plural ?? "") || c.name; });
+  if (!obj(o.months)) o.months = {};
+  for (const [k, mo] of Object.entries(o.months)) {
+    if (!/^\d{4}-\d{2}$/.test(k) || !obj(mo)) { delete o.months[k]; continue; }
+    mo.items = (Array.isArray(mo.items) ? mo.items : []).filter(t => obj(t) && typeof t.id === "string" && ["dep", "rev", "vir", "pret"].includes(t.t) && Number.isFinite(t.amt) && /^\d{4}-\d{2}-\d{2}$/.test(t.date));
+    if (!Number.isFinite(mo.updatedAt)) mo.updatedAt = 0;
+  }
+  migrate(m); return o;
+}
 
 function demoStore() {
   const meta = freshMeta(); meta.updatedAt = 0;
@@ -97,7 +114,7 @@ function localLoad() { try { const o = JSON.parse(localStorage.getItem(LS)); ret
 /* lsFail : la dernière écriture dans localStorage a échoué (stockage plein, navigation privée…). La copie IndexedDB reste
    alors la plus récente : au lancement suivant, demarrage.js compare les deux et garde la plus récente. */
 let lsFail = false, saveWarned = false;
-function localSave() { if (demo) return; try { localStorage.setItem(LS, JSON.stringify(S)); lsFail = false; } catch (e) { lsFail = true; } idbSave(); nativeSave(); }
+function localSave() { if (demo) return; if (tabStale) tabMerge(); try { localStorage.setItem(LS, JSON.stringify(S)); lsFail = false; } catch (e) { lsFail = true; } idbSave(); nativeSave(); }
 /* ni localStorage ni IndexedDB n'ont pu enregistrer : on le dit clairement, une fois */
 function saveFailed() {
   setSync("unsaved"); if (saveWarned) return; saveWarned = true;
@@ -123,6 +140,22 @@ const NFS = {
   async list(path, dir) { const fs = NP("Filesystem"); if (!fs) return []; try { return (await fs.readdir({path, directory: dir || "DATA"})).files.map(f => typeof f === "string" ? f : f.name); } catch (e) { return []; } },
   async del(path, dir) { const fs = NP("Filesystem"); if (!fs) return false; try { await fs.deleteFile({path, directory: dir || "DATA"}); return true; } catch (e) { return false; } }
 };
+/* Version installée : les réglages de l'appareil (dont le code de verrouillage) sont aussi gardés dans un fichier privé, hors de l'app
+   Fichiers. Si le système efface le stockage du navigateur, les données reviennent du fichier privé : le code doit revenir avec elles. */
+const PREFS_FILE = "floussi/prefs.json";
+let prefsT;
+function prefsNative() { if (!NATIVE) return; clearTimeout(prefsT); prefsT = setTimeout(() => NFS.write(PREFS_FILE, JSON.stringify(P), "LIBRARY"), 200); }
+/* rend true si les réglages ont été retrouvés et que la page se recharge pour les appliquer (langue, style, verrouillage) */
+async function prefsRestore() {
+  if (!NATIVE) return false;
+  if (!P_LOST) { prefsNative(); return false; }
+  let p = null; try { p = JSON.parse(await NFS.read(PREFS_FILE, "LIBRARY")); } catch (e) {}
+  if (!p || typeof p !== "object" || Array.isArray(p)) return false;
+  Object.assign(P, p); P_LOST = false;
+  let kept = false; try { localStorage.setItem(PK, JSON.stringify(P)); kept = localStorage.getItem(PK) != null; } catch (e) {}
+  if (kept) { location.reload(); return true; }
+  applyPrefs(); if (LOCK()) showLock(); return false;
+}
 const stampOf = o => Math.max(0, (o && o.meta && o.meta.updatedAt) || 0, ...Object.values((o && o.months) || {}).map(m => m.updatedAt || 0));
 let nT, nBusy = false;
 function nativeSave(now) {
@@ -199,7 +232,32 @@ async function pump(id) {
   }
   busy.delete(id);
 }
-function touch(...ids) { if (typeof flowsDirty === "function") flowsDirty(); if (demo) return; ids.forEach(id => { const d = getDoc(id); if (d) d.updatedAt = Date.now(); }); localSave(); ids.forEach(push); if (typeof fxSoon === "function") fxSoon(); if (typeof notifSync === "function" && P.notif) notifSync(); if (typeof syncSoon === "function") syncSoon(); }
+function touch(...ids) { if (typeof flowsDirty === "function") flowsDirty(); if (demo) return; ids.forEach(id => { const d = getDoc(id); if (d) d.updatedAt = Math.max(Date.now(), (d.updatedAt || 0) + 1); }); localSave(); ids.forEach(push); if (typeof fxSoon === "function") fxSoon(); if (typeof notifSync === "function" && P.notif) notifSync(); if (typeof syncSoon === "function") syncSoon(); }
+/* ---- deux onglets du même navigateur ----
+   Chaque onglet garde ses données en mémoire et les réécrit en entier : sans précaution, le dernier qui enregistre efface ce que
+   l'autre vient d'ajouter. Quand un autre onglet enregistre, celui-ci reprend donc ses documents plus récents (réglages et listes
+   d'un côté, un document par mois de l'autre) ; pendant qu'une fenêtre de saisie est ouverte, il attend, et fusionne avant d'écrire. */
+let tabStale = false;
+function tabMerge() {
+  tabStale = false; const o = localLoad(); if (!o || !o.months || !Array.isArray(o.meta.accounts)) return false;
+  if (demo) { S = fixStore(o); demo = false; return true; }
+  let ch = false; const at = d => (d && d.updatedAt) || 0;
+  if (at(o.meta) > at(S.meta)) { S.meta = o.meta; ch = true; }
+  for (const [k, m] of Object.entries(o.months)) if (!S.months[k] || at(m) > at(S.months[k])) { S.months[k] = m; ch = true; }
+  if (ch) fixStore(S); return ch;
+}
+function tabAdopt() {
+  if (!tabStale) return;
+  if (!$("#wrap").hidden) return void setTimeout(tabAdopt, 700);
+  if (!tabMerge()) return;
+  if (typeof flowsDirty === "function") flowsDirty(); idbSave(); if (typeof loadPhotos === "function") loadPhotos(); setSync(col ? "cloud" : "local"); render();
+}
+if (!NATIVE) window.addEventListener("storage", e => {
+  if (e.storageArea !== localStorage) return;
+  if (e.key === null || (e.key === LS && e.newValue == null)) return location.reload();  // tout a été effacé dans l'autre onglet
+  if (e.key === LS) { tabStale = true; tabAdopt(); }
+  else if (e.key === PK) { try { const p = JSON.parse(e.newValue); if (p) { const lang = P.lang; for (const k of Object.keys(P)) delete P[k]; Object.assign(P, {style: "classic", mode: "auto", accent: "ocean", zoom: true, lastBackup: ""}, p); if (p.lang !== lang) return location.reload(); applyPrefs(); if ($("#wrap").hidden) render(); } } catch (x) {} }
+});
 function setSync(s) {
   syncState = s;
   $("#sync").textContent = demo ? L("Exemple") : s === "cloud" ? L("Enregistré") : s === "unsaved" ? L("Non enregistré") : s === "error" || s === "toolarge" ? L("Non synchronisé") : s === "loading" ? L("Chargement…") : typeof syOn === "function" && syOn() ? L("Enregistré") : L("Sur cet appareil");

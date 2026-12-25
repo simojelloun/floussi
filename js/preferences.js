@@ -2,11 +2,13 @@
 /* ================= préférences de l'appareil ================= */
 const PK = "carnet-prefs";
 let P = {style: "classic", mode: "auto", accent: "ocean", zoom: true, lastBackup: ""};
-try { Object.assign(P, JSON.parse(localStorage.getItem(PK)) || {}); } catch (e) {}
+/* P_LOST : aucun réglage enregistré ici (première ouverture, ou stockage du navigateur effacé par le système) */
+let P_LOST = true;
+try { const p = JSON.parse(localStorage.getItem(PK)); if (p) { P_LOST = false; Object.assign(P, p); } } catch (e) {}
 /* Le zoom de la page est autorisé par défaut (accessibilité : agrandir le texte en pinçant). Les réglages enregistrés avant ce
    changement valaient « désactivé » sans que personne l'ait choisi : on les passe une fois à « autorisé » ; le réglage reste modifiable. */
 if (P.zoomV !== 1) { P.zoom = true; P.zoomV = 1; }
-const savePrefs = () => { try { localStorage.setItem(PK, JSON.stringify(P)); } catch (e) {} };
+const savePrefs = () => { try { localStorage.setItem(PK, JSON.stringify(P)); } catch (e) {} if (typeof prefsNative === "function") prefsNative(); };
 const THEMES = {
   sapin:   {name: L("Sapin"),   l: ["#0E5F57", "#12302D", "#EDF1EE"], d: ["#56BDB1", "#1C2D2A", "#0E1514", "#172120"]},
   ocean:   {name: L("Océan"),   l: ["#1D5FA6", "#132A44", "#ECF0F5"], d: ["#6EA8EC", "#1A2840", "#0D1219", "#151D28"]},

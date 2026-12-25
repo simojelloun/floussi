@@ -112,8 +112,17 @@ function openPin(mode) {
     const a = $("#pin-new").value, b = $("#pin-new2").value;
     if (!/^\d{4,6}$/.test(a)) return err(L("Le code doit contenir 4 à 6 chiffres."), "pin-new");
     if (a !== b) return err(L("Les deux codes ne sont pas identiques."), "pin-new2");
-    await setPin(a); closeSheet(); render(); toast(mode === "on" ? L("Code activé : CozyMoney le demandera à l'ouverture.") : L("Code modifié"));
+    await setPin(a); closeSheet(); render();
+    if (mode === "on" && NATIVE && P.autoCopy !== false) return openCopyAsk();
+    toast(mode === "on" ? L("Code activé : CozyMoney le demandera à l'ouverture.") : L("Code modifié"));
   });
+}
+/* le code ne protège pas la copie quotidienne rangée dans Fichiers : on le dit au moment où le code est activé */
+function openCopyAsk() {
+  openSheet(head(esc(L("Code activé"))) + `<p style="margin:0 0 8px">${L("CozyMoney demandera le code à l'ouverture.")}</p>
+    <p style="margin:0 0 14px">${L("Attention : le code ne protège pas la copie quotidienne rangée dans Fichiers. Toute personne qui ouvre les fichiers du téléphone peut la lire.")}</p>
+    <div class="actions vert"><button type="button" class="btn" data-act="copy-stop">${L("Arrêter la copie quotidienne")}</button><button type="button" class="btn ghost" data-act="close">${L("Garder la copie quotidienne")}</button></div>
+    <p class="hint">${L("Vous pourrez changer d'avis dans Réglages › Sauvegarde et import.")}</p>`);
 }
 function vVerrouillage() {
   const on = LOCK(), delays = [[0, L("Immédiatement")], [1, L("Après 1 minute")], [5, L("Après 5 minutes")], [15, L("Après 15 minutes")]];

@@ -73,13 +73,13 @@ function openImport(rows) {
 function impHeaders() { const r = impCtx.rows[0]; return impCtx.head ? r.map((c, i) => c.trim() || L("Colonne ") + (i + 1)) : r.map((_, i) => L("Colonne ") + (i + 1) + L(" (ex. : ") + (r[i] || "").trim().slice(0, 18) + ")"); }
 function renderImport() {
   const h = impHeaders(), m = impCtx.map;
-  const sel = (k, label, req) => `<label class="f"><span>${label}${req ? "" : " (facultatif)"}</span><select id="imp-${k}">${req ? "" : `<option value="-1">${L("Aucune")}</option>`}${h.map((x, i) => `<option value="${i}" ${m[k] === i ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`;
+  const sel = (k, label, req) => `<label class="f"><span>${label}${req ? "" : " " + L("(facultatif)")}</span><select id="imp-${k}">${req ? "" : `<option value="-1">${L("Aucune")}</option>`}${h.map((x, i) => `<option value="${i}" ${m[k] === i ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`;
   openSheet(head(L("Importer un fichier CSV")) + `<form novalidate>
     <p class="hint">${plur(impCtx.rows.length - (impCtx.head ? 1 : 0), L("ligne trouvée"), L("lignes trouvées"))}${L(". Indiquez à quoi correspond chaque colonne.")}</p>
     <label class="check"><input type="checkbox" id="imp-head" ${impCtx.head ? "checked" : ""}><span>${L("La première ligne contient les titres des colonnes")}</span></label>
     <fieldset class="boxed"><legend>${L("Colonnes du fichier")}</legend>${IMP_FIELDS.map(([k, l, r]) => sel(k, l, r)).join("")}</fieldset>
     <fieldset class="boxed"><legend>${L("Règles")}</legend>
-      <label class="f"><span>${L("Sens des montants, sans colonne Type ni Crédit")}</span><select id="imp-sens"><option value="sign" ${impCtx.sens === "sign" ? "selected" : ""}>Négatif = dépense, positif = revenu</option><option value="dep" ${impCtx.sens === "dep" ? "selected" : ""}>${L("Tout est une dépense")}</option><option value="rev" ${impCtx.sens === "rev" ? "selected" : ""}>${L("Tout est un revenu")}</option></select></label>
+      <label class="f"><span>${L("Sens des montants, sans colonne Type ni Crédit")}</span><select id="imp-sens"><option value="sign" ${impCtx.sens === "sign" ? "selected" : ""}>${L("Négatif = dépense, positif = revenu")}</option><option value="dep" ${impCtx.sens === "dep" ? "selected" : ""}>${L("Tout est une dépense")}</option><option value="rev" ${impCtx.sens === "rev" ? "selected" : ""}>${L("Tout est un revenu")}</option></select></label>
       <label class="f"><span>${L("Compte à utiliser si la colonne Compte est vide ou inconnue")}</span><select id="imp-defacc">${accOpts(impCtx.acc)}</select></label>
       <label class="check"><input type="checkbox" id="imp-create" ${impCtx.create ? "checked" : ""}><span>${L("Créer les catégories inconnues")}</span></label>
       <label class="check"><input type="checkbox" id="imp-guess" ${impCtx.guess ? "checked" : ""}><span>${L("Proposer la catégorie d'après vos opérations passées, si le fichier n'en donne pas")}</span></label></fieldset>
