@@ -4,4 +4,6 @@
     <color name="floussi_widget_ink">#F1F5F9</color>
     <color name="floussi_widget_muted">#9AA8B5</color>
     <color name="floussi_widget_accent">#3B82D0</color>
+    <color name="floussi_widget_track">#2C3946</color>
+    <color name="floussi_widget_soft">#24364A</color>
 </resources>
