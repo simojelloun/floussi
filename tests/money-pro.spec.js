@@ -49,15 +49,15 @@ test("bouton Money Pro : comptes, soldes, virement entre devises, sous-catégori
 test("export en français, inconnu à l'avance : dates, montants et types relus ; reconnu aussi par l'import CSV ordinaire", async ({ page }) => {
   await ouvrir(page); await commencer(page); await donnees(page);
   const t = ["Date;Somme;Compte;Somme reçue;Vers;Solde;Catégorie;Description;Genre;Agent;Chèque;Classe",
-    "03/02/2026 à 09:15;0,00 MAD;Courant;;;1 000,00 MAD;;;Solde d'ouverture;;;",
-    "04/02/2026 à 09:15;250,50 MAD;Courant;;;749,50 MAD;Alimentation;Marché;Dépense;;;",
-    "05/02/2026 à 10:00;1 500,00 MAD;Courant;;;2 249,50 MAD;Salaire;;Recette;;;",
-    "06/02/2026 à 10:00;49,50 MAD;Courant;;;2 200,00 MAD;Divers;;Zorglub;;;",
-    "07/02/2026 à 10:00;200,00 MAD;Courant;200,00 MAD;Livret;2 000,00 MAD;;;Transfert d'argent;;;"].join("\r\n").replace(/ (?=\d{3},)/g, "\u202f");
+    "03/02/2026 à 09:15;0,00 MAD;Chèques;;;1 000,00 MAD;;;Solde d'ouverture;;;",
+    "04/02/2026 à 09:15;250,50 MAD;Chèques;;;749,50 MAD;Alimentation;Marché;Dépense;;;",
+    "05/02/2026 à 10:00;1 500,00 MAD;Chèques;;;2 249,50 MAD;Salaire;;Recette;;;",
+    "06/02/2026 à 10:00;49,50 MAD;Chèques;;;2 200,00 MAD;Divers;;Zorglub;;;",
+    "07/02/2026 à 10:00;200,00 MAD;Chèques;200,00 MAD;Livret;2 000,00 MAD;;;Transfert d'argent;;;"].join("\r\n").replace(/ (?=\d{3},)/g, "\u202f");
   await page.setInputFiles("#csv-file", fichier(t));
   await expect(page.locator("#mp-sum")).toContainText("4 opérations prêtes à importer");
   await page.locator('#sheet button[type="submit"]').click();
-  expect(await soldes(page)).toMatchObject({ Courant: [200000, "MAD"], Livret: [20000, "MAD"] });
+  expect(await soldes(page)).toMatchObject({ Chèques: [200000, "MAD"], Livret: [20000, "MAD"] });
   expect(await page.evaluate(() => allTx().map(x => x.date + x.t).sort())).toEqual(["2026-02-04dep", "2026-02-05rev", "2026-02-06dep", "2026-02-07vir"]);
   expect(await page.evaluate(() => S.meta.categories.filter(c => c.name === "Alimentation").length)).toBe(1);
   sansErreur(page);
@@ -150,5 +150,27 @@ test("compte existant : le solde actuel est gardé (virement, opération future,
   await page.click("#toast-undo"); expect(await etat()).toEqual(sans);
   await page.setInputFiles("#mp-file", fichier(t)); await page.locator("#mp-keep").uncheck(); await page.locator('#sheet button[type="submit"]').click();
   expect((await etat())[0]).toEqual([500000, 545000]);
+  sansErreur(page);
+});
+
+test("compte renommé et catégories absentes : rapprochement proposé et annoncé, choix d'une catégorie existante", async ({ page }) => {
+  await ouvrir(page); await commencer(page);
+  await page.evaluate(() => { const a = S.meta.accounts.find(x => x.cur === "MAD"); a.name = "Carte Visa CIH"; a.initial = 0; touch("meta"); });
+  await donnees(page);
+  await page.setInputFiles("#mp-file", fichier(["Date;Somme;Compte;Somme reçue;Vers;Solde;Catégorie;Description;Genre;Agent;Chèque;Classe",
+    "04/02/2020 09:15;250,00 MAD;Visa;;;750,00 MAD;Food: Groceries;Marché;Dépense;;;", "05/02/2020 09:15;20,00 MAD;Visa;;;730,00 MAD;Santé;;Dépense;;;",
+    "06/02/2020 09:15;30,00 MAD;Visa;;;700,00 MAD;Fuel;;Dépense;;;", "07/02/2020 09:15;10,00 MAD;Poche;;;90,00 MAD;Fuel;;Dépense;;;"].join("\n")));
+  await expect(page.locator(".mp-cats")).toBeVisible();
+  expect(await page.evaluate(() => [acc(impCtx.to[0]).name, impCtx.to[1], impCtx.cats])).toEqual(["Carte Visa CIH", "new", ["dep|Food: Groceries", "dep|Fuel"]]);
+  await expect(page.locator("#mp-sum")).toContainText("« Visa » de Money Pro ira dans votre compte « Carte Visa CIH ».");
+  await expect(page.locator("#mp-sum")).toContainText("Créé en plus de vos comptes : Poche.");
+  await expect(page.locator("#mp-sum")).toContainText("3 catégories à créer");
+  await expect(page.locator(".mp-cats")).toContainText("2 catégories absentes de CozyMoney");
+  await choisir(page, "mp-cat-1", "Transport");
+  await expect(page.locator("#mp-sum")).toContainText("2 catégories à créer"); // Food et Groceries
+  await page.locator('#sheet button[type="submit"]').click();
+  expect(await page.evaluate(() => allTx().sort((a, b) => txCmp(b, a)).map(t => acc(t.acc).name + "|" + catLabel(t.cat)))).toEqual(
+    ["Carte Visa CIH|Food : Groceries", "Carte Visa CIH|Santé", "Carte Visa CIH|Transport", "Poche|Transport"]);
+  expect(await page.evaluate(() => S.meta.categories.filter(c => c.name === "Fuel").length)).toBe(0);
   sansErreur(page);
 });

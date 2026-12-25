@@ -266,7 +266,7 @@ document.addEventListener("change", async e => {
     const fs = [...e.target.files]; e.target.value = "";
     try { if (!await mpFiles(fs)) toast(L("Ce fichier n'est pas un export CSV des transactions de Money Pro.")); } catch (x) { toast(L("Le fichier n'a pas pu être lu.")); }
   }
-  if (impCtx && impCtx.mp) { if (id && /^mp-(cur-|acc-|keep$)/.test(id)) mpChange(e.target); return; }
+  if (impCtx && impCtx.mp) { if (id && /^mp-(cur-|acc-|cat-|keep$)/.test(id)) mpChange(e.target); return; }
   if (id === "backup-file" && e.target.files[0]) {
     const f = e.target.files[0]; e.target.value = "";
     try { restoreBackup(JSON.parse(decodeText(await f.arrayBuffer()))); } catch (x) { toast(L("Ce fichier n'est pas une sauvegarde valide.")); }
