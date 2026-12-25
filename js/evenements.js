@@ -200,6 +200,7 @@ document.addEventListener("click", e => {
     const code = el.dataset.c; if (curUsed(code)) return err(L("Cette devise est utilisée par un compte, un budget ou un prêt."));
     confirmSheet(L("Supprimer cette devise ?"), L("Supprimer"), () => { S.meta.currencies = S.meta.currencies.filter(c => c.code !== code); touch("meta"); render(); toastDel(L("Devise supprimée")); });
   }
+  else if (a === "mp-csv") { const r = mpLast; mpLast = null; closeSheet(); if (r) openImport(r); }
   else if (a === "export") { if (!allTx().length) return toast(L("Aucune opération à exporter.")); offerFile("operations-" + today() + ".csv", csv(), L("Fichier CSV exporté")); }
   else if (a === "backup") doBackup();
   else if (a === "cloud-backup") doCloudBackup();
@@ -264,7 +265,7 @@ document.addEventListener("change", async e => {
   }
   if (id === "mp-file" && e.target.files[0]) {
     const fs = [...e.target.files]; e.target.value = "";
-    try { if (!await mpFiles(fs)) toast(L("Ce fichier n'est pas un export CSV des transactions de Money Pro.")); } catch (x) { toast(L("Le fichier n'a pas pu être lu.")); }
+    try { await mpFiles(fs, true); } catch (x) { toast(L("Le fichier n'a pas pu être lu.")); }
   }
   if (impCtx && impCtx.mp) { if (id && /^mp-(cur-|acc-|cat-|keep$)/.test(id)) mpChange(e.target); return; }
   if (id === "backup-file" && e.target.files[0]) {
