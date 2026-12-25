@@ -392,6 +392,13 @@ const PARENT = {recurrentes: "operations", bilan: "stats", daret: "prets", objec
 const IN_SETTINGS = ["reglages", "devises", "categories", "apparence", "donnees", "synchro", "transfert", "verrouillage", "rappels", "modeles", "zakat"];
 /* retour d'une sous-page : la vue dit où l'on remonte, render() place la flèche dans l'en-tête (à la place du logo) */
 let upTo = "";
+/* grand écran (iPad, tablette, ordinateur) : l'écran se partage en deux colonnes. Mêmes seuils que dans css/app.css.
+   Sur téléphone, .cols et .col s'effacent (display: contents) : les blocs s'enchaînent dans le même ordre. */
+const bigMQ = matchMedia("screen and (min-width:980px) and (min-height:500px)"), isBig = () => bigMQ.matches;
+bigMQ.addEventListener("change", () => render());
+const cols = (a, b) => b.trim() ? `<div class="cols"><div class="col">${a}</div><div class="col">${b}</div></div>` : a;
+/* pli ouvert d'office sur grand écran : son état y est retenu à part, pour ne pas changer celui du téléphone ou de l'écran redressé */
+const bigKey = k => isBig() ? k + "-big" : k;
 const backLink = to => { upTo = to; return ""; };
 /* bouton d'ajout d'une liste, le même partout : « ＋ Nouveau… » en contour à la fin de la liste, plein quand la liste est vide */
 const addBtn = (act, label, empty) => `<button type="button" class="btn${empty ? "" : " ghost"} add" data-act="${act}">＋ ${label}</button>`;
@@ -542,9 +549,11 @@ function statCarousel(F, f, dc, first) {
   const week = head(L("Jours de la semaine")) + (wsum ? `<p class="sr">${wl.map((n, i) => n + " : " + say(wd[i], dc)).join(". ")}</p><div class="wk car-wk" aria-hidden="true">${wd.map((x, i) => `<div class="wkc${i === wtop ? " top" : ""}"><span class="num">${x ? Math.round(x / wsum * 100) + "%" : ""}</span><div class="wkb"><i style="height:${Math.max(3, x / wmax * 100)}%;--i:${i}"></i></div><small>${esc(wn[i])}</small></div>`).join("")}</div>
     <small class="hint">${L("Jour le plus dépensier :")} <b>${esc(wl[wtop])}</b></small>` : none);
   const S_ = [[L("Résumé"), first], [L("Rythme des dépenses"), `<section class="card car-card">${rythme}</section>`], [L("Principales catégories"), `<section class="card car-card">${cats}</section>`], [L("Jours de la semaine"), `<section class="card car-card">${week}</section>`]];
-  const n = S_.length; if (carI >= n) carI = 0;
-  return `<div class="car" role="region" aria-roledescription="${esc(L("carrousel"))}" aria-label="${esc(L("Graphiques de la période"))}">
-    <div class="car-t"><div class="car-r">${S_.map(([t, h], i) => `<div class="car-s" role="group" aria-roledescription="${esc(L("graphique"))}" aria-label="${esc((i + 1) + " / " + n + " : " + t)}"${i === carI ? "" : ' aria-hidden="true" inert'}>${h}</div>`).join("")}</div></div>
+  /* grand écran : pas de carrousel, les graphiques sont tous visibles, l'un sous l'autre (les catégories y sont déjà dans l'autre colonne) */
+  const big = isBig(); if (big && statView === "cat") S_.splice(2, 1);
+  const n = S_.length; if (!big && carI >= n) carI = 0;
+  return `<div class="car" role="region"${big ? "" : ` aria-roledescription="${esc(L("carrousel"))}"`} aria-label="${esc(L("Graphiques de la période"))}">
+    <div class="car-t"><div class="car-r">${S_.map(([t, h], i) => `<div class="car-s" role="group" aria-roledescription="${esc(L("graphique"))}" aria-label="${esc((i + 1) + " / " + n + " : " + t)}"${big || i === carI ? "" : ' aria-hidden="true" inert'}>${h}</div>`).join("")}</div></div>
     <div class="car-dots" role="group" aria-label="${esc(L("Choisir un graphique"))}">${S_.map(([t], i) => `<button type="button" data-act="car-go" data-n="${i}" aria-label="${esc(t)}"${i === carI ? ' aria-current="true"' : ""}></button>`).join("")}</div></div>`;
 }
 /* balayage piloté par l'appli (pas le défilement du navigateur) : à la fin du geste, on est toujours sur un graphique entier */
@@ -561,13 +570,14 @@ function carSync(tr, idx) {
   if (sl[idx]) tr.style.height = sl[idx].offsetHeight + "px";
 }
 function carGo(tr, idx, anim) {
+  if (isBig()) { carRail(tr).style.transform = tr.style.height = ""; return; }
   idx = Math.max(0, Math.min(carRail(tr).children.length - 1, idx)); carI = idx;
   carPlace(tr, idx, 0, anim); carSync(tr, idx);
 }
 function carRestore(root) { const tr = root.querySelector(".car-t"); if (tr) carGo(tr, carI, false); }
 let carD = null, carNoClick = false;
 document.addEventListener("pointerdown", e => {
-  const tr = e.target.closest && e.target.closest("#view .car-t"); if (!tr || e.button > 0) return;
+  const tr = e.target.closest && e.target.closest("#view .car-t"); if (!tr || e.button > 0 || isBig()) return;
   carD = {tr, x: e.clientX, y: e.clientY, dx: 0, on: false, pid: e.pointerId, t: performance.now(), vx: 0, lx: e.clientX, lt: performance.now()};
 });
 document.addEventListener("pointermove", e => {
@@ -591,7 +601,7 @@ document.addEventListener("click", e => { if (carNoClick && e.target.closest && 
 /* pavé tactile : un mouvement horizontal fait passer d'un graphique à l'autre */
 let carW = 0, carWl = 0, carWlock = false;
 document.addEventListener("wheel", e => {
-  const tr = e.target.closest && e.target.closest("#view .car-t"); if (!tr || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+  const tr = e.target.closest && e.target.closest("#view .car-t"); if (!tr || isBig() || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
   e.preventDefault(); const now = performance.now(), gap = now - carWl; carWl = now;
   if (gap > 250) { carWlock = false; carW = 0; } if (carWlock) return;
   carW += e.deltaX; if (Math.abs(carW) < 30) return;
@@ -636,10 +646,10 @@ function vAccueil() {
   const overviewBody = overview ? overview.slice(overview.indexOf('<div class="card">')) : "";
   /* sous les cartes des comptes : une seule ligne « Tous les comptes » avec le total ; dépliée, elle donne chaque compte puis la vue d'ensemble (prêts, patrimoine net) */
   const allAccs = fold("accounts", L("Tous les comptes"), `<span class="num">${fmtH(overviewBody ? net : totB, oc)}</span>`, `<ul class="card rows">${accSorted().map(a => `<li><button type="button" class="row" data-act="acc-ops" data-id="${esc(a.id)}" aria-label="${esc(a.name + L(", solde ") + sayH(balance(a), a.cur) + ". " + L("Voir les opérations"))}">${accChip(a)}<span class="t"><b>${esc(a.name)}</b></span><span class="amt">${fmtH(balance(a), a.cur)}</span></button></li>`).join("")}</ul>${overviewBody}`, false), showAll = overviewBody || S.meta.accounts.some(a => a.pin === false);
-  return (demo ? banner() : "") + (isFissa() ? fisHero(oc, list, nowYm) + fisActions() : `<section class="ledger ${list.length === 1 ? "one" : ""}" aria-label="${L("Soldes par devise")}">${list.map(colH).join("")}${eyeBtn()}</section>`) + duesBlock() + firstSteps() + accCards() + (showAll ? allAccs : "") + quickBlock() + oneBanner() +
+  return (demo ? banner() : "") + cols((isFissa() ? fisHero(oc, list, nowYm) + fisActions() : `<section class="ledger ${list.length === 1 ? "one" : ""}" aria-label="${L("Soldes par devise")}">${list.map(colH).join("")}${eyeBtn()}</section>`) + duesBlock() + firstSteps() + accCards() + (showAll ? allAccs : ""), quickBlock() + oneBanner() +
     (al.length ? fold("budgets", L("Budgets à surveiller"), `<span class="state ${al.some(x => x.s.cls === "crit") ? "crit" : "warn"}">${al.length}</span>`, `<ul class="card rows">${al.map(x => `<li class="alert"><span>${esc(budName(x.b))} <small class="num" style="color:var(--muted)">${fmt(x.s.spent, x.b.cur)}${L(" sur ")}${fmt(x.s.lim, x.b.cur)}</small></span><span class="state ${x.s.cls}">${x.s.label}</span></li>`).join("")}</ul><a class="link" href="#budgets">${L("Voir les budgets")}</a>`, true) : "") +
-    (GOALS().length ? fold("goals", L("Objectifs d'épargne"), plur(GOALS().length, L("objectif"), L("objectifs")), `<ul class="card rows">${GOALS().map(goalRow).join("")}</ul><a class="link" href="#budgets">${L("Voir les objectifs")}</a>`, false) : "") +
-    fcFold(fold) + SJL;
+    (GOALS().length ? fold(bigKey("goals"), L("Objectifs d'épargne"), plur(GOALS().length, L("objectif"), L("objectifs")), `<ul class="card rows">${GOALS().map(goalRow).join("")}</ul><a class="link" href="#budgets">${L("Voir les objectifs")}</a>`, isBig()) : "") +
+    fcFold(fold)) + SJL;
 }
 
 let dayFilter = "";
@@ -699,18 +709,18 @@ function vCalendar() {
     return `<li class="with-pay">${txRow(t).replace(/^<li[^>]*>/, "").replace(/<\/li>$/, "").replace(/<span class="sw-bg"[^>]*>.*?<\/span>/, "")}<button type="button" class="btn sm ghost paybtn paid" data-act="rec-unpay" data-id="${esc(r.id)}" data-d="${rd}" data-tx="${esc(t.id)}" aria-label="${esc((r.t === "rev" ? L("Reçue. Marquer non reçue : ") : L("Payée. Marquer impayée : ")) + recTitle(r) + L(" du ") + longDate(rd))}">✓ ${paidW(r)}</button></li>`; });
   const plain = txs.filter((t, i) => txRows[i] === null), recPaid = txRows.filter(Boolean).join("");
   const sums = {}; x.tx.forEach(t => { if (t.t !== "dep" && t.t !== "rev") return; const a = acc(t.acc); if (!a) return; sums[a.cur] = (sums[a.cur] || 0) + (t.t === "rev" ? t.amt : -t.amt); });
-  return `<div class="bar-line nowrap"><label class="f accsel"><span class="sr">${L("Filtrer par compte")}</span><select id="op-acc"><option value="">${L("Tous les comptes")}</option>${accOpts(opAcc)}</select></label>${opViewBtn()}</div>
+  return cols(`<div class="bar-line nowrap"><label class="f accsel"><span class="sr">${L("Filtrer par compte")}</span><select id="op-acc"><option value="">${L("Tous les comptes")}</option>${accOpts(opAcc)}</select></label>${opViewBtn()}</div>
     <div class="card mcal">
       <div class="cal-h"><button type="button" class="cal-n" data-act="calm" data-n="-1" aria-label="${esc(L("Mois précédent"))}">‹</button><h2 aria-live="polite">${esc(cap1(monthName(ym)))}</h2><button type="button" class="cal-n" data-act="calm" data-n="1" aria-label="${esc(L("Mois suivant"))}">›</button></div>
       <div class="mc-g" role="group" aria-label="${esc(cap1(monthName(ym)) + ". " + L("Flèches pour changer de jour."))}">${wd.map(w => `<span class="cal-w" aria-hidden="true">${esc(w)}</span>`).join("")}${cells}</div>
       <div class="mc-leg" aria-hidden="true"><span><i class="dt dep"></i>${L("Dépense")}</span><span><i class="dt rev"></i>${L("Revenu")}</span><span><i class="dt mv"></i>${L("Virement, prêt")}</span><span><i class="dt due dep"></i>${L("À payer")}</span></div>
       ${ym !== t0.slice(0, 7) || calDay !== t0 ? `<button type="button" class="link" data-act="cal-today">${L("Revenir à aujourd'hui")}</button>` : ""}
-    </div>
-    <div class="sec-h"><h2 id="cal-day-h">${esc(cap1(dayName(calDay)))}</h2>${Object.keys(sums).length ? `<span class="num ${Object.values(sums).every(v => v >= 0) ? "pos" : "neg"}" style="font-weight:700">${Object.entries(sums).map(([c, v]) => (v < 0 ? "−" : "+") + fmt(Math.abs(v), c)).join(" · ")}</span>` : ""}</div>
+    </div>`,
+    `<div class="sec-h"><h2 id="cal-day-h">${esc(cap1(dayName(calDay)))}</h2>${Object.keys(sums).length ? `<span class="num ${Object.values(sums).every(v => v >= 0) ? "pos" : "neg"}" style="font-weight:700">${Object.entries(sums).map(([c, v]) => (v < 0 ? "−" : "+") + fmt(Math.abs(v), c)).join(" · ")}</span>` : ""}</div>
     ${dueRows ? `<section class="dues"><div class="card"><ul class="rows" aria-label="${esc(L("Échéances à payer"))}">${dueRows}</ul></div></section>` : ""}
     ${recPaid || plain.length ? `<div class="card" id="tx-list"><ul class="rows">${recPaid}${plain.length ? txByDay(plain).replace(/^<h3 class="day">.*?<\/h3><ul class="rows">/, "").replace(/<\/ul>$/, "") : ""}</ul></div>` : ""}
     ${!dueRows && !x.tx.length ? `<p class="empty card">${L("Aucune opération ni échéance ce jour-là.")}</p>` : ""}
-    <button type="button" class="btn ghost" data-act="new-on-day" data-d="${calDay}">＋ ${L("Ajouter une opération le ")}${esc(dm(calDay))}</button>`;
+    <button type="button" class="btn ghost" data-act="new-on-day" data-d="${calDay}">＋ ${L("Ajouter une opération le ")}${esc(dm(calDay))}</button>`);
 }
 /* écran encore vide : une phrase et un seul bouton, sans filtres ni réglages */
 const emptyStart = (t, d) => `<div class="card start-empty"><h2>${t}</h2><p>${d}</p><button type="button" class="btn" data-act="new-tx" data-k="dep">＋ ${L("Ajouter une opération")}</button></div>`;
@@ -938,12 +948,12 @@ function vBudgets() {
   const rank = b => now < b.per.from ? 1 : now > b.per.to ? 2 : 0;
   const pers = all.filter(b => b.per).sort((x, y) => rank(x) - rank(y) || (rank(x) === 2 ? y.per.to.localeCompare(x.per.to) : x.per.from.localeCompare(y.per.from)));
   const st = list.map(b => budgetState(b, month)), tot = st.reduce((s, x) => s + x.lim, 0), sp = st.reduce((s, x) => s + x.spent, 0);
-  return (S.meta.budgets.length ? `<div class="bar-line">${monthSwitch()}${curSeg(list0)}</div>` : "") +
+  return cols((S.meta.budgets.length ? `<div class="bar-line">${monthSwitch()}${curSeg(list0)}</div>` : "") +
     (list.length ? `<div class="card"><div class="budget" style="padding:0;border:0"><div class="h"><h2 style="margin:0;font-size:15px">${L("Total des budgets")}</h2>${tot - sp >= 0 ? `<span class="amt"><small class="rst">${L("Reste")}</small> ${fmtB(tot - sp, cur)}</span>` : `<span class="state crit">${L("Dépassé")}</span>`}</div><div class="track" aria-hidden="true"><i class="${sp > tot ? "crit" : sp >= .8 * tot ? "warn" : ""}" style="width:${Math.min(100, tot ? sp / tot * 100 : 0)}%"></i></div><small><span class="phr">${fmtB(sp, cur)}${L(" sur ")}${fmtB(tot, cur)}</span><span class="phr">${tot - sp >= 0 ? `<bdi class="num">${tot ? Math.round(sp / tot * 100) : 0} %</bdi>` : L("Dépassement de ") + fmtB(sp - tot, cur)}</span></small></div></div>` : "") +
     (list.length || !pers.length ? `<h2 class="sr">${L("Budgets par catégorie")}</h2><ul class="card rows">${list.length ? list.map((b, i) => budRow(b, st[i])).join("") : `<li class="empty">${Lf("Aucun budget en {n}. Fixez un plafond mensuel par catégorie pour être averti avant de le dépasser.", {n: esc(plural(cur))})}</li>`}</ul>` : "") +
     (pers.length ? `<h2 class="sec-h">${L("Budgets sur une période")}</h2><ul class="card rows">${pers.map(b => budRow(b, budgetState(b, month))).join("")}</ul>` : "") +
     `${proLimit(addBtn("new-budget", L("Nouveau budget"), !S.meta.budgets.length), "＋ " + L("Nouveau budget"), "bud", S.meta.budgets.length, FREE.bud, L("budget"), L("budgets"))}
-    ${how(`${L("Le budget d'une catégorie principale compte aussi les dépenses de ses sous-catégories.")} ${L("Un budget peut reporter au mois suivant ce qui n'a pas été dépensé, ou couvrir une période précise : Ramadan, vacances, rentrée.")}`)}` + goalSection();
+    ${how(`${L("Le budget d'une catégorie principale compte aussi les dépenses de ses sous-catégories.")} ${L("Un budget peut reporter au mois suivant ce qui n'a pas été dépensé, ou couvrir une période précise : Ramadan, vacances, rentrée.")}`)}`, goalSection());
 }
 
 /* ---------- prêts ---------- */
@@ -996,14 +1006,14 @@ function vPrets() {
   const show = S.meta.loans.filter(l => loanFilter === "open" ? !loanState(l).done : loanState(l).done);
   const sec = (k, title, empty) => { const it = show.filter(l => l.kind === k); return it.length ? loanFold("ln-" + k, title, it.length, `<ul class="card rows">${it.map(loanRow).join("")}</ul>`) : show.length ? "" : `<h2 class="sec-h">${title}</h2><ul class="card rows"><li class="empty">${empty}</li></ul>`; };
   const nets = loanNets();
-  return `<div class="tiles two"><div class="tile"><small>${L("On me doit")}</small><b>${listAmounts(nets.lent)}</b></div><div class="tile"><small>${L("Je dois")}</small><b>${listAmounts(nets.bor)}</b></div></div>
+  return cols(`<div class="tiles two"><div class="tile"><small>${L("On me doit")}</small><b>${listAmounts(nets.lent)}</b></div><div class="tile"><small>${L("Je dois")}</small><b>${listAmounts(nets.bor)}</b></div></div>
     ${anyDone ? `<div class="seg wide" role="group" aria-label="${L("Afficher")}"><button type="button" data-act="loanfilter" data-v="open" aria-pressed="${loanFilter === "open"}">${L("En cours")}</button><button type="button" data-act="loanfilter" data-v="done" aria-pressed="${loanFilter === "done"}">${L("Remboursés")}</button></div>` : ""}
     ${loanFilter === "open" ? loanPeopleBlock() : ""}
     ${sec("lent", L("Prêts accordés"), loanFilter === "open" ? L("Personne ne vous doit d'argent.") : L("Aucun prêt entièrement remboursé."))}
     ${sec("borrowed", L("Emprunts"), loanFilter === "open" ? L("Vous ne devez d'argent à personne.") : L("Aucun emprunt entièrement remboursé."))}
-    ${addBtn("new-loan", L("Nouveau prêt ou emprunt"), false)}
-    ${darSection()}
-    ${howL}`;
+    ${addBtn("new-loan", L("Nouveau prêt ou emprunt"), false)}`,
+    `${darSection()}
+    ${howL}`);
 }
 
 /* ---------- statistiques ---------- */
@@ -1206,12 +1216,12 @@ function vStats() {
       <small class="hint">${L("Choisissez un mois pour limiter la période à ce mois.")}${cut ? L(" Seuls les 12 derniers mois de la période sont affichés.") : ""}</small></div>`;
   if (!isPro() && (statView === "bal" || statView === "months")) body = proPeek(statView === "bal" ? L("Évolution du solde") : L("Revenus et dépenses par mois"), statView === "bal" ? balanceChart(F) : svg, L("Ce graphique est calculé avec vos opérations. CozyMoney Premium l'affiche en entier.") + " " + L("La répartition par catégorie reste gratuite."), L("Voir mon graphique avec Premium"), "stats");
   const al = statAccLabel(F);
-  return `<div class="bar-line"><button type="button" class="period" data-act="period" aria-label="${esc(presetLabel() + L(", du ") + longDate(range.from) + L(" au ") + longDate(range.to) + L(". Changer"))}"><b>${esc(presetLabel())}</b><small>${esc(rangeShort(range.from, range.to))}</small><span aria-hidden="true">${CHEV}</span></button>
+  return cols(`<div class="bar-line"><button type="button" class="period" data-act="period" aria-label="${esc(presetLabel() + L(", du ") + longDate(range.from) + L(" au ") + longDate(range.to) + L(". Changer"))}"><b>${esc(presetLabel())}</b><small>${esc(rangeShort(range.from, range.to))}</small><span aria-hidden="true">${CHEV}</span></button>
       <button type="button" class="period" data-act="stat-accs" aria-label="${esc(al + L(". Changer"))}"><b>${esc(al)}</b><small>${plur(F.ids.length, L("compte"), L("comptes"))} · ${esc(sym(dc))}</small><span aria-hidden="true">${CHEV}</span></button></div>
-    <h2 class="sr">${L("Résumé de la période, en ")}${esc(word)}</h2>${statCarousel(F, f, dc, isFissa() ? fisSave(F, f, dc, rate) : tiles)}
-    <div class="seg wide" role="group" aria-label="${L("Vue")}">${V.map(([k, l]) => `<button type="button" data-act="statview" data-v="${k}" aria-pressed="${statView === k}">${l}</button>`).join("")}</div>
+    <h2 class="sr">${L("Résumé de la période, en ")}${esc(word)}</h2>${statCarousel(F, f, dc, isFissa() ? fisSave(F, f, dc, rate) : tiles)}`,
+    `<div class="seg wide" role="group" aria-label="${L("Vue")}">${V.map(([k, l]) => `<button type="button" data-act="statview" data-v="${k}" aria-pressed="${statView === k}">${l}</button>`).join("")}</div>
     ${body}
-    ${conv1 ? `<p class="hint">${L("Montants convertis en")} ${esc(word)} ${L("au cours enregistré dans les Réglages.")}</p>` : ""}`;
+    ${conv1 ? `<p class="hint">${L("Montants convertis en")} ${esc(word)} ${L("au cours enregistré dans les Réglages.")}</p>` : ""}`);
 }
 /* Analyse : un sommaire de thèmes, chacun sur sa propre page, au lieu d'une longue page */
 const ANA = () => [
@@ -1277,13 +1287,13 @@ function vReglages() {
   const item = (h, e, t, d) => `<li><a href="#${h}">${ico(e)}<span><b>${t}</b><small>${d}</small></span><span class="chev" aria-hidden="true">›</span></a></li>`;
   const proBan = `<button type="button" class="pro-ban" data-act="pro" data-why="menu"><span class="pb-i" aria-hidden="true">${svgIcon("s:pro")}</span><span><b>${isPro() ? "CozyMoney Premium" : L("Passer à CozyMoney Premium")}</b><small>${isPro() ? L("Actif") : L("Prévisions, aucune limite, personnalisation")}</small></span><span class="chev" aria-hidden="true">›</span></button>`;
   const group = (t, rows) => `<h2 class="sec-h">${t}</h2><ul class="card plain menu">${rows.join("")}</ul>`;
-  return proBan + group(L("Mon argent"), [
+  return cols(proBan + group(L("Mon argent"), [
     item("devises", "s:cur", L("Devises et cours"), `${plur(ncur, L("devise"), L("devises"))}${L(", référence : ")}${esc(L(curOf(base()).name))}`),
     item("categories", "s:cat", L("Catégories"), `${plur(nc, L("catégorie"), L("catégories"))}`),
     item("recurrentes", "s:rec", L("Opérations récurrentes"), plur(nr, L("récurrence"), L("récurrences"))),
     item("modeles", "s:tpl", L("Modèles d'opérations"), plur(TPL().length, L("modèle"), L("modèles"))),
     item("zakat", "s:zak", L("Zakat"), (() => { const r = zakatCalc(ZK()); return r.noPrice ? L("Calculer ma zakat") : r.due ? L("À verser : ") + fmt(r.due, ZK().cur) : L("Pas de zakat due"); })())
-  ]) + group(L("Mes données"), [
+  ]), group(L("Mes données"), [
     item("donnees", "s:data", L("Sauvegarde et import"), L("Fichier de sauvegarde, import et export CSV")),
     SYP() ? item("synchro", "s:sync", L("Synchronisation"), sySummary()) : "",
     item("transfert", "s:move", L("Changer de téléphone"), L("Transférer vos données"))
@@ -1291,7 +1301,7 @@ function vReglages() {
     item("apparence", "s:app", L("Apparence"), `${L("Thème ")}${P.mode === "auto" ? L("automatique") : P.mode === "dark" ? L("sombre") : L("clair")}${L(", couleurs ")}${esc(curTheme().name)}`),
     item("verrouillage", "s:lock", L("Verrouillage"), LOCK() ? L("Code activé") + (P.lock.bio ? " · Face ID" : "") : L("Désactivé")),
     item("rappels", "s:bell", L("Rappels"), notifSummary())
-  ]) + SJL;
+  ])) + SJL;
 }
 function setBase(code) {
   const obj = S.meta.currencies.find(x => x.code === code); if (!obj || code === base()) return;
