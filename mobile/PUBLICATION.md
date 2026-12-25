@@ -93,6 +93,7 @@ WHAT THE APP DOES NOT DO
 - It does not connect to any bank and does not move, hold or lend money.
 - "Prêts" (Loans) and "Daret" (a savings circle among family and friends) are only notebooks where the user records amounts lent, borrowed or contributed. No money is transferred by the app and no credit is offered.
 - "Zakat" is a simple calculator based on amounts the user types in.
+- The Premium forecast uses a small machine-learning model written in the app and running entirely on the device. No third-party AI service is used and no data is sent. It is an estimate of the user's own balance, not financial advice.
 
 IN-APP PURCHASES
 - "CozyMoney Premium" unlocks advanced tools: floussi_pro_annuel (auto-renewable, 1 year, with a 1-month free trial) and floussi_pro_a_vie (non-consumable, lifetime).
@@ -148,7 +149,7 @@ PENSÉ POUR LA VIE DE TOUS LES JOURS
 • Français, anglais, espagnol et arabe
 
 COZYMONEY PREMIUM (FACULTATIF)
-CozyMoney est gratuit. CozyMoney Premium ajoute les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions, les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, les photos de tickets et la personnalisation (couleurs, styles Verre liquide, Majorelle et Ramadan). Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
+CozyMoney est gratuit. CozyMoney Premium ajoute les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions de solde par IA (calculées sur votre appareil, sans envoyer vos données), les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, les photos de tickets et la personnalisation (couleurs, styles Verre liquide, Majorelle et Ramadan). Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
 
 CozyMoney est un outil de suivi personnel. Ce n'est ni une banque, ni un service de prêt, ni un conseil financier : l'appli ne détient pas d'argent et ne fait aucun paiement.
 
@@ -202,7 +203,7 @@ MADE FOR EVERYDAY LIFE
 • French, English, Spanish and Arabic
 
 COZYMONEY PREMIUM (OPTIONAL)
-CozyMoney is free. CozyMoney Premium adds advanced statistics, detailed analysis, printable reports, forecasts, unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt photos and personalization (colors, Liquid glass, Majorelle and Ramadan styles). Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
+CozyMoney is free. CozyMoney Premium adds advanced statistics, detailed analysis, printable reports, AI balance forecasts (computed on your device, without sending your data), unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt photos and personalization (colors, Liquid glass, Majorelle and Ramadan styles). Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
 
 CozyMoney is a personal tracking tool. It is not a bank, a lending service or financial advice: the app holds no money and makes no payments.
 

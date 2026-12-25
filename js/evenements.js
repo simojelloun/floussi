@@ -251,6 +251,7 @@ document.addEventListener("change", async e => {
   if (id === "pnotif") { notifEnable(e.target.checked); return; }
   if (id === "notif-h") { P.notifH = +e.target.value; savePrefs(); notifSync(); render(); announce(L("Heure des rappels : ") + hourLabel(notifH())); return; }
   if (id === "notif-when") { P.notifWhen = e.target.value; savePrefs(); notifSync(); render(); return; }
+  if (id === "fc-ia") { P.fcIA = e.target.checked; savePrefs(); render(); const x = $("#fc-ia"); if (x) x.focus(); return announce(P.fcIA ? L("Habitudes comprises dans les prévisions") : L("Prévisions sans les habitudes")); }
   if (id === "pzoom") { P.zoom = e.target.checked; savePrefs(); applyPrefs(); announce(P.zoom ? L("Zoom de la page autorisé") : L("Zoom de la page désactivé, sauf graphiques")); }
   if (id === "c-img" && e.target.files[0] && catDraft) {
     try { catDraft.img = await toThumb(e.target.files[0]); const r = $("#cicon-img"); r.disabled = false; r.checked = true; $("#img-prev").innerHTML = `<img src="${catDraft.img}" alt="">`; announce(L("Image choisie comme icône")); }
