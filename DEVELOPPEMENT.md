@@ -37,7 +37,8 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 | `rendu.js` | affichage de l'écran courant, titres, focus |
 | `calendrier.js` | calendrier de choix de date |
 | `verrouillage.js` | code et Face ID |
-| `previsions.js` | solde prévisionnel |
+| `habitudes.js` | l'IA des prévisions, sur l'appareil : opérations régulières reconnues, dépenses du quotidien (cinq modèles mis en concurrence sur le passé), fourchette |
+| `previsions.js` | solde prévisionnel : ce qui est déjà prévu (`forecast`), plus les habitudes (`smartForecast`) |
 | `listes.js` | listes déroulantes de l'appli et annonces vocales |
 | `saisie.js` | fenêtres de saisie (opération, compte, catégorie, prêt, budget…) |
 | `import-csv.js` | import de relevés |

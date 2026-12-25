@@ -22,24 +22,55 @@ function forecast(hz) {
   for (const id in start) if (start[id] < 0) neg[id] = {date: t, v: start[id], now: true};
   return {start, end: bal, ev, neg};
 }
+/* Prévision complète : ce qui est déjà prévu (forecast), plus ce que l'IA apprend des habitudes (habitudes.js).
+   P.fcIA === false : l'utilisateur n'a voulu garder que ce qui est déjà prévu. */
+/* montant estimé : arrondi à l'unité (des centimes feraient croire à une précision que l'estimation n'a pas) et isolé, pour rester lisible dans une phrase en arabe */
+const fcAbout = (v, c) => "\u2068" + fmt(Math.round(v / 100) * 100, c).replace(/[.,]00(?!\d)/, "") + "\u2069";
+const fcIA = () => P.fcIA !== false;
+const fcHz = () => fcH === "eom" ? lastDay(today().slice(0, 7)) : addDays(today(), 30);
+function smartForecast(hz) {
+  const f = forecast(hz), t = today(); if (!fcIA() || hz <= t) return {...f, ia: null};
+  const ia = habits(hz, f.ev), ev = [...f.ev, ...ia.regs].sort((a, b) => a.date.localeCompare(b.date)); if (!ia.regs.length && !Object.keys(ia.cur).length) return {...f, ia};
+  const bal = {...f.start}, neg = {...f.neg}, add = (id, v) => { if (bal[id] != null) bal[id] += v; };
+  /* jour par jour : les dépenses du quotidien sont réparties sur les comptes habituels */
+  for (let d = t, i = 0, k = -1; d <= hz; d = addDays(d, 1), k++) {
+    for (; i < ev.length && ev[i].date <= d; i++) { const x = ev[i].x; add(x.acc, isIn(x) ? x.amt : -x.amt); if (x.t === "vir") add(x.to, x.amtTo ?? x.amt); }
+    if (k >= 0) for (const c of Object.values(ia.cur)) for (const id in c.acc) add(id, -(c.days[k] || 0) * c.acc[id]);
+    for (const id in bal) if (Math.round(bal[id]) < 0 && f.start[id] >= 0 && (!neg[id] || d < neg[id].date)) neg[id] = {date: d, v: Math.round(bal[id]), ia: true};
+  }
+  for (const id in bal) bal[id] = Math.round(bal[id]);
+  return {start: f.start, end: bal, ev, neg, ia};
+}
 /* Accueil : les prévisions tiennent sur une ligne, à déplier ; ouvertes d'office quand un compte va passer en négatif */
 function fcFold(fold) {
   const body = keptTx().length || S.meta.recurring.length ? fcBlock() : ""; if (!body) return "";
   if (!isPro()) return fold(bigKey("fc"), L("Prévisions"), `<span class="pro-badge">Premium</span>`, body, isBig());
-  const hz = fcH === "eom" ? lastDay(today().slice(0, 7)) : ymd(new Date(Date.now() + 30 * 864e5)), f = forecast(hz), c = usedCurs().includes(base()) ? base() : usedCurs()[0], neg = Object.keys(f.neg).length > 0;
+  const f = smartForecast(fcHz()), c = usedCurs().includes(base()) ? base() : usedCurs()[0], neg = Object.keys(f.neg).length > 0;
   return fold(bigKey("fc"), L("Prévisions"), neg ? `<span class="state crit">${L("Attention")}</span>` : `<span class="num">${fmtH(S.meta.accounts.filter(a => a.cur === c).reduce((x, a) => x + f.end[a.id], 0), c)}</span>`, body, neg || isBig());
 }
 function fcBlock() {
   if (!S.meta.accounts.length) return "";
-  const t = today(), hz = fcH === "eom" ? lastDay(t.slice(0, 7)) : ymd(new Date(Date.now() + 30 * 864e5)), f = forecast(hz), curs = usedCurs();
+  const t = today(), hz = fcHz(), f = smartForecast(hz), curs = usedCurs(), ia = f.ia;
   const tot = (b, c) => S.meta.accounts.filter(a => a.cur === c).reduce((x, a) => x + b[a.id], 0);
   const rows = curs.map(c => { const now = tot(f.start, c), end = tot(f.end, c), d = end - now;
-    return `<div class="fc-row"><span>${esc(L("Solde estimé au") + " " + shortDate(hz))}${curs.length > 1 ? " · " + esc(L(curOf(c).name)) : ""}</span><b class="num${end < 0 ? " neg" : ""}">${fmt(end, c)}</b><small class="num ${d < 0 ? "neg" : "pos"}">${d < 0 ? "−" : "+"}${fmt(Math.abs(d), c)} ${L("d'ici là")}</small></div>`; }).join("");
-  if (!isPro()) return proPeek(L("Prévisions de solde"), `<div class="fc">${rows}</div>`, L("Votre solde prévu est calculé avec vos opérations et vos récurrences. CozyMoney Premium l'affiche, avec une alerte avant le découvert."), L("Voir mes prévisions avec Premium"), "fc");
-  const negs = Object.entries(f.neg).map(([id, n]) => { const a = acc(id); return `<p class="fc-alert" role="note"><span class="state crit">${L("Attention")}</span> <span>${esc(a.name)} ${n.now ? L("est déjà en négatif") : L("passera en négatif le") + " " + esc(shortDate(n.date))} (${fmt(n.v, a.cur)})</span></p>`; }).join("");
-  const up = f.ev.slice(0, 4).map(e => { const i = txInfo(e.x); return `<li class="row">${i.chip}<span class="t"><b>${esc(i.title)}${e.rec ? `<span class="rec-mark" aria-hidden="true">↻</span>` : ""}</b><small>${esc(shortDate(e.late ? e.x.date : e.date))}${e.late ? " · " + esc(L("à valider")) : e.plan ? " · " + esc(L("prévisionnelle")) : e.rec ? " · " + esc(L("récurrente")) : ""}</small></span><span class="amt ${i.cls}">${esc(i.amt)}</span></li>`; }).join("");
+    return `<div class="fc-row"><span>${esc(L("Solde estimé au") + " " + shortDate(hz))}${curs.length > 1 ? " · " + esc(L(curOf(c).name)) : ""}</span><b class="num${end < 0 ? " neg" : ""}">${fmt(end, c)}</b><small class="num ${d < 0 ? "neg" : "pos"}">${d < 0 ? "−" : "+"}${fmt(Math.abs(d), c)} ${L("d'ici là")}</small>${ia && ia.cur[c] ? `<small class="fc-rng">${esc(Lf("Sans doute entre {a} et {b}", {a: fcAbout(end - (ia.cur[c].hi - ia.cur[c].exp), c), b: fcAbout(end + (ia.cur[c].exp - ia.cur[c].lo), c)}))}</small>` : ""}</div>`; }).join("");
+  if (!isPro()) return proPeek(L("Prévisions de solde"), `<div class="fc">${rows}</div>`, L("Une IA, sur votre appareil, apprend vos habitudes et estime votre solde à venir. CozyMoney Premium l'affiche, avec une alerte avant le découvert."), L("Voir mes prévisions avec Premium"), "fc");
+  const negs = Object.entries(f.neg).map(([id, n]) => { const a = acc(id); return `<p class="fc-alert" role="note"><span class="state crit">${L("Attention")}</span> <span>${esc(a.name)} ${n.now ? L("est déjà en négatif") : (n.ia ? L("pourrait passer en négatif vers le") : L("passera en négatif le")) + " " + esc(shortDate(n.date))} (${fmt(n.v, a.cur)})</span></p>`; }).join("");
+  const up = f.ev.slice(0, 4).map(e => { const i = txInfo(e.x); return `<li class="row">${i.chip}<span class="t"><b>${esc(i.title)}${e.rec ? `<span class="rec-mark" aria-hidden="true">↻</span>` : ""}</b><small>${esc(shortDate(e.late ? e.x.date : e.date))}${e.late ? " · " + esc(L("à valider")) : e.plan ? " · " + esc(L("prévisionnelle")) : e.rec ? " · " + esc(L("récurrente")) : e.hab ? " · " + esc(L("reconnue par l'IA")) : ""}</small></span><span class="amt ${i.cls}">${esc(i.amt)}</span></li>`; }).join("");
   return `<div class="fc-h"><div class="seg" role="group" aria-label="${esc(L("Horizon de la prévision"))}"><button type="button" data-act="fc" data-v="eom" aria-pressed="${fcH === "eom"}">${L("Fin du mois")}</button><button type="button" data-act="fc" data-v="30" aria-pressed="${fcH === "30"}">${L("30 jours")}</button></div></div>
-    <div class="card fc">${rows}${negs}
+    <div class="card fc">${rows}${negs}${fcIaHtml(ia, curs)}
       ${up ? `<details class="fold in" data-fold="upcoming" ${P.fold && P.fold.upcoming ? "open" : ""}><summary><span class="ft">${L("À venir")}</span><span class="fx">${plur(f.ev.length, L("opération"), L("opérations"))}</span><span class="chev" aria-hidden="true">›</span></summary><ul class="rows">${up}</ul></details>` : `<p class="hint">${L("Aucune opération prévue d'ici là.")}</p>`}
-      <p class="hint">${L("Calculé à partir de vos soldes, des opérations datées dans le futur, des dépenses prévisionnelles et des opérations récurrentes.")}</p></div>`;
+      <p class="hint">${ia && Object.keys(ia.cur).length ? L("Estimation à partir de vos soldes, de ce qui est déjà prévu et de vos habitudes. Les achats exceptionnels et les revenus irréguliers ne peuvent pas être devinés.") : L("Calculé à partir de vos soldes, des opérations datées dans le futur, des dépenses prévisionnelles et des opérations récurrentes.")}</p></div>`;
+}
+/* ce que l'IA a appris, dit simplement : montant attendu, catégories, périodes particulières, précision mesurée sur le passé */
+const FC_SEASON = {ramadan: L("Ramadan"), fitr: L("Aïd al-Fitr"), adha: L("Aïd al-Adha"), rentree: L("Rentrée"), finan: L("Fin d'année")};
+function fcIaHtml(ia, curs) {
+  const sw = `<label class="check switch fc-sw"><input type="checkbox" id="fc-ia" ${fcIA() ? "checked" : ""}><span><b>${L("Tenir compte de mes habitudes")}</b><small>${L("IA sur votre appareil : rien n'est envoyé")}</small></span></label>`;
+  if (!ia) return sw;
+  const list = curs.filter(c => ia.cur[c]), many = list.length > 1;
+  if (!list.length) return sw + (ia.wait ? `<p class="hint">${esc(Lf("L'IA apprend vos habitudes : encore {n} de saisie avant d'estimer vos dépenses du quotidien.", {n: plur(ia.wait, L("jour"), L("jours"))}))}</p>` : "");
+  const body = list.map(c => { const x = ia.cur[c];
+    return `${many ? `<h3 class="fc-c">${esc(L(curOf(c).name))}</h3>` : ""}<dl class="kv"><div><dt>${L("Dépenses du quotidien")}</dt><dd class="num">${fcAbout(x.exp, c)}</dd></div>${x.cats.slice(0, 3).map(k => `<div class="fc-sub"><dt>${esc(catName(k.k))}</dt><dd class="num">${fcAbout(k.v, c)}</dd></div>`).join("")}${x.fx.map(k => `<div><dt>${esc(Lf("Effet « {n} » déjà compris", {n: FC_SEASON[k.k]}))}</dt><dd class="num">${k.v < 0 ? "−" : "+"}${fcAbout(Math.abs(k.v), c)}</dd></div>`).join("")}</dl>
+      <p class="hint">${x.tests >= 5 ? esc(Lf("L'IA s'est testée sur {n} périodes passées : elle s'est trompée de {m} en moyenne, pour {r} de dépenses.", {n: x.tests, m: fcAbout(x.mae, c), r: fcAbout(x.real, c)})) : L("L'IA vous connaît encore peu : son estimation s'affinera au fil des semaines.")}</p>`; }).join("");
+  return sw + `<details class="fold in" data-fold="fcia" ${P.fold && P.fold.fcia ? "open" : ""}><summary><span class="ft">${L("Ce que l'IA a appris")}</span><span class="chev" aria-hidden="true">›</span></summary>${body}</details>`;
 }
