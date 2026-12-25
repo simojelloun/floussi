@@ -526,7 +526,8 @@ function openCat(c, kind, parentId) {
     ${(r => catDraft.img ? r : proLock(r, L("Choisir une image (photo, logo)…"), "img"))(`<label class="filebtn"><input type="file" id="c-img" accept="image/*"><span class="btn ghost">${L("Choisir une image (photo, logo)…")}</span></label>`)}
     <div class="err" id="f-err" role="alert"></div>
     <div class="actions">${c ? `<button type="button" class="btn danger" data-act="del-cat" data-id="${esc(c.id)}">${L("Supprimer")}</button>` : ""}<button type="submit" class="btn">${L("Enregistrer")}</button></div>
-    ${c && !c.parent ? `<button type="button" class="btn ghost" data-act="new-subcat" data-id="${esc(c.id)}">${L("Ajouter une sous-catégorie à ")}${esc(c.name)}</button>` : ""}</form>`, () => {
+    ${c && !c.parent ? `<button type="button" class="btn ghost" data-act="new-subcat" data-id="${esc(c.id)}">${L("Ajouter une sous-catégorie à ")}${esc(c.name)}</button>` : ""}
+    ${c && cats(kind).length > 1 ? `<button type="button" class="btn ghost" data-act="merge-cat" data-k="${kind}" data-id="${esc(c.id)}">${L("Fusionner avec d'autres catégories")}</button>` : ""}</form>`, () => {
     const name = $("#f-name").value.trim(); if (!name) return err(L("Donnez un nom à la catégorie."), "f-name");
     const ic = (document.querySelector('input[name="cicon"]:checked') || {}).value || "📦", co = (document.querySelector('input[name="ccolor"]:checked') || {}).value || catDraft.color;
     const parent = hasKids ? "" : $("#f-parent").value;
@@ -551,25 +552,84 @@ function catUse(id) {
   const ops = keptTx().filter(t => t.cat === id).length, recs = S.meta.recurring.filter(r => r.cat === id).length, buds = S.meta.budgets.filter(b => b.cat === id).length;
   return {ops, recs, buds, any: ops + recs + buds > 0};
 }
+const useParts = u => [u.ops ? plur(u.ops, L("opération"), L("opérations")) : "", u.recs ? plur(u.recs, L("récurrence"), L("récurrences")) : "", u.buds ? plur(u.buds, L("budget"), L("budgets")) : ""].filter(Boolean).join(", ");
+/* Fusion : les catégories `ids` disparaissent dans `keep`. Leurs opérations, récurrences, modèles et budgets y passent ; leurs sous-catégories
+   aussi, réunies avec celles qui portent déjà le même nom. S.meta.merged garde « ancienne → nouvelle » : une opération encore rangée dans
+   l'ancienne sur un autre appareil suit le même chemin au lieu de la faire revenir (syRepair). */
+function mergePlan(ids, keep) {
+  const k = cat(keep), gone = new Map(ids.filter(id => id !== keep && cat(id)).map(id => [id, keep]));
+  const up = k.parent && cat(k.parent) && !gone.has(k.parent) ? k.parent : "", home = up || keep, moved = [];
+  const names = new Map(kids(home).filter(c => !gone.has(c.id)).map(c => [norm(c.name), c.id]));
+  for (const id of [...gone.keys()]) for (const c of kids(id)) {
+    if (c.id === keep || gone.has(c.id)) continue;
+    const same = names.get(norm(c.name));
+    if (same) gone.set(c.id, same); else { names.set(norm(c.name), c.id); moved.push(c.id); }
+  }
+  /* un budget mensuel par catégorie et par devise : celui de la catégorie gardée l'emporte */
+  const has = new Set(S.meta.budgets.filter(b => !b.per && !gone.has(b.cat)).map(b => b.cat + "|" + b.cur)), lost = new Set();
+  for (const b of S.meta.budgets) if (!b.per && gone.has(b.cat)) { const x = gone.get(b.cat) + "|" + b.cur; if (has.has(x)) lost.add(b); else has.add(x); }
+  return {gone, up, home, moved, lost};
+}
+function mergeCats(ids, keep) {
+  const {gone, up, home, moved, lost} = mergePlan(ids, keep), ch = new Set(["meta"]), m = S.meta;
+  const to = x => { if (gone.has(x.cat)) { x.cat = gone.get(x.cat); return true; } };
+  Object.entries(S.months).forEach(([ym, d]) => d.items.forEach(t => { if (to(t)) ch.add("tx-" + ym); }));
+  m.budgets = m.budgets.filter(b => !lost.has(b));
+  [...m.recurring, ...(m.templates || []), ...m.budgets].forEach(to);
+  cat(keep).parent = up; moved.forEach(id => cat(id).parent = home);
+  m.categories = m.categories.filter(c => !gone.has(c.id));
+  m.merged = (m.merged || []).map(x => gone.has(x.to) ? {...x, to: gone.get(x.to)} : x).filter(x => !gone.has(x.id) && cat(x.to) && !cat(x.id)).concat([...gone].map(([id, to]) => ({id, to})));
+  gone.forEach((_, id) => statHideCat.delete(id));
+  touch(...ch);
+}
+/* fenêtre « Fusionner des catégories » : celle à garder, puis celles à y réunir */
+function openCatMerge(kind, keep) {
+  const l = cats(kind), n = {}; if (l.length < 2) return toast(L("Il faut au moins deux catégories pour en fusionner."));
+  keptTx().forEach(t => { if (t.cat) n[t.cat] = (n[t.cat] || 0) + 1; });
+  const tree = l.filter(c => !c.parent || !cat(c.parent)).flatMap(c => [c, ...kids(c.id)]);
+  openSheet(head(L("Fusionner des catégories")) + `<form novalidate>
+    <label class="f"><span>${L("Catégorie à garder")}</span><select id="m-keep"><option value="">${L("Choisir…")}</option>${catOpts(kind, keep || "")}</select></label>
+    <fieldset><legend>${L("Catégories à réunir dedans")}</legend>${tree.map(c => `<label class="check hide-op"${c.parent ? ` style="padding-inline-start:22px"` : ""}><input type="checkbox" name="mc" value="${esc(c.id)}" aria-label="${esc(catLabel(c.id) + ", " + plur(n[c.id] || 0, L("opération"), L("opérations")))}">${chipHtml(c)}<span class="t"><b>${esc(c.name)}</b></span><span class="amt num">${n[c.id] || 0}</span></label>`).join("")}</fieldset>
+    <p class="hint" id="m-sum" role="status" style="margin:0"></p>
+    <div class="err" id="f-err" role="alert"></div>
+    <div class="actions"><button type="button" class="btn ghost" data-act="close">${L("Annuler")}</button><button type="submit" class="btn">${L("Fusionner")}</button></div></form>`, () => {
+    const {to, ids} = mergeRead();
+    if (!to) return err(L("Choisissez la catégorie à garder."), "m-keep");
+    if (!ids.length) return err(L("Cochez au moins une catégorie à réunir."));
+    const names = ids.map(catName); undoSnap = clone(S); mergeCats(ids, to); closeSheet(); render();
+    toastDel(names.length === 1 ? Lf("« {a} » fusionnée dans « {b} »", {a: names[0], b: catLabel(to)}) : Lf("{n} catégories fusionnées dans « {b} »", {n: names.length, b: catLabel(to)}));
+  }, "#sheet-title");
+  mergeSync();
+}
+const mergeRead = () => ({to: $("#m-keep").value, ids: [...document.querySelectorAll('input[name="mc"]:checked')].map(x => x.value)});
+/* la catégorie gardée n'est pas proposée dans la liste ; le résumé dit ce qui va se passer */
+function mergeSync() {
+  const to = $("#m-keep").value;
+  document.querySelectorAll('input[name="mc"]').forEach(x => { const k = x.value === to; if (k) x.checked = false; x.closest("label").hidden = k; });
+  const {ids} = mergeRead(), out = []; $("#f-err").textContent = "";
+  if (to && ids.length) {
+    const p = mergePlan(ids, to), u = {ops: 0, recs: 0, buds: 0}, b = catName(to);
+    p.gone.forEach((_, id) => { const x = catUse(id); u.ops += x.ops; u.recs += x.recs; u.buds += x.buds; }); u.buds -= p.lost.size;
+    const parts = useParts(u);
+    out.push(parts ? Lf("Vont passer dans « {b} » : {n}.", {n: parts, b}) : L("Aucune opération à déplacer."));
+    if (p.moved.length) out.push(Lf("Sous-catégories rangées dans « {b} » : {n}.", {n: p.moved.map(catName).join(", "), b: catName(p.home)}));
+    if (p.lost.size) out.push(L("Quand les deux ont un budget mensuel, celui de la catégorie gardée reste."));
+  }
+  $("#m-sum").textContent = out.join(" ");
+}
 function openCatDelete(c) {
   if (kids(c.id).length) return err(L("Supprimez ou déplacez d'abord ses sous-catégories (changez leur catégorie parente)."));
   const u = catUse(c.id);
   if (!u.any) return confirmSheet(Lf("Supprimer la catégorie « {n} » ?", {n: c.name}), L("Supprimer"), () => { S.meta.categories = S.meta.categories.filter(x => x.id !== c.id); touch("meta"); render(); toastDel(L("Catégorie supprimée")); });
   const others = cats(c.kind).filter(x => x.id !== c.id);
   if (!others.length) return err(L("C'est la seule catégorie de ce type : renommez-la plutôt."));
-  const parts = [u.ops ? plur(u.ops, L("opération"), L("opérations")) : "", u.recs ? plur(u.recs, L("récurrence"), L("récurrences")) : "", u.buds ? plur(u.buds, L("budget"), L("budgets")) : ""].filter(Boolean).join(", ");
   openSheet(head(L("Supprimer « ") + esc(c.name) + " »") + `<form novalidate>
-    <p style="margin:0;color:var(--ink-2)">${Lf("Cette catégorie est utilisée par {n}. Choisissez la catégorie qui les recevra : c'est une fusion.", {n: esc(parts)})}</p>
+    <p style="margin:0;color:var(--ink-2)">${Lf("Cette catégorie est utilisée par {n}. Choisissez la catégorie qui les recevra : c'est une fusion.", {n: esc(useParts(u))})}</p>
     <label class="f"><span>${L("Déplacer vers")}</span><select id="f-target">${catOpts(c.kind, c.parent || "").replace(new RegExp(`<option value="${c.id}"[^<]*</option>`), "")}</select></label>
     <div class="err" id="f-err" role="alert"></div>
     <div class="actions"><button type="button" class="btn ghost" data-act="close">${L("Annuler")}</button><button type="submit" class="btn danger">${L("Fusionner et supprimer")}</button></div></form>`, () => {
-    const to = $("#f-target").value; if (!to || to === c.id) return err(L("Choisissez une autre catégorie."), "f-target"); undoSnap = clone(S);
-    const ch = new Set(["meta"]);
-    Object.entries(S.months).forEach(([m, d]) => d.items.forEach(t => { if (t.cat === c.id) { t.cat = to; ch.add("tx-" + m); } }));
-    S.meta.recurring.forEach(r => { if (r.cat === c.id) r.cat = to; });
-    S.meta.budgets = S.meta.budgets.filter(b => { if (b.cat !== c.id) return true; if (S.meta.budgets.some(x => x.cat === to && x.cur === b.cur)) return false; b.cat = to; return true; });
-    S.meta.categories = S.meta.categories.filter(x => x.id !== c.id);
-    touch(...ch); closeSheet(); render(); toastDel(Lf("« {a} » fusionnée dans « {b} »", {a: c.name, b: catLabel(to)}));
+    const to = $("#f-target").value; if (!to || to === c.id) return err(L("Choisissez une autre catégorie."), "f-target");
+    undoSnap = clone(S); mergeCats([c.id], to); closeSheet(); render(); toastDel(Lf("« {a} » fusionnée dans « {b} »", {a: c.name, b: catLabel(to)}));
   }, "#f-target");
 }
 

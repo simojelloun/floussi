@@ -189,6 +189,7 @@ document.addEventListener("click", e => {
   else if (a === "new-cat") openCat(null, el.dataset.k);
   else if (a === "new-subcat") { const p = cat(id); if (p) openCat(null, p.kind, p.id); }
   else if (a === "edit-cat") openCat(cat(id));
+  else if (a === "merge-cat") openCatMerge(el.dataset.k, id);
   else if (a === "del-cat") { const c = cat(id); if (c) openCatDelete(c); }
   else if (a === "new-budget") { if (overLimit("bud", S.meta.budgets.length)) return; if (!cats("dep").length) return toast(L("Créez d'abord une catégorie de dépense.")); openBudget(); }
   else if (a === "edit-budget") openBudget(S.meta.budgets.find(b => b.id === id));
@@ -225,6 +226,7 @@ document.addEventListener("change", async e => {
   if (draft && (id === "f-split" || nm === "t" || nm === "mode" || id === "f-acc" || id === "f-to" || id === "f-rep" || id === "f-plan" || id === "f-repeat")) { readTx(); renderTx(id || (nm && document.querySelector(`input[name="${nm}"]:checked`)?.id)); return; }
   if (nm === "bk") { const p = e.target.value === "p"; $("#bk-p").hidden = !p; $("#bk-m").hidden = p; $("#f-lim-lab").textContent = p ? L("Plafond pour la période") : L("Plafond par mois"); }
   if (nm === "k") { const l = $("#f-acc-lab"); if (l) l.textContent = e.target.value === "lent" ? L("Compte d'où sort l'argent") : L("Compte où arrive l'argent"); }
+  if (id === "m-keep" || nm === "mc") { mergeSync(); return; }
   if (id === "ov-cur") { P.ovCur = e.target.value; savePrefs(); render(); announce(L("Vue d'ensemble en ") + plural(e.target.value)); return; }
   if (id === "fx-auto") { fxToggle(e.target.checked); return; }
   if (id === "base-cur") { setBase(e.target.value); return; }

@@ -12,7 +12,7 @@ CozyMoney est une application web sans serveur ni compte à créer : les donnée
 
 - **Opérations** : dépenses, revenus et virements entre comptes, avec recherche et filtres par mois et par type.
 - **Plusieurs comptes et devises** : chaque compte a sa devise et sa couleur. Les cours de change se mettent à jour automatiquement (désactivable ; sources : Banque centrale européenne et nbp.pl) ou se fixent à la main, une devise de référence sert aux totaux, et les virements entre devises sont convertis.
-- **Catégories et sous-catégories** : icônes, images personnelles et couleurs. Supprimer une catégorie utilisée la fusionne avec une autre.
+- **Catégories et sous-catégories** : icônes, images personnelles et couleurs. Plusieurs catégories peuvent être fusionnées d'un coup (opérations, sous-catégories, budgets, récurrences et modèles suivent).
 - **Opérations récurrentes** : loyer, salaire, factures… Chaque échéance apparaît « À payer » et n'est comptée qu'une fois marquée payée (ou automatiquement pour un prélèvement).
 - **Calendrier** des opérations et des échéances, avec filtre par compte.
 - **Budgets** par catégorie, mensuels ou sur une période, avec une alerte à 80 % et en cas de dépassement.

@@ -24,6 +24,7 @@ function migrate(m) {
   if (!m.zakat || typeof m.zakat !== "object") m.zakat = {};
   if (!Array.isArray(m.darets)) m.darets = [];
   if (!Array.isArray(m.goals)) m.goals = [];
+  if (!Array.isArray(m.merged)) m.merged = []; /* catégories fusionnées : {id: ancienne, to: nouvelle} */
   if (!m.ratesDate) m.ratesDate = today();
   m.accounts.forEach((a, i) => { if (!a.color) a.color = COLORS[(i * 3) % COLORS.length][0]; });
   m.categories.forEach((c, i) => {
@@ -38,7 +39,7 @@ function migrate(m) {
    mois sans opérations, lignes illisibles. Une ligne abîmée est écartée, le reste est gardé : l'appli ne doit jamais rester vide. */
 function fixStore(o) {
   const obj = x => !!x && typeof x === "object" && !Array.isArray(x), m = o.meta;
-  for (const k of ["accounts", "categories", "currencies", "budgets", "loans", "recurring", "templates", "darets", "goals"]) if (m[k] != null || k === "accounts" || k === "categories") m[k] = (Array.isArray(m[k]) ? m[k] : []).filter(obj);
+  for (const k of ["accounts", "categories", "currencies", "budgets", "loans", "recurring", "templates", "darets", "goals", "merged"]) if (m[k] != null || k === "accounts" || k === "categories") m[k] = (Array.isArray(m[k]) ? m[k] : []).filter(obj);
   m.accounts = m.accounts.filter(a => a.id != null); m.accounts.forEach(a => { a.initial = Number.isFinite(a.initial) ? a.initial : 0; a.name = String(a.name ?? ""); });
   m.categories = m.categories.filter(c => c.id != null); m.categories.forEach(c => { c.name = String(c.name ?? "") || "?"; });
   m.currencies = (m.currencies || []).filter(c => /^[A-Z]{3}$/.test(c.code) && c.rate > 0);
