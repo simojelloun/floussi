@@ -190,6 +190,7 @@ document.addEventListener("click", e => {
   else if (a === "new-cat") openCat(null, el.dataset.k);
   else if (a === "new-subcat") { const p = cat(id); if (p) openCat(null, p.kind, p.id); }
   else if (a === "edit-cat") openCat(cat(id));
+  else if (a === "sim-cat") openCatSim(el.dataset.k);
   else if (a === "merge-cat") openCatMerge(el.dataset.k, id);
   else if (a === "del-cat") { const c = cat(id); if (c) openCatDelete(c); }
   else if (a === "new-budget") { if (overLimit("bud", S.meta.budgets.length)) return; if (!cats("dep").length) return toast(L("Créez d'abord une catégorie de dépense.")); openBudget(); }

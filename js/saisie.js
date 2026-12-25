@@ -588,8 +588,9 @@ function openCatMerge(kind, keep) {
   keptTx().forEach(t => { if (t.cat) n[t.cat] = (n[t.cat] || 0) + 1; });
   const tree = l.filter(c => !c.parent || !cat(c.parent)).flatMap(c => [c, ...kids(c.id)]);
   openSheet(head(L("Fusionner des catégories")) + `<form novalidate>
+    ${simGroups(kind).length ? `<button type="button" class="btn ghost" data-act="sim-cat" data-k="${kind}">${L("Voir les catégories qui se ressemblent")}</button>` : ""}
     <label class="f"><span>${L("Catégorie à garder")}</span><select id="m-keep"><option value="">${L("Choisir…")}</option>${catOpts(kind, keep || "")}</select></label>
-    <fieldset><legend>${L("Catégories à réunir dedans")}</legend>${tree.map(c => `<label class="check hide-op"${c.parent ? ` style="padding-inline-start:22px"` : ""}><input type="checkbox" name="mc" value="${esc(c.id)}" aria-label="${esc(catLabel(c.id) + ", " + plur(n[c.id] || 0, L("opération"), L("opérations")))}">${chipHtml(c)}<span class="t"><b>${esc(c.name)}</b></span><span class="amt num">${n[c.id] || 0}</span></label>`).join("")}</fieldset>
+    <fieldset><legend>${L("Catégories à réunir dedans")}</legend>${tree.map(c => `<label class="check hide-op"${c.parent ? ` style="padding-inline-start:22px"` : ""}><input type="checkbox" name="mc" value="${esc(c.id)}" aria-label="${esc(catLabel(c.id) + ", " + plur(n[c.id] || 0, L("opération"), L("opérations")))}">${chipHtml(c)}<span class="t"><b>${esc(c.name)}</b><small class="m-near" hidden>${L("Nom proche de la catégorie gardée")}</small></span><span class="amt num">${n[c.id] || 0}</span></label>`).join("")}</fieldset>
     <p class="hint" id="m-sum" role="status" style="margin:0"></p>
     <div class="err" id="f-err" role="alert"></div>
     <div class="actions"><button type="button" class="btn ghost" data-act="close">${L("Annuler")}</button><button type="submit" class="btn">${L("Fusionner")}</button></div></form>`, () => {
@@ -605,7 +606,7 @@ const mergeRead = () => ({to: $("#m-keep").value, ids: [...document.querySelecto
 /* la catégorie gardée n'est pas proposée dans la liste ; le résumé dit ce qui va se passer */
 function mergeSync() {
   const to = $("#m-keep").value;
-  document.querySelectorAll('input[name="mc"]').forEach(x => { const k = x.value === to; if (k) x.checked = false; x.closest("label").hidden = k; });
+  document.querySelectorAll('input[name="mc"]').forEach(x => { const k = x.value === to; if (k) x.checked = false; x.closest("label").hidden = k; x.closest("label").querySelector(".m-near").hidden = !to || k || !simLink(cat(to), cat(x.value)); });
   const {ids} = mergeRead(), out = []; $("#f-err").textContent = "";
   if (to && ids.length) {
     const p = mergePlan(ids, to), u = {ops: 0, recs: 0, buds: 0}, b = catName(to);
@@ -616,6 +617,50 @@ function mergeSync() {
     if (p.lost.size) out.push(L("Quand les deux ont un budget mensuel, celui de la catégorie gardée reste."));
   }
   $("#m-sum").textContent = out.join(" ");
+}
+/* ---------- catégories qui se ressemblent ---------- */
+/* nom ramené à l'essentiel : sans majuscules, accents, ponctuation ni pluriel */
+const simKey = n => norm(n).replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").map(w => w.length > 3 ? w.replace(/[sx]$/, "") : w).join("");
+function simDist(a, b) {
+  let p = Array.from({length: b.length + 1}, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = q; }
+  return p[b.length];
+}
+/* 2 : même nom au même endroit ; 1 : nom proche (une ou deux lettres d'écart, abréviation), ou même nom rangé ailleurs ; 0 : rien à voir.
+   Deux sous-catégories de catégories différentes (« Divers » ici et là) ne sont jamais rapprochées. */
+function simLink(a, b) {
+  if (a.kind !== b.kind || (a.parent && b.parent && a.parent !== b.parent)) return 0;
+  const x = simKey(a.name), y = simKey(b.name), s = x.length < y.length ? x : y, l = s === x ? y : x; if (!s) return 0;
+  if (x === y) return (a.parent || "") === (b.parent || "") ? 2 : 1;
+  return s.length >= 4 && (l.startsWith(s) || simDist(x, y) <= (l.length >= 8 ? 2 : 1)) ? 1 : 0;
+}
+/* groupes de catégories à réunir : `sure` si tous les noms sont identiques ; `keep` = la plus utilisée */
+function simGroups(kind) {
+  const l = cats(kind), g = l.map((_, i) => i), top = i => { while (g[i] !== i) i = g[i]; return i; }, weak = new Set(), n = {};
+  keptTx().forEach(t => { if (t.cat) n[t.cat] = (n[t.cat] || 0) + 1; });
+  for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const v = simLink(l[i], l[j]); if (!v) continue; const a = top(i), b = top(j); g[b] = a; if (v < 2 || weak.has(b)) weak.add(a); }
+  const by = new Map(); l.forEach((c, i) => { const t = top(i); by.set(t, (by.get(t) || []).concat(c)); });
+  return [...by].filter(([, m]) => m.length > 1).map(([t, m]) => {
+    const keep = m.slice().sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0) || !!a.parent - !!b.parent)[0];
+    return {key: m.map(c => c.id).sort().join("|"), sure: ![...weak].some(w => top(w) === t), keep, list: [keep, ...m.filter(c => c !== keep)], n};
+  }).filter(x => !(P.mergeNo || []).includes(x.key));
+}
+function openCatSim(kind) {
+  const gs = simGroups(kind); if (!gs.length) return toast(L("Aucune catégorie ne ressemble à une autre."));
+  openSheet(head(L("Catégories qui se ressemblent")) + `<form novalidate>
+    <p class="hint" style="margin:0">${L("Cochez les groupes qui désignent bien la même chose : ils seront fusionnés. La catégorie la plus utilisée est gardée. Un groupe décoché ne sera plus proposé.")}</p>
+    ${gs.map((x, i) => `<label class="check hide-op sim"><input type="checkbox" name="sg" value="${i}" ${x.sure ? "checked" : ""}>${chipHtml(x.keep)}<span class="t"><b>${x.list.map(c => esc(catLabel(c.id)) + ` <span class="num">(${x.n[c.id] || 0})</span>`).join(", ")}</b><small>${esc((x.sure ? L("Même nom") : L("Noms proches : est-ce la même ?")) + " · " + Lf("Garde « {n} »", {n: catLabel(x.keep.id)}))}</small></span></label>`).join("")}
+    <div class="err" id="f-err" role="alert"></div>
+    <div class="actions"><button type="button" class="btn ghost" data-act="close">${L("Annuler")}</button><button type="submit" class="btn">${L("Valider")}</button></div></form>`, () => {
+    const on = new Set([...document.querySelectorAll('input[name="sg"]:checked')].map(x => +x.value)), before = S.meta.categories.length, snap = clone(S);
+    /* une fusion précédente a pu emporter une catégorie d'un autre groupe : on suit où elle est passée */
+    const now = id => { for (let k = 0; !cat(id) && k < 50; k++) { const m = S.meta.merged.find(x => x.id === id); if (!m) return ""; id = m.to; } return id; };
+    const no = gs.filter((x, i) => !on.has(i)).map(x => x.key);
+    if (no.length) { P.mergeNo = [...(P.mergeNo || []), ...no].slice(-300); savePrefs(); }
+    gs.forEach((x, i) => { if (!on.has(i)) return; const keep = now(x.keep.id), ids = [...new Set(x.list.map(c => now(c.id)))].filter(id => id && id !== keep); if (keep && ids.length) mergeCats(ids, keep); });
+    const n = before - S.meta.categories.length; closeSheet(); render();
+    if (!n) return toast(L("Rien n'a été fusionné.")); undoSnap = snap; toastDel(plur(n, L("catégorie fusionnée"), L("catégories fusionnées")));
+  }, "#sheet-title");
 }
 function openCatDelete(c) {
   if (kids(c.id).length) return err(L("Supprimez ou déplacez d'abord ses sous-catégories (changez leur catégorie parente)."));
