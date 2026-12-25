@@ -95,3 +95,14 @@ test("gratuit : l'IA est réservée à Premium", async ({ page }) => {
   await expect(page.locator('#view [data-fold="fc"]')).toContainText("Une IA, sur votre appareil");
   sansErreur(page);
 });
+
+test("les prêts à rendre et la daret restent comptés avec les habitudes", async ({ page }) => {
+  await ouvrir(page); await commencer(page); await remplir(page, 200);
+  const avant = await h30(page);
+  await page.evaluate(() => { const a = S.meta.accounts[0], d = addDays(today(), 10);
+    S.meta.loans.push({id: "lh", kind: "borrowed", person: "Nadia", cur: a.cur, due: d, note: ""}); a.initial -= 500000;
+    putTx({id: "lh1", t: "pret", loan: "lh", mv: "base", dir: "in", amt: 500000, acc: a.id, cat: "", note: "", date: addDays(today(), -5)}); touch("meta"); });
+  const apres = await h30(page);
+  expect(apres.debut).toBe(avant.debut); expect(Math.abs(apres.fin - (avant.fin - 500000))).toBeLessThan(5);
+  sansErreur(page);
+});

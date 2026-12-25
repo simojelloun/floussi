@@ -7,15 +7,28 @@ function forecast(hz) {
   const ev = [], have = new Set();
   for (const x of allTx()) { have.add(x.id); if (x.date <= t) apply(x); else if (x.date <= hz) ev.push({date: x.date, x}); }
   for (const x of planTx()) if (x.date <= hz) ev.push({date: x.date < t ? t : x.date, x, plan: true, late: x.date < t});
+  /* récurrentes : chaque échéance encore à régler, y compris une échéance passée remise en « impayée » (r.open) ; jamais une échéance ignorée */
   for (const r of S.meta.recurring) {
     if (r.paused || !acc(r.acc)) continue;
-    for (let k = r.k, n = 0; n < 400; k++, n++) {
-      const d = occ(r, k); if (d > hz || (r.end && d > r.end)) break;
-      if (r.mode === "auto" && d <= t) continue;
-      const x = recTx(r, d); if (have.has(x.id)) continue;
-      ev.push({date: d < t ? t : d, x, rec: true, late: d < t});
+    const ds = new Set((r.open || []).filter(d => d <= hz));
+    for (let k = r.k, n = 0; n < 400; k++, n++) { const d = occ(r, k); if (d > hz || (r.end && d > r.end)) break; ds.add(d); }
+    for (const d of [...ds].sort()) {
+      if ((r.mode === "auto" && d <= t) || recState(r, d, have) !== "due") continue;
+      ev.push({date: d < t ? t : d, x: recTx(r, d), rec: true, late: d < t});
     }
   }
+  /* prêts et emprunts arrivant à échéance : le reste dû revient sur le compte du prêt, ou en sort */
+  for (const l of S.meta.loans) {
+    if (!l.due || l.due > hz) continue; const st = loanState(l); if (st.done || st.rest <= 0) continue;
+    const b = st.items.find(x => x.mv === "base"), a = (b && acc(b.acc) && acc(b.acc).cur === l.cur ? acc(b.acc) : null) || S.meta.accounts.find(x => x.cur === l.cur); if (!a) continue;
+    ev.push({date: l.due < t ? t : l.due, x: {id: "fc-" + l.id, t: "pret", loan: l.id, mv: "remb", dir: l.kind === "lent" ? "in" : "out", amt: st.rest, acc: a.id, cat: "", note: "", date: l.due}, loan: true, late: l.due < t});
+  }
+  /* daret : mes cotisations et la cagnotte à recevoir (darDue filtre par compte sur l'écran Opérations : ici on veut tout) */
+  const tb = tab; tab = "";
+  try {
+    for (const x of darDue("*", hz)) { const a = acc(x.d.acc) || accSorted()[0]; if (!a) continue; const id = x.kind === "pay" ? darIdP(x.d, x.k) : darIdR(x.d, x.k);
+      ev.push({date: x.date < t ? t : x.date, x: {id, t: "pret", dar: x.d.id, dir: x.kind === "pay" ? "out" : "in", amt: x.amt, acc: a.id, cat: "", note: "", date: x.date}, dar: true, late: x.date < t}); }
+  } finally { tab = tb; }
   ev.sort((a, b) => a.date.localeCompare(b.date));
   const start = {...bal}, neg = {};
   for (const e of ev) { apply(e.x); for (const id in bal) if (bal[id] < 0 && start[id] >= 0 && !neg[id]) neg[id] = {date: e.date, v: bal[id]}; }
@@ -60,7 +73,7 @@ function fcBlock() {
   return `<div class="fc-h"><div class="seg" role="group" aria-label="${esc(L("Horizon de la prévision"))}"><button type="button" data-act="fc" data-v="eom" aria-pressed="${fcH === "eom"}">${L("Fin du mois")}</button><button type="button" data-act="fc" data-v="30" aria-pressed="${fcH === "30"}">${L("30 jours")}</button></div></div>
     <div class="card fc">${rows}${negs}${fcIaHtml(ia, curs)}
       ${up ? `<details class="fold in" data-fold="upcoming" ${P.fold && P.fold.upcoming ? "open" : ""}><summary><span class="ft">${L("À venir")}</span><span class="fx">${plur(f.ev.length, L("opération"), L("opérations"))}</span><span class="chev" aria-hidden="true">›</span></summary><ul class="rows">${up}</ul></details>` : `<p class="hint">${L("Aucune opération prévue d'ici là.")}</p>`}
-      <p class="hint">${ia && Object.keys(ia.cur).length ? L("Estimation à partir de vos soldes, de ce qui est déjà prévu et de vos habitudes. Les achats exceptionnels et les revenus irréguliers ne peuvent pas être devinés.") : L("Calculé à partir de vos soldes, des opérations datées dans le futur, des dépenses prévisionnelles et des opérations récurrentes.")}</p></div>`;
+      <p class="hint">${ia && Object.keys(ia.cur).length ? L("Estimation à partir de vos soldes, de ce qui est déjà prévu et de vos habitudes. Les achats exceptionnels et les revenus irréguliers ne peuvent pas être devinés.") : L("Calculé à partir de vos soldes, des opérations datées dans le futur, des dépenses prévisionnelles, des opérations récurrentes, des tours de daret et des prêts arrivant à échéance.")}</p></div>`;
 }
 /* ce que l'IA a appris, dit simplement : montant attendu, catégories, périodes particulières, précision mesurée sur le passé */
 const FC_SEASON = {ramadan: L("Ramadan"), fitr: L("Aïd al-Fitr"), adha: L("Aïd al-Adha"), rentree: L("Rentrée"), finan: L("Fin d'année")};
