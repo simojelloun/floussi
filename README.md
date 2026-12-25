@@ -22,6 +22,7 @@ CozyMoney est une application web sans serveur ni compte à créer : les donnée
 - **Catégorie proposée** d'après les libellés déjà saisis, à la saisie et à l'import.
 - **Statistiques** : période libre et choix des comptes, catégories en barres ou en camembert, évolution du solde, revenus et dépenses par mois. Les graphiques s'agrandissent en pinçant.
 - **Import CSV** (relevés bancaires, Excel), avec correspondance des colonnes et détection des doublons.
+- **Import depuis Money Pro** : comptes, soldes de départ, virements, catégories et devises repris de son export CSV.
 - **Export CSV** pour Excel.
 - **Sauvegarde et restauration** complètes dans un fichier `.json`.
 - **Quatre langues** : français, anglais, espagnol et arabe, avec mise en page de droite à gauche pour l'arabe (Réglages › Apparence › Langue).

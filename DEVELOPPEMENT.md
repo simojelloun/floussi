@@ -42,6 +42,7 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 | `listes.js` | listes déroulantes de l'appli et annonces vocales |
 | `saisie.js` | fenêtres de saisie (opération, compte, catégorie, prêt, budget…) |
 | `import-csv.js` | import de relevés |
+| `money-pro.js` | import de l'export CSV de Money Pro, reconnu à la forme de ses colonnes (les titres changent avec la langue) ; sens et solde de départ déduits du type et du solde |
 | `propositions.js` | catégorie proposée d'après les libellés déjà saisis (saisie et import) |
 | `sauvegarde.js` | sauvegarde, restauration, export |
 | `zoom.js` | zoom des graphiques |

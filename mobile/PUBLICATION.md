@@ -139,7 +139,7 @@ SUIVEZ TOUT, SIMPLEMENT
 • Dépenses prévisionnelles : notez-les à l'avance, marquez-les payées le moment venu
 • Rappels en notification avant les échéances
 • Widgets : solde, budget du mois et prochaines échéances sur l'écran d'accueil et l'écran verrouillé
-• Import et export CSV
+• Import et export CSV, avec reprise de vos comptes depuis une autre appli
 
 COMPRENEZ OÙ PART VOTRE ARGENT
 • Statistiques par catégorie avec pourcentages
@@ -193,7 +193,7 @@ TRACK EVERYTHING, SIMPLY
 • Planned expenses: note them ahead, mark them paid when the time comes
 • Reminder notifications before due dates
 • Widgets: balance, monthly budget and upcoming due dates on your Home Screen and Lock Screen
-• CSV import and export
+• CSV import and export, including moving your accounts from another app
 
 UNDERSTAND WHERE YOUR MONEY GOES
 • Statistics by category with percentages
@@ -226,6 +226,7 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 • Prévisions plus justes (CozyMoney Premium) : une IA intégrée à l'appli apprend vos habitudes de dépenses et estime votre solde à venir. Tout se passe sur votre appareil, rien n'est envoyé.
 • Nouveaux widgets : budget du mois, prochaines échéances et objectif d'épargne sur l'écran d'accueil, et widgets pour l'écran verrouillé (iOS 16 et plus).
 • Rappels : au premier lancement, l'appli propose de vous prévenir avant vos échéances.
+• Import : reprenez vos comptes, soldes et catégories depuis une autre appli (fichier CSV).
 • Corrections et améliorations, grâce à vos retours.
 ```
 
@@ -236,6 +237,7 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 • Smarter forecasts (CozyMoney Premium): AI built into the app learns your spending habits and estimates your upcoming balance. Everything happens on your device, nothing is sent.
 • New widgets: monthly budget, upcoming due dates and savings goal on the Home Screen, plus Lock Screen widgets (iOS 16 and later).
 • Reminders: on first launch, the app offers to notify you before due dates.
+• Import: bring your accounts, balances and categories from another app (CSV file).
 • Fixes and improvements, thanks to your feedback.
 ```
 
