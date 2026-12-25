@@ -102,6 +102,9 @@ IN-APP PURCHASES
 SYNC (NEW IN 1.1, PREMIUM, OPTIONAL)
 - Settings > Synchronisation > "Activer la synchronisation", on each device signed in to the same iCloud account. Off by default. The online copy can be deleted from the same screen.
 
+FORECASTS (NEW IN 1.1, PREMIUM)
+- The "AI" forecast is a statistical model built into the app. It runs entirely on the device: no third-party AI service, no network request, no data sent. It needs about 45 days and 20 expenses of history, and can be switched off. It is an estimate, not financial advice.
+
 PERMISSIONS
 - Notifications: optional reminders before due dates. The first-launch screen has a switch for them; the system prompt appears only if it is left on, and the app works the same if refused.
 - Camera / Photos: only to attach a receipt photo to a transaction (new transaction > "Plus d'options").
@@ -220,6 +223,7 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 
 ```
 • Synchronisation entre vos appareils (CozyMoney Premium) : retrouvez les mêmes comptes sur vos appareils Apple connectés au même compte iCloud. Désactivée par défaut : Réglages › Synchronisation.
+• Prévisions plus justes (CozyMoney Premium) : une IA intégrée à l'appli apprend vos habitudes de dépenses et estime votre solde à venir. Tout se passe sur votre appareil, rien n'est envoyé.
 • Nouveaux widgets : budget du mois, prochaines échéances et objectif d'épargne sur l'écran d'accueil, et widgets pour l'écran verrouillé (iOS 16 et plus).
 • Rappels : au premier lancement, l'appli propose de vous prévenir avant vos échéances.
 • Corrections et améliorations, grâce à vos retours.
@@ -229,6 +233,7 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 
 ```
 • Sync across your devices (CozyMoney Premium): find the same accounts on your Apple devices signed in to the same iCloud account. Off by default: Settings › Sync.
+• Smarter forecasts (CozyMoney Premium): AI built into the app learns your spending habits and estimates your upcoming balance. Everything happens on your device, nothing is sent.
 • New widgets: monthly budget, upcoming due dates and savings goal on the Home Screen, plus Lock Screen widgets (iOS 16 and later).
 • Reminders: on first launch, the app offers to notify you before due dates.
 • Fixes and improvements, thanks to your feedback.
