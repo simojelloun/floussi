@@ -129,6 +129,7 @@ document.addEventListener("click", e => {
   else if (a === "cur-ops") curOps(el.dataset.c);
   else if (a === "hide-amt") { P.hideAmt = !P.hideAmt; savePrefs(); render(); const b = $("#view").querySelector(".eye-b"); if (b) b.focus(); announce(P.hideAmt ? L("Montants cachés") : L("Montants affichés")); }
   else if (a === "pins") openPins();
+  else if (a === "ban-accs") openBanAccs();
   else if (a === "neg") { const inp = document.getElementById(el.dataset.for); if (inp) { const x = inp.value.trim().replace(/^−/, "-"); inp.value = x.startsWith("-") ? x.slice(1) : "-" + x; inp.dispatchEvent(new Event("input", {bubbles: true})); inp.focus(); announce(inp.value.startsWith("-") ? L("Montant négatif") : L("Montant positif")); } }
   else if (a === "calc") { readTx(); draft.calc = P.calc = !draft.calc; savePrefs(); renderTx("f-calc"); announce(draft.calc ? L("Calculette ouverte") : L("Calculette fermée")); }
   else if (a === "calc-k") calcKey(el.dataset.k);
