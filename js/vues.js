@@ -486,18 +486,21 @@ function banCur(c, ym) {
 }
 function banBtn() {
   const t = S.meta.accounts.length, n = banAccs().length; if (t < 2) return "";
-  const txt = n === t ? L("Comptes : tous") : Lf("Comptes : {n} sur {t}", {n, t});
-  return `<button type="button" class="ban-b" data-act="ban-accs" aria-label="${esc(L("Choisir les comptes du bandeau") + ". " + txt)}"><span>${esc(txt)}</span><span class="chev" aria-hidden="true">›</span></button>`;
+  /* un ou deux comptes retenus : on les nomme, pour savoir d'un coup d'œil ce que le bandeau compte */
+  const txt = n === t ? L("Comptes : tous") : n < 3 ? Lf("Comptes : {n}", {n: banAccs().map(a => a.name).join(L(", "))}) : Lf("Comptes : {n} sur {t}", {n, t});
+  return `<button type="button" class="ban-b" data-act="ban-accs" aria-label="${esc(L("Choisir les comptes du bandeau") + ". " + txt)}"><span class="ban-t">${esc(txt)}</span><span class="chev" aria-hidden="true">›</span></button>`;
 }
+const banPart = () => banAccs().length < S.meta.accounts.length;
 function openBanAccs() {
   const on = new Set(banAccs());
-  openSheet(head(L("Comptes du bandeau")) + `<form novalidate><fieldset><legend>${L("Cochez les comptes à compter dans le bandeau de l'Accueil.")}</legend>${accSorted().map(a => `<label class="check"><input type="checkbox" name="ban" id="ban-${esc(a.id)}" value="${esc(a.id)}" ${on.has(a) ? "checked" : ""}>${accChip(a)}<span>${esc(a.name)}</span></label>`).join("")}</fieldset>
+  openSheet(head(L("Comptes du bandeau")) + `<form novalidate><fieldset><legend>${L("Cochez les comptes à compter dans le bandeau de l'Accueil.")}</legend>${accSorted().map(a => `<label class="check ban-c"><input type="checkbox" name="ban" id="ban-${esc(a.id)}" value="${esc(a.id)}" ${on.has(a) ? "checked" : ""}>${accChip(a)}<span class="t">${esc(a.name)}</span><span class="amt num">${fmtH(balance(a), a.cur)}</span></label>`).join("")}</fieldset>
+    ${S.meta.accounts.length > 2 ? `<button type="button" class="link ban-all" data-act="ban-all">${L("Tout cocher")}</button>` : ""}
     <p class="hint">${L("Le solde, les revenus et les dépenses du bandeau ne tiennent compte que de ces comptes. Le reste de l'appli ne change pas.")}</p>
     <div class="err" id="f-err" role="alert"></div><div class="actions"><button type="submit" class="btn">${L("Enregistrer")}</button></div></form>`, () => {
     const ids = new Set([...document.querySelectorAll('input[name="ban"]:checked')].map(x => x.value));
     if (!ids.size) return err(L("Cochez au moins un compte."), document.querySelector('input[name="ban"]').id);
     S.meta.accounts.forEach(a => { a.ban = ids.has(a.id); }); touch("meta"); closeSheet(); render();
-    const b = $("#view").querySelector(".ban-b"); if (b) { b.focus(); announce(b.querySelector("span").textContent); }
+    const b = $("#view").querySelector(".ban-b"); if (b) { b.focus(); announce(b.querySelector(".ban-t").textContent); }
   }, "#sheet-title");
 }
 
@@ -516,7 +519,7 @@ function fisHero(oc, list, nowYm) {
   const col = c => { const {name, v, f} = banCur(c, nowYm), m = NF.format(Math.abs(v) / 100).match(/^(.*?)(\D\d{1,2})?$/);
     return `<li><button type="button" class="fis-col" data-act="cur-ops" data-c="${esc(c)}" aria-label="${esc(name + (h ? ". " + L("Montants cachés") : L(", solde ") + say(v, c) + ". " + L("Revenus du mois ") + say(f.rev, c) + ". " + L("Dépenses du mois ") + say(f.dep, c)) + ". " + L("Voir les opérations"))}"><span class="lab" aria-hidden="true">${esc(name)}</span><span class="big num"><span class="sr">${L("Solde total : ")}${esc(fmtH(v, c))}</span><span aria-hidden="true"${h ? "" : cntA(v, "cur:" + c, {f: "int"})}>${h ? MASK : (v < 0 ? "−" : "") + esc(m[1])}<small>${h ? "" : esc(m[2] || "")} ${esc(sym(c))}</small></span></span>
       <span class="fis-fl"><span><i class="r" aria-hidden="true"></i>${L("Revenus du mois ")}</span><b class="num"${h ? "" : cntA(f.rev, "rv:" + c, {pre: "+", cur: c})}>${h ? MASK : "+" + fmt(f.rev, c)}</b></span><span class="fis-fl"><span><i class="d" aria-hidden="true"></i>${L("Dépenses du mois ")}</span><b class="num"${h ? "" : cntA(f.dep, "dp:" + c, {pre: "−", cur: c})}>${h ? MASK : "−" + fmt(f.dep, c)}</b></span></button></li>`; };
-  return `<section class="ledger fis" aria-label="${L("Soldes par devise")}">${list.length > 1 ? `<div class="fis-top"><p class="fis-tl"><span class="lab">${L("Solde total")}</span><span class="fis-in">${esc(plural(oc))}</span></p><p class="fis-sum num"><span class="sr">${L("Solde total : ")}${esc(fmtH(tot, oc))}</span><span aria-hidden="true"${h ? "" : cntA(tot, "tot:" + oc, {f: "int"})}>${h ? MASK : (tot < 0 ? "−" : "") + esc(tm[1])}<small>${h ? "" : esc(tm[2] || "")} ${esc(sym(oc))}</small></span></p></div>` : ""}
+  return `<section class="ledger fis" aria-label="${L("Soldes par devise")}">${list.length > 1 ? `<div class="fis-top"><p class="fis-tl"><span class="lab">${banPart() ? L("Solde des comptes choisis") : L("Solde total")}</span><span class="fis-in">${esc(plural(oc))}</span></p><p class="fis-sum num"><span class="sr">${banPart() ? L("Solde des comptes choisis : ") : L("Solde total : ")}${esc(fmtH(tot, oc))}</span><span aria-hidden="true"${h ? "" : cntA(tot, "tot:" + oc, {f: "int"})}>${h ? MASK : (tot < 0 ? "−" : "") + esc(tm[1])}<small>${h ? "" : esc(tm[2] || "")} ${esc(sym(oc))}</small></span></p></div>` : ""}
     <ul class="fis-cols plain ${list.length === 1 ? "one" : ""}">${list.map(col).join("")}</ul>${banBtn()}${eyeBtn()}</section>`;
 }
 function fisActions() {

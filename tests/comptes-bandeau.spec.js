@@ -16,11 +16,15 @@ for (const [lang, style] of [["fr", "classic"], ["ar", "fissa"]]) test(`comptes 
   for (const i of await page.locator('#sheet input[name="ban"]').all()) await i.uncheck();
   await page.locator('#sheet button[type="submit"]').click();
   await expect(page.locator("#f-err")).not.toBeEmpty(); // jamais de bandeau vide
+  await page.click('[data-act="ban-all"]'); // « Tout cocher », puis on ne garde qu'un compte
+  await expect(page.locator('#sheet input[name="ban"]:not(:checked)')).toHaveCount(0);
+  for (const i of await page.locator('#sheet input[name="ban"]').all()) await i.uncheck();
   await page.locator("#ban-" + c.id).check();
   await page.locator('#sheet button[type="submit"]').click();
   await expect(page.locator("#wrap")).toBeHidden();
   await expect(bouton).toBeFocused();
   await expect(titres).toHaveText([c.name]);
+  await expect(bouton).toContainText(c.name); // le bouton nomme le compte retenu
   await expect(page.locator(".ledger")).toContainText(c.dep);
   expect(await page.evaluate(() => banAccs().map(a => a.id))).toEqual([c.id]);
   expect(await page.evaluate(() => banCur(banAccs()[0].cur, today().slice(0, 7)).v)).toBe(c.v);
@@ -37,9 +41,12 @@ test("comptes du bandeau : choix gardé après fermeture, bouton absent avec un 
   await ouvrir(page, "fr");
   await page.evaluate(() => { demo = false; S.meta.accounts.forEach((a, i) => { a.ban = i < 2; }); touch("meta"); render(); });
   const n = await page.evaluate(() => S.meta.accounts.length);
-  await expect(page.locator(".ban-b")).toHaveText(new RegExp(`Comptes : 2 sur ${n}`));
+  const noms = await page.evaluate(() => banAccs().map(a => a.name).join(", "));
+  await expect(page.locator(".ban-b")).toHaveText(new RegExp("Comptes : " + noms)); // un ou deux comptes : nommés
   await page.waitForTimeout(800); await page.reload();
-  await expect(page.locator(".ban-b")).toHaveText(new RegExp(`Comptes : 2 sur ${n}`));
+  await expect(page.locator(".ban-b")).toHaveText(new RegExp("Comptes : " + noms));
+  await page.evaluate(() => { S.meta.accounts.forEach((a, i) => { a.ban = i > 0; }); render(); });
+  await expect(page.locator(".ban-b")).toHaveText(new RegExp(`Comptes : ${n - 1} sur ${n}`)); // au-delà : le nombre
   await page.evaluate(() => { S.meta.accounts.length = 1; render(); });
   await expect(page.locator(".ban-b")).toHaveCount(0);
   sansErreur(page);
