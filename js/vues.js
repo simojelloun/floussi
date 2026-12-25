@@ -1381,7 +1381,7 @@ function vDonnees() {
     <h2 class="sec-h">${L("Importer et exporter")}</h2>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       <label class="filebtn"><input type="file" id="csv-file" accept=".csv,text/csv,text/plain"><span class="btn">${L("Importer un fichier CSV…")}</span></label><p class="hint">${L("Relevé bancaire, export Excel ou d'une autre appli : vous indiquerez ensuite à quoi correspond chaque colonne.")}</p>
-      <label class="filebtn"><input type="file" id="mp-file" accept=".csv,text/csv,text/plain" multiple aria-describedby="mp-hint"><span class="btn ghost">${L("Importer depuis Money Pro…")}</span></label><p class="hint" id="mp-hint">${L("Dans Money Pro : Rapports › Transactions, choisissez toute la période, touchez l'entonnoir puis CSV. Si l'export contient plusieurs fichiers, sélectionnez-les tous ensemble.")}</p>
+      <label class="filebtn"><input type="file" id="mp-file" multiple aria-describedby="mp-hint"><span class="btn ghost">${L("Importer depuis Money Pro…")}</span></label><p class="hint" id="mp-hint">${L("Dans Money Pro : Rapports › Transactions, choisissez toute la période, touchez l'entonnoir puis CSV. Si l'export contient plusieurs fichiers, sélectionnez-les tous ensemble.")}</p>
       <button type="button" class="btn ghost" data-act="export">${L("Exporter les opérations (CSV pour Excel)")}</button>
     </div>
     ${demo ? "" : `<h2 class="sec-h">${L("Zone sensible")}</h2><button type="button" class="btn danger" data-act="reset">${L("Tout effacer")}</button>`}`;

@@ -1,9 +1,15 @@
 "use strict";
 /* ================= import CSV ================= */
-function decodeText(buf) { try { return new TextDecoder("utf-8", {fatal: true}).decode(buf); } catch (e) { return new TextDecoder("windows-1252").decode(buf); } }
+/* UTF-8, sinon UTF-16 (exports « pour Excel » : marque en tête, ou un octet nul sur deux), sinon Windows-1252 */
+function decodeText(buf) {
+  const b = new Uint8Array(buf), n = Math.min(b.length, 400); let z0 = 0, z1 = 0; for (let i = 0; i < n; i++) if (!b[i]) i % 2 ? z1++ : z0++;
+  const u16 = (b[0] === 0xff && b[1] === 0xfe) || (n > 8 && z1 > n / 6 && !z0) ? "utf-16le" : (b[0] === 0xfe && b[1] === 0xff) || (n > 8 && z0 > n / 6 && !z1) ? "utf-16be" : "";
+  if (u16) return new TextDecoder(u16).decode(buf);
+  try { return new TextDecoder("utf-8", {fatal: true}).decode(buf); } catch (e) { return new TextDecoder("windows-1252").decode(buf); } }
 function parseCSV(text) {
   text = text.replace(/^﻿/, "");
-  const first = text.split(/\r?\n/)[0] || "", delim = [";", ",", "\t"].map(c => [c, first.split(c).length]).sort((a, b) => b[1] - a[1])[0][0];
+  /* séparateur : celui qui découpe le mieux une des premières lignes (un titre peut précéder les colonnes) */
+  const top = text.split(/\r?\n|\r/, 12), delim = [";", ",", "\t"].map(c => [c, Math.max(...top.map(l => l.split(c).length))]).sort((a, b) => b[1] - a[1])[0][0];
   const rows = []; let row = [], f = "", q = false;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];

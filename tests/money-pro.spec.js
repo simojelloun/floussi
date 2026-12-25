@@ -174,3 +174,21 @@ test("compte renommé et catégories absentes : rapprochement proposé et annonc
   expect(await page.evaluate(() => S.meta.categories.filter(c => c.name === "Fuel").length)).toBe(0);
   sansErreur(page);
 });
+
+test("fichier d'un autre genre : UTF-16, titre avant les colonnes ; sinon une fenêtre explique et propose l'import ordinaire", async ({ page }) => {
+  await ouvrir(page); await commencer(page); await donnees(page);
+  await expect(page.locator("#mp-file")).not.toHaveAttribute("accept", /./); // aucun fichier grisé dans le sélecteur
+  const t = "Transactions\n01/01/2020 - 31/12/2020\n\n" + EXPORT.replace(/,/g, "\t").replace(/"€1\t/g, '"€1,');
+  await page.setInputFiles("#mp-file", { name: "export.csv", mimeType: "text/csv", buffer: Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(t, "utf16le")]) });
+  await expect(page.locator("#mp-sum")).toContainText("6 opérations prêtes à importer");
+  await page.keyboard.press("Escape");
+  await page.setInputFiles("#mp-file", { name: "rapport.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7 ...") });
+  await expect(page.locator("#sheet")).toContainText("C'est un PDF"); await expect(page.locator("#sheet")).toContainText("rapport.pdf");
+  await expect(page.locator('#sheet [data-act="mp-csv"]')).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.setInputFiles("#mp-file", fichier("Date;Libellé;Montant\n02/01/2026;CB MARJANE;-120,00", "releve.csv"));
+  await expect(page.locator("#sheet")).toContainText("Fichier non reconnu"); await expect(page.locator("#sheet .mp-pre")).toContainText("CB MARJANE");
+  await page.click('#sheet [data-act="mp-csv"]');
+  await expect(page.locator("#sheet-title")).toContainText("Importer un fichier CSV"); await expect(page.locator("#imp-sum")).toContainText("1 opération prête");
+  sansErreur(page);
+});
