@@ -1,7 +1,8 @@
 # Compile les versions iPhone et Android (sans signature, rien n'est publié) quand une pull request touche à mobile/.
 # Les projets natifs sont recréés à neuf, comme avec « npm run preparer-android » et « preparer-ios ».
-# Chaque plateforme est compilée deux fois : telle que publiée (sans la synchronisation), puis avec son module
-# (« npm run avec-synchro », NOTICE.md section 7 ter), pour que ce code reste prêt pour une mise à jour.
+# Chaque plateforme est compilée deux fois : sans la synchronisation (« npm run sans-synchro », comme la version 1.0),
+# puis avec son module (« npm run avec-synchro », NOTICE.md section 7 ter). Les deux commandes sont lancées quel que soit
+# l'état du dépôt, que le module figure ou non dans mobile/package.json.
 name: Compiler iPhone et Android
 
 on:
@@ -42,6 +43,8 @@ jobs:
       - run: npm run copier-web && npx cap add android && npm run mettre-a-jour
       - if: matrix.synchro == 'avec'
         run: npm run avec-synchro
+      - if: matrix.synchro == 'sans'
+        run: npm run sans-synchro
       - name: Vérifier que le module de synchronisation est ${{ matrix.synchro == 'avec' && 'installé' || 'absent' }}
         run: |
           n=$(grep -c "floussi-sync" android/capacitor.settings.gradle || true)
@@ -74,6 +77,8 @@ jobs:
       # iCloud s'ajoute aux autorisations créées avec le widget : mêmes commandes que sur le Mac
       - if: matrix.synchro == 'avec'
         run: gem install --user-install xcodeproj && npm run widget-ios && npm run avec-synchro
+      - if: matrix.synchro == 'sans'
+        run: npm run sans-synchro
       - name: Vérifier que le module de synchronisation est ${{ matrix.synchro == 'avec' && 'installé, iCloud réglé' || 'absent' }}
         run: |
           n=$(grep -c "floussi-sync" ios/App/CapApp-SPM/Package.swift || true)
