@@ -809,6 +809,9 @@ div.rank:not(:has(.chip)){grid-template-columns:1fr auto}div.rank:not(:has(.chip
 :root[lang="ar"]{--body:"IBM Plex Sans Arabic","Figtree",system-ui,sans-serif;--display:"IBM Plex Sans Arabic","Bricolage Grotesque",system-ui,sans-serif}
 :root[lang="ar"] *{letter-spacing:0 !important}
 svg{direction:ltr}
+/* Arabe : les signes ‹ › « » sont déjà retournés par le navigateur dans un texte de droite à gauche ; les retourner encore par
+   transform les remettait à l'envers. On les sort du sens du texte (isolés, de gauche à droite), et seul transform les retourne. */
+[dir="rtl"] .chev,[dir="rtl"] .back > span,[dir="rtl"] .switch button,[dir="rtl"] .navb,[dir="rtl"] .cal-n,[dir="rtl"] .how > summary::after{direction:ltr;unicode-bidi:isolate}
 [dir="rtl"] .chev,[dir="rtl"] .back > span,[dir="rtl"] .switch button{display:inline-block;transform:scaleX(-1)}
 [dir="rtl"] .amt,[dir="rtl"] .num,[dir="rtl"] .tile b,[dir="rtl"] .ledger .big,[dir="rtl"] .kv dd,[dir="rtl"] .amount-in{unicode-bidi:isolate;direction:ltr}
 [dir="rtl"] .tile b,[dir="rtl"] .ledger .big,[dir="rtl"] .kv dd,[dir="rtl"] .amount-in{text-align:right}
