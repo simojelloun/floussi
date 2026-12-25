@@ -476,23 +476,51 @@ const fmtH = (v, c) => hideAmt() ? MASK + "\u00a0" + sym(c) : fmt(v, c);
 const sayH = (v, c) => hideAmt() ? L("Montants cachés") : say(v, c);
 const eyeBtn = () => `<button type="button" class="eye-b" data-act="hide-amt" aria-pressed="${hideAmt()}" aria-label="${esc(L("Cacher les montants"))}" title="${esc(L("Cacher les montants"))}"><svg viewBox="0 0 24 24" aria-hidden="true">${hideAmt() ? '<path d="M3 3l18 18M10.6 5.1A10.4 10.4 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-3 3.9M6.5 6.6A17 17 0 0 0 2.5 12S6 19 12 19a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>' : '<path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z"/><circle cx="12" cy="12" r="3"/>'}</svg></button>`;
 
+/* comptes comptés dans le bandeau de l'Accueil : tous, sauf ceux décochés (a.ban === false). Le bandeau n'est jamais vide :
+   si les comptes cochés ont tous été supprimés, il les reprend tous. */
+function banAccs() { const l = S.meta.accounts.filter(a => a.ban !== false); return l.length ? l : S.meta.accounts; }
+/* par devise : comptes cochés, solde, revenus et dépenses du mois. Le titre est le nom du compte quand il est seul retenu parmi plusieurs de cette devise. */
+function banCur(c, ym) {
+  const as = banAccs().filter(a => a.cur === c), one = as.length === 1 && S.meta.accounts.filter(a => a.cur === c).length > 1;
+  return {name: one ? as[0].name : L(curOf(c).name), v: as.reduce((s, a) => s + balance(a), 0), f: monthFlows(ym, mkF(as.map(a => a.id), c))};
+}
+function banBtn() {
+  const t = S.meta.accounts.length, n = banAccs().length; if (t < 2) return "";
+  /* un ou deux comptes retenus : on les nomme, pour savoir d'un coup d'œil ce que le bandeau compte */
+  const txt = n === t ? L("Comptes : tous") : n < 3 ? Lf("Comptes : {n}", {n: banAccs().map(a => a.name).join(L(", "))}) : Lf("Comptes : {n} sur {t}", {n, t});
+  return `<button type="button" class="ban-b" data-act="ban-accs" aria-label="${esc(L("Choisir les comptes du bandeau") + ". " + txt)}"><span class="ban-t">${esc(txt)}</span><span class="chev" aria-hidden="true">›</span></button>`;
+}
+const banPart = () => banAccs().length < S.meta.accounts.length;
+function openBanAccs() {
+  const on = new Set(banAccs());
+  openSheet(head(L("Comptes du bandeau")) + `<form novalidate><fieldset><legend>${L("Cochez les comptes à compter dans le bandeau de l'Accueil.")}</legend>${accSorted().map(a => `<label class="check ban-c"><input type="checkbox" name="ban" id="ban-${esc(a.id)}" value="${esc(a.id)}" ${on.has(a) ? "checked" : ""}>${accChip(a)}<span class="t">${esc(a.name)}</span><span class="amt num">${fmtH(balance(a), a.cur)}</span></label>`).join("")}</fieldset>
+    ${S.meta.accounts.length > 2 ? `<button type="button" class="link ban-all" data-act="ban-all">${L("Tout cocher")}</button>` : ""}
+    <p class="hint">${L("Le solde, les revenus et les dépenses du bandeau ne tiennent compte que de ces comptes. Le reste de l'appli ne change pas.")}</p>
+    <div class="err" id="f-err" role="alert"></div><div class="actions"><button type="submit" class="btn">${L("Enregistrer")}</button></div></form>`, () => {
+    const ids = new Set([...document.querySelectorAll('input[name="ban"]:checked')].map(x => x.value));
+    if (!ids.size) return err(L("Cochez au moins un compte."), document.querySelector('input[name="ban"]').id);
+    S.meta.accounts.forEach(a => { a.ban = ids.has(a.id); }); touch("meta"); closeSheet(); render();
+    const b = $("#view").querySelector(".ban-b"); if (b) { b.focus(); announce(b.querySelector(".ban-t").textContent); }
+  }, "#sheet-title");
+}
+
 /* ================= style « Majorelle » : accueil et statistiques redessinés ================= */
 const isFissa = () => document.documentElement.getAttribute("data-style") === "fissa";
 const fisIc = d => `<span class="fa-i" aria-hidden="true"><svg viewBox="0 0 24 24">${d}</svg></span>`;
 /* clic sur une devise du bandeau : opérations du compte (ou choix du compte s'il y en a plusieurs dans cette devise) */
 function curOps(c) {
-  const as = accSorted().filter(a => a.cur === c); if (!as.length) return;
+  const ban = banAccs(), as = accSorted().filter(a => a.cur === c && ban.includes(a)); if (!as.length) return;
   if (as.length === 1) return accOps(as[0].id);
   openSheet(head(esc(L(curOf(c).name))) + `<ul class="card rows">${as.map(a => `<li><button type="button" class="row" data-act="acc-ops" data-id="${esc(a.id)}" aria-label="${esc(a.name + L(", solde ") + say(balance(a), a.cur) + ". " + L("Voir les opérations"))}">${accChip(a)}<span class="t"><b>${esc(a.name)}</b></span><span class="amt">${fmt(balance(a), a.cur)}</span></button></li>`).join("")}</ul>`, null, "#sheet-title");
 }
 function accOps(id) { if (!$("#wrap").hidden) closeSheet(); opAcc = id; opPreset = "month"; opRange = presetRange("month"); filter = "all"; query = ""; if (tab === "operations") render(); else location.hash = "operations"; }
 function fisHero(oc, list, nowYm) {
-  const tot = S.meta.accounts.reduce((s, a) => s + conv(balance(a), a.cur, oc), 0), tm = NF.format(Math.abs(tot) / 100).match(/^(.*?)(\D\d{1,2})?$/), h = hideAmt();
-  const col = c => { const v = S.meta.accounts.filter(a => a.cur === c).reduce((s, a) => s + balance(a), 0), f = monthFlows(nowYm, curF(c)), m = NF.format(Math.abs(v) / 100).match(/^(.*?)(\D\d{1,2})?$/);
-    return `<li><button type="button" class="fis-col" data-act="cur-ops" data-c="${esc(c)}" aria-label="${esc(L(curOf(c).name) + (h ? ". " + L("Montants cachés") : L(", solde ") + say(v, c) + ". " + L("Revenus du mois ") + say(f.rev, c) + ". " + L("Dépenses du mois ") + say(f.dep, c)) + ". " + L("Voir les opérations"))}"><span class="lab" aria-hidden="true">${esc(L(curOf(c).name))}</span><span class="big num"><span class="sr">${L("Solde total : ")}${esc(fmtH(v, c))}</span><span aria-hidden="true"${h ? "" : cntA(v, "cur:" + c, {f: "int"})}>${h ? MASK : (v < 0 ? "−" : "") + esc(m[1])}<small>${h ? "" : esc(m[2] || "")} ${esc(sym(c))}</small></span></span>
+  const tot = banAccs().reduce((s, a) => s + conv(balance(a), a.cur, oc), 0), tm = NF.format(Math.abs(tot) / 100).match(/^(.*?)(\D\d{1,2})?$/), h = hideAmt();
+  const col = c => { const {name, v, f} = banCur(c, nowYm), m = NF.format(Math.abs(v) / 100).match(/^(.*?)(\D\d{1,2})?$/);
+    return `<li><button type="button" class="fis-col" data-act="cur-ops" data-c="${esc(c)}" aria-label="${esc(name + (h ? ". " + L("Montants cachés") : L(", solde ") + say(v, c) + ". " + L("Revenus du mois ") + say(f.rev, c) + ". " + L("Dépenses du mois ") + say(f.dep, c)) + ". " + L("Voir les opérations"))}"><span class="lab" aria-hidden="true">${esc(name)}</span><span class="big num"><span class="sr">${L("Solde total : ")}${esc(fmtH(v, c))}</span><span aria-hidden="true"${h ? "" : cntA(v, "cur:" + c, {f: "int"})}>${h ? MASK : (v < 0 ? "−" : "") + esc(m[1])}<small>${h ? "" : esc(m[2] || "")} ${esc(sym(c))}</small></span></span>
       <span class="fis-fl"><span><i class="r" aria-hidden="true"></i>${L("Revenus du mois ")}</span><b class="num"${h ? "" : cntA(f.rev, "rv:" + c, {pre: "+", cur: c})}>${h ? MASK : "+" + fmt(f.rev, c)}</b></span><span class="fis-fl"><span><i class="d" aria-hidden="true"></i>${L("Dépenses du mois ")}</span><b class="num"${h ? "" : cntA(f.dep, "dp:" + c, {pre: "−", cur: c})}>${h ? MASK : "−" + fmt(f.dep, c)}</b></span></button></li>`; };
-  return `<section class="ledger fis" aria-label="${L("Soldes par devise")}">${list.length > 1 ? `<div class="fis-top"><p class="fis-tl"><span class="lab">${L("Solde total")}</span><span class="fis-in">${esc(plural(oc))}</span></p><p class="fis-sum num"><span class="sr">${L("Solde total : ")}${esc(fmtH(tot, oc))}</span><span aria-hidden="true"${h ? "" : cntA(tot, "tot:" + oc, {f: "int"})}>${h ? MASK : (tot < 0 ? "−" : "") + esc(tm[1])}<small>${h ? "" : esc(tm[2] || "")} ${esc(sym(oc))}</small></span></p></div>` : ""}
-    <ul class="fis-cols plain ${list.length === 1 ? "one" : ""}">${list.map(col).join("")}</ul>${eyeBtn()}</section>`;
+  return `<section class="ledger fis" aria-label="${L("Soldes par devise")}">${list.length > 1 ? `<div class="fis-top"><p class="fis-tl"><span class="lab">${banPart() ? L("Solde des comptes choisis") : L("Solde total")}</span><span class="fis-in">${esc(plural(oc))}</span></p><p class="fis-sum num"><span class="sr">${banPart() ? L("Solde des comptes choisis : ") : L("Solde total : ")}${esc(fmtH(tot, oc))}</span><span aria-hidden="true"${h ? "" : cntA(tot, "tot:" + oc, {f: "int"})}>${h ? MASK : (tot < 0 ? "−" : "") + esc(tm[1])}<small>${h ? "" : esc(tm[2] || "")} ${esc(sym(oc))}</small></span></p></div>` : ""}
+    <ul class="fis-cols plain ${list.length === 1 ? "one" : ""}">${list.map(col).join("")}</ul>${banBtn()}${eyeBtn()}</section>`;
 }
 function fisActions() {
   const b = (k, cls, icon, label) => `<button type="button" class="fa ${cls}" data-act="new-tx" data-k="${k}">${fisIc(icon)}<span>${label}</span></button>`;
@@ -621,10 +649,10 @@ function firstSteps() {
       return `<li class="${ok ? "ok" : i === next ? "next" : ""}">${ok ? `<span class="st-l"><i aria-hidden="true">✓</i><span>${t}<span class="sr"> (${L("fait")})</span></span></span>` : `<${tag} class="st-l" ${tag === "button" ? 'type="button" ' : ""}${at}><i aria-hidden="true">${i + 1}</i><span>${t}</span><span class="chev" aria-hidden="true">›</span></${tag}>`}</li>`; }).join("")}</ol></section>`;
 }
 function vAccueil() {
-  const nowYm = today().slice(0, 7), list = usedCurs();
+  const nowYm = today().slice(0, 7), list = usedCurs(), inBan = new Set(banAccs().map(a => a.cur)), banL = list.filter(c => inBan.has(c) || !inBan.size);
   const colH = c => {
-    const total = S.meta.accounts.filter(a => a.cur === c).reduce((s, a) => s + balance(a), 0), f = monthFlows(nowYm, curF(c));
-    return `<div role="group" aria-label="${esc(L(curOf(c).name))}"><span class="lab" aria-hidden="true">${esc(L(curOf(c).name))}</span><span class="big"><span class="sr">${L("Solde total : ")}${hideAmt() ? L("Montants cachés") : ""}</span><span class="bn" aria-hidden="${hideAmt()}"${hideAmt() ? "" : cntA(total, "cur:" + c)}>${hideAmt() ? MASK : NF.format(total / 100)}</span><span> ${esc(sym(c))}</span></span>
+    const {name, v: total, f} = banCur(c, nowYm);
+    return `<div role="group" aria-label="${esc(name)}"><span class="lab" aria-hidden="true">${esc(name)}</span><span class="big"><span class="sr">${L("Solde total : ")}${hideAmt() ? L("Montants cachés") : ""}</span><span class="bn" aria-hidden="${hideAmt()}"${hideAmt() ? "" : cntA(total, "cur:" + c)}>${hideAmt() ? MASK : NF.format(total / 100)}</span><span> ${esc(sym(c))}</span></span>
       <span class="flow"><span class="fl-m" aria-hidden="true">${L("Ce mois")}</span><span><span aria-hidden="true">${L("Revenus")}</span><span class="sr">${L("Revenus du mois ")}</span><b class="num"${hideAmt() ? "" : cntA(f.rev, "rv:" + c, {pre: "+", cur: c})}>${hideAmt() ? MASK : "+" + fmt(f.rev, c)}</b></span><span><span aria-hidden="true">${L("Dépenses")}</span><span class="sr">${L("Dépenses du mois ")}</span><b class="num"${hideAmt() ? "" : cntA(f.dep, "dp:" + c, {pre: "−", cur: c})}>${hideAmt() ? MASK : "−" + fmt(f.dep, c)}</b></span></span></div>`;
   };
   const {lent: lentM, bor: borM} = loanNets(), hasLoans = Object.keys(lentM).length + Object.keys(borM).length > 0;
@@ -641,7 +669,7 @@ function vAccueil() {
   const overviewBody = overview ? overview.slice(overview.indexOf('<div class="card">')) : "";
   /* sous les cartes des comptes : une seule ligne « Tous les comptes » avec le total ; dépliée, elle donne chaque compte puis la vue d'ensemble (prêts, patrimoine net) */
   const allAccs = fold("accounts", L("Tous les comptes"), `<span class="num">${fmtH(overviewBody ? net : totB, oc)}</span>`, `<ul class="card rows">${accSorted().map(a => `<li><button type="button" class="row" data-act="acc-ops" data-id="${esc(a.id)}" aria-label="${esc(a.name + L(", solde ") + sayH(balance(a), a.cur) + ". " + L("Voir les opérations"))}">${accChip(a)}<span class="t"><b>${esc(a.name)}</b></span><span class="amt">${fmtH(balance(a), a.cur)}</span></button></li>`).join("")}</ul>${overviewBody}`, false), showAll = overviewBody || S.meta.accounts.some(a => a.pin === false);
-  return (demo ? banner() : "") + cols((isFissa() ? fisHero(oc, list, nowYm) + fisActions() : `<section class="ledger ${list.length === 1 ? "one" : ""}" aria-label="${L("Soldes par devise")}">${list.map(colH).join("")}${eyeBtn()}</section>`) + duesBlock() + firstSteps() + accCards() + (showAll ? allAccs : ""), quickBlock() + oneBanner() +
+  return (demo ? banner() : "") + cols((isFissa() ? fisHero(oc, banL, nowYm) + fisActions() : `<section class="ledger ${banL.length === 1 ? "one" : ""}" aria-label="${L("Soldes par devise")}">${banL.map(colH).join("")}${banBtn()}${eyeBtn()}</section>`) + duesBlock() + firstSteps() + accCards() + (showAll ? allAccs : ""), quickBlock() + oneBanner() +
     (al.length ? fold("budgets", L("Budgets à surveiller"), `<span class="state ${al.some(x => x.s.cls === "crit") ? "crit" : "warn"}">${al.length}</span>`, `<ul class="card rows">${al.map(x => `<li class="alert"><span>${esc(budName(x.b))} <small class="num" style="color:var(--muted)">${fmt(x.s.spent, x.b.cur)}${L(" sur ")}${fmt(x.s.lim, x.b.cur)}</small></span><span class="state ${x.s.cls}">${x.s.label}</span></li>`).join("")}</ul><a class="link" href="#budgets">${L("Voir les budgets")}</a>`, true) : "") +
     (GOALS().length ? fold(bigKey("goals"), L("Objectifs d'épargne"), plur(GOALS().length, L("objectif"), L("objectifs")), `<ul class="card rows">${GOALS().map(goalRow).join("")}</ul><a class="link" href="#budgets">${L("Voir les objectifs")}</a>`, isBig()) : "") +
     fcFold(fold)) + SJL;
@@ -791,7 +819,7 @@ function accBig(pins) {
     <button type="button" class="btn ghost" data-act="acc-ops" data-id="${esc(a.id)}">${L("Voir les opérations")}</button></div>`;
 }
 function openPins() {
-  openSheet(head(L("Comptes en évidence sur l'Accueil")) + `<form novalidate><fieldset><legend>${L("Cochez les comptes à afficher en haut de l'Accueil.")}</legend>${S.meta.accounts.map(a => `<label class="check"><input type="checkbox" name="pin" value="${esc(a.id)}" ${a.pin !== false ? "checked" : ""}>${accChip(a)}<span>${esc(a.name)}</span></label>`).join("")}</fieldset>
+  openSheet(head(L("Comptes en évidence sur l'Accueil")) + `<form novalidate><fieldset><legend>${L("Cochez les comptes à afficher en cartes sur l'Accueil.")}</legend>${S.meta.accounts.map(a => `<label class="check"><input type="checkbox" name="pin" value="${esc(a.id)}" ${a.pin !== false ? "checked" : ""}>${accChip(a)}<span>${esc(a.name)}</span></label>`).join("")}</fieldset>
     <div class="actions"><button type="submit" class="btn">${L("Enregistrer")}</button></div></form>`, () => {
     const on = new Set([...document.querySelectorAll('input[name="pin"]:checked')].map(x => x.value));
     S.meta.accounts.forEach(a => a.pin = on.has(a.id)); touch("meta"); closeSheet(); render();
@@ -1319,8 +1347,10 @@ function vCategories() {
   const grip = (c, i, n) => `<button type="button" class="drag" data-drag="${esc(c.id)}" data-act="grip" data-id="${esc(c.id)}" aria-label="${esc(L("Déplacer") + " " + c.name + ", " + L("Position") + " " + (i + 1) + " / " + n + ". " + L("Activez pour changer l'ordre"))}">${GRIP}</button>`;
   const tops = cats(catKind).filter(c => !c.parent);
   return backLink("reglages") + `<div class="seg wide" role="group" aria-label="${L("Type de catégorie")}"><button type="button" data-act="catkind" data-v="dep" aria-pressed="${catKind === "dep"}">${L("Dépenses")}</button><button type="button" data-act="catkind" data-v="rev" aria-pressed="${catKind === "rev"}">${L("Revenus")}</button></div>
+    ${(n => n ? `<button type="button" class="btn ghost add sim-b" data-act="sim-cat" data-k="${catKind}">${esc(plur(n, L("groupe de catégories qui se ressemblent : vérifier"), L("groupes de catégories qui se ressemblent : vérifier")))}</button>` : "")(simGroups(catKind).length)}
     <ul class="card rows cats">${tops.length ? tops.map((c, i) => { const ks = kids(c.id); return `<li data-cat="${esc(c.id)}"><div class="cat-line">${row(c)}${grip(c, i, tops.length)}</div>${ks.length ? `<ul class="sub" aria-label="${esc(L("Sous-catégories de ") + c.name)}">${ks.map((k, j) => `<li data-cat="${esc(k.id)}"><div class="cat-line">${row(k, true)}${grip(k, j, ks.length)}</div></li>`).join("")}</ul>` : ""}</li>`; }).join("") : `<li class="empty">${L("Aucune catégorie.")}</li>`}</ul>
     <button type="button" class="btn ghost add" data-act="new-cat" data-k="${catKind}">＋ ${L("Nouvelle catégorie ")}${catKind === "dep" ? L("de dépense") : L("de revenu")}</button>
+    ${cats(catKind).length > 1 ? `<button type="button" class="btn ghost add" data-act="merge-cat" data-k="${catKind}">${L("Fusionner des catégories")}</button>` : ""}
     ${how(`${L("Faites glisser la poignée ")}<span aria-hidden="true">⋮⋮</span>${L(" pour changer l'ordre des catégories : cet ordre est repris dans les listes de choix. Ouvrez une catégorie pour changer son icône, sa couleur dans les graphiques, lui ajouter des sous-catégories ou la fusionner avec une autre.")}`)}`;
 }
 function vApparence() {
@@ -1381,7 +1411,7 @@ function vDonnees() {
     <h2 class="sec-h">${L("Importer et exporter")}</h2>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       <label class="filebtn"><input type="file" id="csv-file" accept=".csv,text/csv,text/plain"><span class="btn">${L("Importer un fichier CSV…")}</span></label><p class="hint">${L("Relevé bancaire, export Excel ou d'une autre appli : vous indiquerez ensuite à quoi correspond chaque colonne.")}</p>
-      <label class="filebtn"><input type="file" id="mp-file" accept=".csv,text/csv,text/plain" multiple aria-describedby="mp-hint"><span class="btn ghost">${L("Importer depuis Money Pro…")}</span></label><p class="hint" id="mp-hint">${L("Dans Money Pro : Rapports › Transactions, choisissez toute la période, touchez l'entonnoir puis CSV. Si l'export contient plusieurs fichiers, sélectionnez-les tous ensemble.")}</p>
+      <label class="filebtn"><input type="file" id="mp-file" multiple aria-describedby="mp-hint"><span class="btn ghost">${L("Importer depuis Money Pro…")}</span></label><p class="hint" id="mp-hint">${L("Dans Money Pro : Rapports › Transactions, choisissez toute la période, touchez l'entonnoir puis CSV. Si l'export contient plusieurs fichiers, sélectionnez-les tous ensemble.")}</p>
       <button type="button" class="btn ghost" data-act="export">${L("Exporter les opérations (CSV pour Excel)")}</button>
     </div>
     ${demo ? "" : `<h2 class="sec-h">${L("Zone sensible")}</h2><button type="button" class="btn danger" data-act="reset">${L("Tout effacer")}</button>`}`;

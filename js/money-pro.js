@@ -76,13 +76,19 @@ function mpMdy(rows) {
   return breaks(true) < breaks(false);
 }
 /* la forme du fichier : date, montant, compte, puis montant reçu et compte d'arrivée remplis ou vides ensemble, solde, et un type */
-function isMoneyPro(rows) {
-  if (!rows || rows.length < 2 || rows[0].length < 9 || mpDate(rows[0][MP.date])) return false;
-  const body = rows.slice(1, 60), c = (r, k) => mpClean(r[MP[k]]), num = x => { const m = mpMoney(x); return !!m && m.sym.length < 8; };
-  return body.filter(r => (mpDate(c(r, "date")) || mpDate(c(r, "date"), true)) && c(r, "acc") && c(r, "type") && !/\d/.test(c(r, "type"))
-    && (!c(r, "amt") || num(c(r, "amt"))) && (!c(r, "bal") || num(c(r, "bal"))) && (num(c(r, "amt")) || num(c(r, "bal")))
-    && !!c(r, "to") === !!c(r, "recv")).length >= body.length * .8;
+function mpRow(r) {
+  const c = k => mpClean(r[MP[k]]), num = x => { const m = mpMoney(x); return !!m && m.sym.length < 8; };
+  return r.length >= 9 && !!(mpDate(c("date")) || mpDate(c("date"), true)) && !!c("acc") && !!c("type") && !/\d/.test(c("type"))
+    && (!c("amt") || num(c("amt"))) && (!c("bal") || num(c("bal"))) && (num(c("amt")) || num(c("bal")));
 }
+/* Le fichier ramené à ses titres de colonnes et à ses lignes (un titre de rapport ou une période peuvent les précéder) ; null si ce n'est pas un export de Money Pro. */
+function mpTable(rows) {
+  if (!rows) return null;
+  const h = rows.findIndex((r, i) => i < 15 && r.length >= 9 && !mpRow(r) && rows[i + 1] && mpRow(rows[i + 1])); if (h < 0) return null;
+  const body = rows.slice(h + 1, h + 61);
+  return body.filter(mpRow).length >= body.length * .7 ? rows.slice(h) : null;
+}
+const isMoneyPro = rows => !!mpTable(rows);
 const mpAccName = s => { s = mpClean(s); return /^\([^()]*\)$/.test(s) ? s.slice(1, -1).trim() : s; };
 
 /* Lit un ou plusieurs exports : opérations dans l'ordre, et pour chaque compte son symbole, son solde de départ et l'écart
@@ -90,7 +96,7 @@ const mpAccName = s => { s = mpClean(s); return /^\([^()]*\)$/.test(s) ? s.slice
 function mpRead(files) {
   /* la même ligne dans deux fichiers est comptée une fois ; deux lignes identiques d'un même fichier sont deux vraies opérations */
   const seen = new Set(), body = [];
-  for (const rows of files) {
+  for (const rows of files.map(f => mpTable(f) || f)) {
     let own = rows.slice(1); const keys = own.map(r => r.join("\u0001"));
     own = own.filter((r, i) => !seen.has(keys[i])); keys.forEach(k => seen.add(k)); body.push(own);
   }
@@ -293,10 +299,24 @@ function doMoneyPro() {
     touch(...docIds()); render(); announce(L("Import annulé"));
   });
 }
-/* fichiers choisis (bouton Money Pro ou import CSV ordinaire). Renvoie false si aucun n'est un export de Money Pro. */
-async function mpFiles(files) {
-  const all = []; for (const f of [...files].sort((a, b) => a.name.localeCompare(b.name, "en", {numeric: true}))) all.push(parseCSV(decodeText(await f.arrayBuffer())));
-  const ok = all.filter(isMoneyPro); if (!ok.length) return false;
+/* fichiers choisis (bouton Money Pro ou import CSV ordinaire). Renvoie false si aucun n'est un export de Money Pro ;
+   `explain` : dire alors pourquoi dans une fenêtre qui reste à l'écran, avec le début du fichier, plutôt que dans un message qui s'efface. */
+let mpLast = null;
+async function mpFiles(files, explain) {
+  const all = [], raw = []; for (const f of [...files].sort((a, b) => a.name.localeCompare(b.name, "en", {numeric: true}))) { const buf = await f.arrayBuffer(); raw.push({name: f.name, buf}); all.push(parseCSV(decodeText(buf))); }
+  const ok = all.map(mpTable).filter(Boolean);
+  if (!ok.length) { if (explain) mpNotRead(raw[0], all[0]); return false; }
   openMoneyPro(ok); if (ok.length < all.length) announce(L("Certains fichiers ne viennent pas de Money Pro : ils sont ignorés."));
   return true;
+}
+function mpNotRead(f, rows) {
+  const b = new Uint8Array(f.buf.slice(0, 8)), sig = String.fromCharCode(...b), text = decodeText(f.buf.slice(0, 4000));
+  const why = !b.length ? L("Ce fichier est vide.") : sig.startsWith("PK") ? L("C'est un fichier compressé (ZIP) ou un classeur Excel. Ouvrez-le d'abord, puis choisissez les fichiers CSV qu'il contient.")
+    : sig.startsWith("%PDF") ? L("C'est un PDF. Dans Money Pro, touchez l'entonnoir et choisissez CSV avant d'exporter.") : /^\s*!(Type|Account|Option)/i.test(text) ? L("C'est un fichier QIF. Dans Money Pro, touchez l'entonnoir et choisissez CSV avant d'exporter.")
+    : L("Ses colonnes ne sont pas celles d'un export des transactions de Money Pro.");
+  const csvOk = !demo && rows && rows.length && rows[0].length > 1 && S.meta.accounts.length && !/^(PK|%PDF)/.test(sig); mpLast = csvOk ? rows : null;
+  const lines = /^(PK|%PDF)/.test(sig) ? [] : text.split(/\r?\n|\r/).filter(l => l.trim()).slice(0, 3).map(l => l.slice(0, 160));
+  openSheet(head(L("Fichier non reconnu")) + `<p style="margin:0"><b dir="auto">${esc(f.name)}</b></p><p style="margin:0;color:var(--ink-2)">${why}</p>
+    ${lines.length ? `<div class="boxed"><span class="hint" style="margin:0">${L("Début du fichier :")}</span><pre class="mp-pre" dir="ltr">${esc(lines.join("\n"))}</pre></div>` : ""}
+    <div class="actions"><button type="button" class="btn ghost" data-act="close">${L("Fermer")}</button>${csvOk ? `<button type="button" class="btn" data-act="mp-csv">${L("Essayer l'import CSV ordinaire")}</button>` : ""}</div>`, null, "#sheet-title");
 }

@@ -12,7 +12,7 @@ const SY_FILE = "floussi/synchro.json", SY_V = 1;
 const SYP = () => NP("FloussiSync");
 const syOn = () => NATIVE && !!P.sync && !!SYP();
 /* listes de S.meta découpées en fiches, avec le champ qui les identifie ; tout autre champ de S.meta est une fiche « m/<champ> » */
-const SY_ARR = {accounts: "id", categories: "id", currencies: "code", budgets: "id", loans: "id", recurring: "id", templates: "id", darets: "id", goals: "id"};
+const SY_ARR = {accounts: "id", categories: "id", currencies: "code", budgets: "id", loans: "id", recurring: "id", templates: "id", darets: "id", goals: "id", merged: "id"};
 const SY_LOCAL = new Set(["v", "updatedAt"]);
 const SY_KEEP = /^(accounts|categories|loans)\//; /* valeur gardée dans la pierre tombale, pour pouvoir rétablir une fiche encore utilisée */
 const OK_YMD = /^\d{4}-\d{2}-\d{2}$/;
@@ -100,10 +100,40 @@ function syMerge(recs, ch) {
   }
 }
 /* un compte, une catégorie ou un prêt supprimé ici pendant qu'on l'utilisait là-bas : on le rétablit, sinon l'opération n'aurait plus de compte */
+/* une catégorie fusionnée ailleurs ne revient pas : ce qui y était encore rangé ici suit la fusion (S.meta.merged) */
 function syRepair(ch) {
-  const back = k => { const r = ST.recs[k]; if (r && r[1] === null && r[2]) { ST.recs[k] = [r[0] + 1, r[2]]; ch.add(k); ST.need = true; if (r[2].parent) back("categories/" + r[2].parent); } };
-  for (const k of Object.keys(ST.recs)) {
-    const v = ST.recs[k][1]; if (!v || !/^(t|recurring|budgets)\//.test(k) || v.off) continue;
+  const live = id => syLive("categories/" + id), put = (k, v, old) => { const r = ST.recs[k]; ST.recs[k] = old ? [r[0] + 1, v, old] : [r[0] + 1, v]; ch.add(k); ST.need = true; };
+  const back = k => { const r = ST.recs[k]; if (r && r[1] === null && r[2]) { put(k, r[2]); if (r[2].parent) back("categories/" + r[2].parent); } };
+  /* où mène une catégorie disparue ; fusions croisées (A dans B ici, B dans A là-bas) : le même choix sur tous les appareils */
+  const into = id => {
+    const path = []; let x = id;
+    while (!live(x)) {
+      if (path.includes(x)) return path.slice(path.indexOf(x)).sort()[0];
+      const m = syLive("merged/" + x); if (!m || !m.to || !ST.recs["categories/" + m.to]) break;
+      path.push(x); x = m.to;
+    }
+    return x;
+  };
+  const keys = Object.keys(ST.recs).sort();
+  /* fiche de la catégorie plus ancienne que sa fusion : celle d'un appareil rattaché après coup */
+  for (const k of keys) {
+    const v = ST.recs[k][1]; if (!v || !k.startsWith("merged/")) continue;
+    const c = "categories/" + v.id, r = ST.recs[c]; if (r && r[1] && r[0] <= ST.recs[k][0] && ST.recs["categories/" + v.to]) put(c, null, r[1]);
+  }
+  for (const k of keys) {
+    let v = ST.recs[k][1]; if (!v || !/^(t|recurring|budgets|templates|categories)\//.test(k) || v.off) continue;
+    const f = k.startsWith("categories/") ? "parent" : "cat";
+    if (v[f] && !live(v[f])) {
+      let to = into(v[f]);
+      if (f === "parent") { const c = live(to); if (c && c.parent) to = c.parent; if (k === "categories/" + to) to = ""; }
+      if (to !== v[f]) {
+        put(k, v = {...v, [f]: to});
+        /* un seul budget mensuel par catégorie et par devise : celui de la catégorie gardée */
+        if (k.startsWith("budgets/") && !v.per && keys.some(x => { const b = x !== k && x.startsWith("budgets/") && ST.recs[x][1]; return b && !b.per && b.cat === to && b.cur === v.cur; })) { put(k, null); continue; }
+      }
+    }
+    if (f === "parent") { if (v.parent) back("categories/" + v.parent); continue; }
+    if (k.startsWith("templates/")) continue;
     if (v.acc) back("accounts/" + v.acc); if (v.to) back("accounts/" + v.to); if (v.cat) back("categories/" + v.cat); if (v.loan) back("loans/" + v.loan);
   }
 }
@@ -131,7 +161,7 @@ function syApply(keys) {
     }
   }
   for (const a of lists) {
-    const pos = new Map(syOrder(a).map((id, i) => [id, i])), f = SY_ARR[a];
+    m[a] = m[a] || []; const pos = new Map(syOrder(a).map((id, i) => [id, i])), f = SY_ARR[a];
     m[a].sort((x, y) => (pos.get(x[f]) ?? 1e9) - (pos.get(y[f]) ?? 1e9));
     if (a === "currencies") m[a] = m[a].map(c => { const v = syLive("currencies/" + c.code); if (!v) return c; const {b, ...x} = clone(v); x.rate = c.code === m.base ? 1 : syRate(v, m.base); return x; });
   }

@@ -102,6 +102,16 @@ nav.tabs a[aria-current] .ti{background:color-mix(in srgb,var(--accent) 16%,tran
 .ledger .eye-b:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .ledger .eye-b svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ledger:not(.fis) > div:nth-child(2) .lab,.ledger.one > div .lab{padding-inline-end:40px}
+.ledger .ban-b{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0 14px;border-top:1px solid rgba(255,255,255,.14);color:color-mix(in srgb,var(--hero-ink) 82%,transparent);font-size:13px;font-weight:500;text-align:start}
+.ledger .ban-b .chev{color:inherit;font-size:18px;line-height:1;flex:none}
+.ledger .ban-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* titres des colonnes du bandeau sur une ligne : un nom de compte long ne décale plus les montants d'une colonne à l'autre */
+.ledger > div > .lab,.ledger .fis-col > .lab{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.check.ban-c .t{flex:1;min-width:0;overflow-wrap:anywhere}.check.ban-c .amt{flex:none;color:var(--muted);font-size:13px}
+.ban-all{display:inline-flex;align-items:center;min-height:44px;margin-top:-6px}.ban-all + .hint{margin-top:0}
+.ledger .ban-b:hover{color:var(--hero-ink)}
+.ledger .ban-b:focus-visible{outline:2px solid #fff;outline-offset:-4px;border-radius:14px}
+:root[data-style="fissa"] .ledger.fis .ban-b{width:calc(100% + 36px);margin:14px -18px -14px;padding:0 18px}
 .ledger .big span.bn{font-size:1em;font-weight:inherit;color:inherit}
 
 .card{background:var(--surface);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow)}
@@ -321,7 +331,7 @@ fieldset > legend,.f > span,.f > label{font-size:12px;font-weight:600;color:var(
 .err:empty{display:none}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .actions .btn{flex:1}
-.mp-acc{display:block;margin:0}.mp-cats summary{font-weight:600;cursor:pointer}.mp-warn{color:var(--ink);border-inline-start:3px solid var(--accent);padding-inline-start:8px}
+.mp-acc{display:block;margin:0}.mp-pre{margin:0;font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:9em;overflow:auto}.mp-cats summary{font-weight:600;cursor:pointer}.mp-warn{color:var(--ink);border-inline-start:3px solid var(--accent);padding-inline-start:8px}
 .imp-prev{font-size:13px;display:flex;flex-direction:column;gap:6px}
 .imp-prev li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-bottom:4px}
 .toast{position:fixed;left:16px;right:16px;width:fit-content;max-width:488px;margin-inline:auto;bottom:calc(164px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:13px;font-weight:500;z-index:20;text-align:center}.toast span{text-align:start}
@@ -1000,7 +1010,7 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 .hide-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--track);font-size:13px;color:var(--ink-2)}
 .hide-bar b{color:var(--ink)}
 .hide-acts{display:flex;gap:6px}
-.check.hide-op{gap:10px}.check.hide-op .chip{flex:none}
+.check[hidden]{display:none}.check.sim{align-items:flex-start;padding:6px 0}.check.hide-op.sim .t b{white-space:normal}.sim-b{margin-bottom:10px}.check.hide-op{gap:10px}.check.hide-op .chip{flex:none}
 .check.hide-op .t{flex:1;min-width:0;display:flex;flex-direction:column}.check.hide-op .t b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.check.hide-op .t small{color:var(--muted);font-size:12px}
 .check.hide-op .amt{flex:none;font-weight:600}
 

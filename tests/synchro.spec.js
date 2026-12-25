@@ -245,3 +245,62 @@ test("trois appareils, 90 modifications au hasard avec coupures : tous finissent
   const n = c.n; for (const p of ps) await passe(p); expect(c.n).toBe(n);
   for (const p of ps) sansErreur(p);
 });
+
+/* ---------- catégories fusionnées ---------- */
+const fusion = (p, ids, keep) => p.evaluate(([ids, keep]) => mergeCats(ids, keep), [ids, keep]);
+const catDe = (p, id) => p.evaluate(id => rawTx().find(t => t.id === id).cat, id);
+const existe = (p, id) => p.evaluate(id => !!cat(id), id);
+
+test("catégorie fusionnée ici, encore utilisée hors connexion là-bas : elle ne revient pas", async ({ browser }) => {
+  const c = nuage(), a = await appareil(browser, c, "A"), b = await appareil(browser, c, "B", { commence: false });
+  await ajoute(a, "x", 100, { cat: "c-shop" }); await active(a); await active(b);
+  await b.evaluate(() => { // hors connexion : une opération, un budget, une récurrence, un modèle et une sous-catégorie sur l'ancienne
+    S.meta.budgets.push({ id: "bb", cat: "c-shop", cur: "MAD", limit: 9000 });
+    S.meta.recurring.push({ id: "rr", t: "dep", amt: 5, acc: "a-mad", cat: "c-shop", note: "", unit: "m", every: 1, start: addDays(today(), 9), end: "", k: 0, mode: "manual" });
+    S.meta.templates.push({ id: "tt", name: "", t: "dep", amt: 5, acc: "a-mad", cat: "c-shop", note: "", tags: [] });
+    S.meta.categories.push({ id: "c-new", name: "Habits", kind: "dep", parent: "c-shop", icon: "📦", color: "#2a78d6" }); touch("meta"); });
+  await ajoute(b, "y", 50, { cat: "c-shop" });
+  await a.evaluate(() => { S.meta.budgets.push({ id: "ba", cat: "c-div", cur: "MAD", limit: 1000 }); touch("meta"); });
+  await fusion(a, ["c-shop"], "c-div");
+  for (const p of [a, b, a, b]) await passe(p);
+  for (const p of [a, b]) {
+    expect(await existe(p, "c-shop")).toBe(false);
+    expect(await catDe(p, "x")).toBe("c-div"); expect(await catDe(p, "y")).toBe("c-div");
+    expect(await p.evaluate(() => [recOf("rr").cat, S.meta.templates[0].cat, cat("c-new").parent, S.meta.budgets.map(x => x.id).join()])).toEqual(["c-div", "c-div", "c-div", "ba"]);
+  }
+  await memeContenu(a, b);
+  const n = c.n; for (const p of [a, b, a, b]) await passe(p); expect(c.n).toBe(n);
+  sansErreur(a); sansErreur(b);
+});
+
+test("fusions croisées sur deux appareils : une seule catégorie reste, la même partout", async ({ browser }) => {
+  const c = nuage(), a = await appareil(browser, c, "A"), b = await appareil(browser, c, "B", { commence: false });
+  await ajoute(a, "x", 100, { cat: "c-shop" }); await ajoute(a, "y", 100, { cat: "c-lois" }); await active(a); await active(b);
+  await fusion(a, ["c-shop"], "c-lois"); await fusion(b, ["c-lois"], "c-shop");
+  for (const p of [a, b, a, b, a]) await passe(p);
+  for (const p of [a, b]) {
+    expect([await existe(p, "c-shop"), await existe(p, "c-lois")].filter(Boolean).length).toBe(1);
+    for (const id of ["x", "y"]) expect(await existe(p, await catDe(p, id))).toBe(true);
+  }
+  await memeContenu(a, b);
+  sansErreur(a); sansErreur(b);
+});
+
+test("fusion annulée après synchronisation, et appareil rattaché après la fusion", async ({ browser }) => {
+  const c = nuage(), a = await appareil(browser, c, "A"), b = await appareil(browser, c, "B", { commence: false }), d = await appareil(browser, c, "D");
+  await ajoute(a, "x", 100, { cat: "c-shop" }); await fusion(a, ["c-educ"], "c-div"); await active(a); await active(b);
+  // D a encore « Éducation », avec une opération : il rejoint après la fusion
+  await ajoute(d, "z", 7, { cat: "c-educ" });
+  await d.evaluate(() => { location.hash = "synchro"; }); await d.click('[data-act="sync-on"]'); await d.click('[data-act="sync-join"][data-v="merge"]');
+  await expect.poll(() => toast(d)).toContain("Synchronisation activée");
+  for (const p of [a, b, d]) await passe(p);
+  for (const p of [a, b, d]) { expect(await existe(p, "c-educ")).toBe(false); expect(await catDe(p, "z")).toBe("c-div"); }
+  // fusion puis retour en arrière
+  await a.evaluate(() => { window.avant = clone(S); mergeCats(["c-shop"], "c-div"); });
+  await passe(a); await passe(b); expect(await existe(b, "c-shop")).toBe(false);
+  await a.evaluate(() => { S = window.avant; touch(...docIds()); });
+  for (const p of [a, b, a, b, d]) await passe(p);
+  for (const p of [a, b, d]) { expect(await existe(p, "c-shop")).toBe(true); expect(await catDe(p, "x")).toBe("c-shop"); }
+  await memeContenu(a, b, d);
+  sansErreur(a); sansErreur(b); sansErreur(d);
+});

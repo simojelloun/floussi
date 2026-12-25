@@ -129,6 +129,8 @@ document.addEventListener("click", e => {
   else if (a === "cur-ops") curOps(el.dataset.c);
   else if (a === "hide-amt") { P.hideAmt = !P.hideAmt; savePrefs(); render(); const b = $("#view").querySelector(".eye-b"); if (b) b.focus(); announce(P.hideAmt ? L("Montants cachés") : L("Montants affichés")); }
   else if (a === "pins") openPins();
+  else if (a === "ban-accs") openBanAccs();
+  else if (a === "ban-all") { document.querySelectorAll('input[name="ban"]').forEach(x => x.checked = true); announce(L("Tous les comptes cochés")); }
   else if (a === "neg") { const inp = document.getElementById(el.dataset.for); if (inp) { const x = inp.value.trim().replace(/^−/, "-"); inp.value = x.startsWith("-") ? x.slice(1) : "-" + x; inp.dispatchEvent(new Event("input", {bubbles: true})); inp.focus(); announce(inp.value.startsWith("-") ? L("Montant négatif") : L("Montant positif")); } }
   else if (a === "calc") { readTx(); draft.calc = P.calc = !draft.calc; savePrefs(); renderTx("f-calc"); announce(draft.calc ? L("Calculette ouverte") : L("Calculette fermée")); }
   else if (a === "calc-k") calcKey(el.dataset.k);
@@ -189,6 +191,8 @@ document.addEventListener("click", e => {
   else if (a === "new-cat") openCat(null, el.dataset.k);
   else if (a === "new-subcat") { const p = cat(id); if (p) openCat(null, p.kind, p.id); }
   else if (a === "edit-cat") openCat(cat(id));
+  else if (a === "sim-cat") openCatSim(el.dataset.k);
+  else if (a === "merge-cat") openCatMerge(el.dataset.k, id);
   else if (a === "del-cat") { const c = cat(id); if (c) openCatDelete(c); }
   else if (a === "new-budget") { if (overLimit("bud", S.meta.budgets.length)) return; if (!cats("dep").length) return toast(L("Créez d'abord une catégorie de dépense.")); openBudget(); }
   else if (a === "edit-budget") openBudget(S.meta.budgets.find(b => b.id === id));
@@ -200,6 +204,7 @@ document.addEventListener("click", e => {
     const code = el.dataset.c; if (curUsed(code)) return err(L("Cette devise est utilisée par un compte, un budget ou un prêt."));
     confirmSheet(L("Supprimer cette devise ?"), L("Supprimer"), () => { S.meta.currencies = S.meta.currencies.filter(c => c.code !== code); touch("meta"); render(); toastDel(L("Devise supprimée")); });
   }
+  else if (a === "mp-csv") { const r = mpLast; mpLast = null; closeSheet(); if (r) openImport(r); }
   else if (a === "export") { if (!allTx().length) return toast(L("Aucune opération à exporter.")); offerFile("operations-" + today() + ".csv", csv(), L("Fichier CSV exporté")); }
   else if (a === "backup") doBackup();
   else if (a === "cloud-backup") doCloudBackup();
@@ -224,6 +229,7 @@ document.addEventListener("change", async e => {
   if (draft && (id === "f-split" || nm === "t" || nm === "mode" || id === "f-acc" || id === "f-to" || id === "f-rep" || id === "f-plan" || id === "f-repeat")) { readTx(); renderTx(id || (nm && document.querySelector(`input[name="${nm}"]:checked`)?.id)); return; }
   if (nm === "bk") { const p = e.target.value === "p"; $("#bk-p").hidden = !p; $("#bk-m").hidden = p; $("#f-lim-lab").textContent = p ? L("Plafond pour la période") : L("Plafond par mois"); }
   if (nm === "k") { const l = $("#f-acc-lab"); if (l) l.textContent = e.target.value === "lent" ? L("Compte d'où sort l'argent") : L("Compte où arrive l'argent"); }
+  if (id === "m-keep" || nm === "mc") { mergeSync(); return; }
   if (id === "ov-cur") { P.ovCur = e.target.value; savePrefs(); render(); announce(L("Vue d'ensemble en ") + plural(e.target.value)); return; }
   if (id === "fx-auto") { fxToggle(e.target.checked); return; }
   if (id === "base-cur") { setBase(e.target.value); return; }
@@ -264,7 +270,7 @@ document.addEventListener("change", async e => {
   }
   if (id === "mp-file" && e.target.files[0]) {
     const fs = [...e.target.files]; e.target.value = "";
-    try { if (!await mpFiles(fs)) toast(L("Ce fichier n'est pas un export CSV des transactions de Money Pro.")); } catch (x) { toast(L("Le fichier n'a pas pu être lu.")); }
+    try { await mpFiles(fs, true); } catch (x) { toast(L("Le fichier n'a pas pu être lu.")); }
   }
   if (impCtx && impCtx.mp) { if (id && /^mp-(cur-|acc-|cat-|keep$)/.test(id)) mpChange(e.target); return; }
   if (id === "backup-file" && e.target.files[0]) {
