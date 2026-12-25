@@ -155,16 +155,16 @@ npm run mettre-a-jour
 
 Pour essayer : activez les rappels, choisissez l'heure qui suit, et créez une échéance pour aujourd'hui. La première fois, le téléphone demande l'autorisation d'afficher des notifications.
 
-## 7 ter. Synchronisation entre appareils (CozyMoney Premium) : pas dans la version 1.0
+## 7 ter. Synchronisation entre appareils (CozyMoney Premium) : à partir de la version 1.1
 
 Réglages › **Synchronisation**. Chaque appareil dépose un fichier dans l'espace privé de l'utilisateur et lit ceux des autres : iCloud entre appareils Apple, dossier caché de Google Drive entre appareils Android. Aucun serveur à payer. Un iPhone et un Android ne se synchronisent pas entre eux.
 La fusion se fait opération par opération (`js/synchro.js`) ; le module natif est dans `plugins/floussi-sync`.
 
-**État** : le code est écrit, testé avec un espace en ligne simulé (`tests/synchro.spec.js`) et compilé à chaque pull request sur iPhone et Android. Il n'a **jamais tourné avec le vrai iCloud ni le vrai Google Drive**. Tant que le module natif n'est pas installé, l'appli cache le menu Synchronisation et n'en parle pas dans l'écran Premium : la version 1.0 n'est donc pas concernée.
+**État** : le code est écrit, testé avec un espace en ligne simulé (`tests/synchro.spec.js`) et compilé à chaque pull request sur iPhone et Android. Avec le vrai iCloud, un premier essai sur **un seul iPhone** (version TestFlight 1.0, build 7) a réussi le 24 décembre 2026 ; **l'essai entre deux appareils (C) reste à faire**. Il n'a **jamais tourné avec le vrai Google Drive** : l'étape E est nécessaire avant toute publication sur Google Play. La version 1.0 n'a pas ce module : sans lui, l'appli cache le menu Synchronisation et n'en parle pas dans l'écran Premium.
 
 ### A. L'essayer sur un Mac, sans rien publier
 
-Dans `mobile` : **`npm run avec-synchro`** installe le module, met les projets à jour et ajoute iCloud au projet iPhone (il faut que `npm run widget-ios` ait déjà été lancé une fois). **`npm run sans-synchro`** défait tout et revient au projet de la version 1.0.
+Dans `mobile` : depuis la 1.1, `npm install` installe déjà le module ; `avec-synchro` reste à lancer une fois par projet iPhone, car lui seul y ajoute iCloud. **`npm run avec-synchro`** installe le module, met les projets à jour et ajoute iCloud au projet iPhone (il faut que `npm run widget-ios` ait déjà été lancé une fois). **`npm run sans-synchro`** défait tout et revient au projet de la version 1.0.
 Ne construisez jamais l'archive de la 1.0 après `avec-synchro` sans avoir relancé `sans-synchro`.
 
 ### B. iPhone : réglages à faire une seule fois, avec le compte Apple qui signe l'appli
@@ -193,7 +193,7 @@ Le deuxième appareil doit aussi être autorisé par le compte développeur : br
 
 1. [CloudKit Console](https://icloud.developer.apple.com) › conteneur `iCloud.io.github.simojelloun.floussi` › **Deploy Schema Changes…** vers Production. TestFlight et l'App Store utilisent l'environnement de production : sans cette étape, la synchronisation échoue chez tous les utilisateurs. Les données des essais faits depuis Xcode (développement) ne passent pas en production.
 2. Refaites les essais 1 à 3 avec une version TestFlight.
-3. Dans le dépôt : remettre `"floussi-sync": "file:plugins/floussi-sync"` dans les dépendances de `mobile/package.json`, et remettre la synchronisation dans la politique de confidentialité, les conditions, la page d'aide, le README et les fiches des magasins. Les textes en 4 langues sont dans l'historique GitHub, juste avant leur retrait (commit `ee9fad8`). `node outils/verifier-stores.mjs` signale tout écart entre le module et ces textes.
+3. Le module est dans les dépendances de `mobile/package.json` et les textes en 4 langues l'annoncent. `node outils/verifier-stores.mjs` signale tout écart entre les deux. Ordre de mise en ligne : `PUBLICATION.md`, section 6 bis.
 4. App Store Connect › Confidentialité de l'app : a priori rien à ajouter, car les données restent dans l'iCloud privé de l'utilisateur et le développeur n'y a pas accès. À revérifier avec les questions d'Apple au moment de la mise à jour.
 
 **Règle Apple 4.10** : écrire « synchronisation entre vos appareils », jamais « stockage iCloud » comme argument de vente.

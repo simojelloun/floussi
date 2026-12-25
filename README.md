@@ -26,7 +26,7 @@ CozyMoney est une application web sans serveur ni compte à créer : les donnée
 - **Sauvegarde et restauration** complètes dans un fichier `.json`.
 - **Quatre langues** : français, anglais, espagnol et arabe, avec mise en page de droite à gauche pour l'arabe (Réglages › Apparence › Langue).
 - **Apparence** : thème clair, sombre ou automatique, style classique, verre liquide, Majorelle ou Ramadan, huit jeux de couleurs.
-- **Appli installée** : rappels en notification et widget.
+- **Appli installée** : rappels en notification, widget, et synchronisation entre appareils par le compte iCloud ou Google Drive de l'utilisateur (CozyMoney Premium).
 - **Accessibilité** : la navigation est pensée pour les lecteurs d'écran (NVDA, TalkBack, VoiceOver). Les gestes (balayer, glisser) ont tous une alternative par bouton. L'appli est structurée en titres et en listes, chaque élément porte une description parlée, les annonces sont vocales, les fenêtres retiennent le focus et chaque graphique a un équivalent textuel.
 - **Hors connexion** : une fois ouverte, l'appli fonctionne sans réseau et s'installe sur l'écran d'accueil.
 
@@ -62,7 +62,7 @@ Sur iPhone, ajoutez l'appli depuis l'adresse GitHub Pages dans Safari, et non de
 
 ## Où sont mes données ?
 
-Les données sont enregistrées **dans le navigateur de l'appareil** (`localStorage`). Elles ne sont envoyées à aucun serveur de CozyMoney. En conséquence :
+Les données sont enregistrées **dans le navigateur de l'appareil** (`localStorage`). Elles ne sont envoyées à aucun serveur de CozyMoney. Dans l'appli installée, elles peuvent passer par le compte iCloud ou Google Drive de l'utilisateur s'il active la synchronisation (CozyMoney Premium). Sur le web :
 
 - deux appareils n'ont pas les mêmes données. Pour passer de l'un à l'autre, utilisez **Réglages › Changer de téléphone** ;
 - effacer les données du navigateur efface aussi celles de CozyMoney. **Faites des sauvegardes régulières.**

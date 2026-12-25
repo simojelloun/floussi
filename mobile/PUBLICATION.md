@@ -36,7 +36,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
    - https://simojelloun.github.io/floussi/conditions.html
 3. **Fabriquer l'appli** (`NOTICE.md`), puis **la tester sur un vrai téléphone** : saisir une opération, fermer et rouvrir, Face ID, photo d'un ticket, sauvegarde, achat de test, « Restaurer mes achats ». Un plantage au premier lancement est le premier motif de refus.
 4. **iPhone, une seule fois dans Xcode** : glisser `ios/App/App/PrivacyInfo.xcprivacy` sur le dossier « App » (cocher la cible App) ; ajouter la capacité **In-App Purchase** ; vérifier que « iPad » est décoché dans General › Supported Destinations.
-5. **Synchronisation : pas dans la version 1.0.** Son module n'est pas installé, donc l'appli n'en parle nulle part. Pour l'ajouter dans une mise à jour, voir `NOTICE.md`, section 7 ter.
+5. **Synchronisation** (version 1.1) : l'essai entre deux appareils (`NOTICE.md`, section 7 ter, C) doit être réussi avant l'envoi. Chez Apple, l'espace iCloud et son schéma sont en production. Chez Google, l'étape E reste à faire avant toute publication sur Google Play.
 6. Créer les produits CozyMoney Premium (`NOTICE.md`, section 7) et **les joindre à la première version** : chez Apple, un achat intégré n'est examiné que s'il est envoyé avec une version de l'appli.
 7. Remplir les fiches (sections 3 à 6 ci-dessous), puis envoyer.
 
@@ -57,7 +57,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Annonces | Non, l'appli ne contient pas d'annonces |
 | Classification du contenu | Questionnaire : catégorie « Utilitaire, productivité… » ; « Non » à toutes les questions (violence, jeux d'argent, etc.) |
 | Public cible | **18 ans et plus** uniquement (évite les règles « Familles ») |
-| Sécurité des données | « Non » à « Votre appli collecte-t-elle ou partage-t-elle des données utilisateur ? ». Les achats sont traités par Google Play, pas par vous. La demande de cours des devises ne contient aucune donnée de l'utilisateur. |
+| Sécurité des données | « Non » à « Votre appli collecte-t-elle ou partage-t-elle des données utilisateur ? ». Les achats sont traités par Google Play, pas par vous. La synchronisation écrit dans le Google Drive de l'utilisateur, à sa demande, et vous n'y avez pas accès : relisez quand même la définition de « collecte » du formulaire au moment de répondre. |
 | Fonctionnalités financières | « Mon appli ne propose aucune fonctionnalité financière » : CozyMoney ne prête pas, ne détient pas d'argent, ne fait pas de paiement, ne conseille pas de placement. C'est un carnet de suivi. |
 | Applications gouvernementales, santé, actualités | Non |
 | Catégorie | Finance |
@@ -71,7 +71,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Catégorie | Finance (secondaire : Productivité) |
 | URL de la politique de confidentialité | https://simojelloun.github.io/floussi/confidentialite.html |
 | URL d'assistance | https://simojelloun.github.io/floussi/support.html |
-| Confidentialité de l'app | « Aucune donnée collectée » : tout reste sur l'appareil, et la demande de cours des devises ne contient aucune donnée de l'utilisateur |
+| Confidentialité de l'app | « Aucune donnée collectée » : la synchronisation utilise la base iCloud privée de l'utilisateur, à laquelle vous n'avez pas accès, et la demande de cours des devises ne contient aucune donnée de l'utilisateur |
 | Classification par âge | « Non » ou « Aucun » partout → 4+ |
 | Droits sur le contenu | Ne contient pas de contenu tiers |
 | Chiffrement (conformité à l'exportation) | Aucun chiffrement propre (déjà déclaré dans l'appli) |
@@ -83,7 +83,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 **Notes pour l'équipe de vérification (à coller en anglais dans « App Review Information › Notes »)**
 
 ```
-CozyMoney is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. One exception: the app downloads exchange rates once a day from frankfurter.dev, limited to two official sources that allow reuse with attribution, both credited in Settings › Currencies and rates: ECB statistics and nbp.pl, shown with the date of the data and a note that they are converted by the app (the request contains no user data).
+CozyMoney is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. Two exceptions: Premium users can turn on sync, off by default, through their own private iCloud database (CloudKit), to which we have no access; and the app downloads exchange rates once a day from frankfurter.dev, limited to two official sources that allow reuse with attribution, both credited in Settings › Currencies and rates: ECB statistics and nbp.pl, shown with the date of the data and a note that they are converted by the app (the request contains no user data).
 
 HOW TO TEST
 - On first launch the app opens in "Exemple" (demo) mode with sample data, so every screen has content. Tap "Commencer avec mes comptes" on the Home banner, then enter a currency and two balances (they can be left empty) to start with your own data.
@@ -99,7 +99,11 @@ IN-APP PURCHASES
 - Paywall: Settings > CozyMoney Premium. It shows price, period, auto-renewal terms, "Restaurer mes achats" (Restore purchases), Terms of Use (Apple standard EULA) and Privacy Policy links.
 - The free version stays fully usable (unlimited transactions, 3 accounts, 2 currencies, 3 budgets, 1 daret).
 
+SYNC (NEW IN 1.1, PREMIUM, OPTIONAL)
+- Settings > Synchronisation > "Activer la synchronisation", on each device signed in to the same iCloud account. Off by default. The online copy can be deleted from the same screen.
+
 PERMISSIONS
+- Notifications: optional reminders before due dates. The first-launch screen has a switch for them; the system prompt appears only if it is left on, and the app works the same if refused.
 - Camera / Photos: only to attach a receipt photo to a transaction (new transaction > "Plus d'options").
 - Face ID: optional app lock (Settings > Verrouillage).
 ```
@@ -148,7 +152,7 @@ PENSÉ POUR LA VIE DE TOUS LES JOURS
 • Français, anglais, espagnol et arabe
 
 COZYMONEY PREMIUM (FACULTATIF)
-CozyMoney est gratuit. CozyMoney Premium ajoute les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions, les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, les photos de tickets et la personnalisation (couleurs, styles Verre liquide, Majorelle et Ramadan). Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
+CozyMoney est gratuit. CozyMoney Premium ajoute la synchronisation entre vos appareils, les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions, les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, les photos de tickets et la personnalisation (couleurs, styles Verre liquide, Majorelle et Ramadan). Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
 
 CozyMoney est un outil de suivi personnel. Ce n'est ni une banque, ni un service de prêt, ni un conseil financier : l'appli ne détient pas d'argent et ne fait aucun paiement.
 
@@ -202,13 +206,39 @@ MADE FOR EVERYDAY LIFE
 • French, English, Spanish and Arabic
 
 COZYMONEY PREMIUM (OPTIONAL)
-CozyMoney is free. CozyMoney Premium adds advanced statistics, detailed analysis, printable reports, forecasts, unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt photos and personalization (colors, Liquid glass, Majorelle and Ramadan styles). Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
+CozyMoney is free. CozyMoney Premium adds sync across your devices, advanced statistics, detailed analysis, printable reports, forecasts, unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt photos and personalization (colors, Liquid glass, Majorelle and Ramadan styles). Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
 
 CozyMoney is a personal tracking tool. It is not a bank, a lending service or financial advice: the app holds no money and makes no payments.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 ```
+
+## 6 bis. Version 1.1
+
+**Nouveautés de cette version (français)**
+
+```
+• Synchronisation entre vos appareils (CozyMoney Premium) : retrouvez les mêmes comptes sur vos appareils Apple connectés au même compte iCloud. Désactivée par défaut : Réglages › Synchronisation.
+• Rappels : au premier lancement, l'appli propose de vous prévenir avant vos échéances.
+• Corrections et améliorations, grâce à vos retours.
+```
+
+**What's New (anglais)**
+
+```
+• Sync across your devices (CozyMoney Premium): find the same accounts on your Apple devices signed in to the same iCloud account. Off by default: Settings › Sync.
+• Reminders: on first launch, the app offers to notify you before due dates.
+• Fixes and improvements, thanks to your feedback.
+```
+
+Complétez la dernière ligne avec les corrections réellement incluses.
+
+**Ordre à suivre**
+
+1. Essai réussi entre deux appareils avec une version TestFlight (`NOTICE.md`, section 7 ter, C), corrections retenues intégrées, version 1.0 validée par Apple.
+2. Envoi de la build 1.1, puis de la fiche (descriptions, nouveautés, notes de vérification). Choisir la **publication manuelle**.
+3. Quand Apple a accepté la 1.1, et juste avant de la publier : mettre en ligne la politique de confidentialité, les conditions, la page d'aide et les textes de cette branche, avec leur date du jour, et changer `VERSION` dans `sw.js`. Ces pages ne doivent pas annoncer la synchronisation plus tôt.
 
 ## 7. Pièges à éviter dans les fiches
 
