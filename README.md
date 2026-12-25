@@ -53,6 +53,7 @@ git push -u origin main
 
 - **Android (Chrome)** : ouvrez l'adresse de l'appli, puis menu ⋮ › **Installer l'application** (ou **Ajouter à l'écran d'accueil**).
 - **iPhone (Safari)** : ouvrez l'adresse, puis bouton Partager › **Sur l'écran d'accueil**.
+- **iPad (Safari)** : même geste que sur iPhone. Sur grand écran, les onglets passent sur le côté et, en paysage, le contenu s'affiche en deux colonnes.
 
 L'appli s'ouvre alors en plein écran, avec son icône, comme une application classique.
 

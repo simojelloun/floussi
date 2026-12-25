@@ -25,9 +25,9 @@ function forecast(hz) {
 /* Accueil : les prévisions tiennent sur une ligne, à déplier ; ouvertes d'office quand un compte va passer en négatif */
 function fcFold(fold) {
   const body = keptTx().length || S.meta.recurring.length ? fcBlock() : ""; if (!body) return "";
-  if (!isPro()) return fold("fc", L("Prévisions"), `<span class="pro-badge">Premium</span>`, body, false);
+  if (!isPro()) return fold(bigKey("fc"), L("Prévisions"), `<span class="pro-badge">Premium</span>`, body, isBig());
   const hz = fcH === "eom" ? lastDay(today().slice(0, 7)) : ymd(new Date(Date.now() + 30 * 864e5)), f = forecast(hz), c = usedCurs().includes(base()) ? base() : usedCurs()[0], neg = Object.keys(f.neg).length > 0;
-  return fold("fc", L("Prévisions"), neg ? `<span class="state crit">${L("Attention")}</span>` : `<span class="num">${fmtH(S.meta.accounts.filter(a => a.cur === c).reduce((x, a) => x + f.end[a.id], 0), c)}</span>`, body, neg);
+  return fold(bigKey("fc"), L("Prévisions"), neg ? `<span class="state crit">${L("Attention")}</span>` : `<span class="num">${fmtH(S.meta.accounts.filter(a => a.cur === c).reduce((x, a) => x + f.end[a.id], 0), c)}</span>`, body, neg || isBig());
 }
 function fcBlock() {
   if (!S.meta.accounts.length) return "";
