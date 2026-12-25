@@ -49,6 +49,9 @@ test("le widget reçoit le solde par devise, traduit et masqué si un code est a
   await expect.poll(async () => (await resume(page)).hidden).toBe(true);
   r = await resume(page);
   expect(r.lines).toBeUndefined();
+  expect(r.budget).toBeUndefined();
+  expect(r.due).toBeUndefined();
+  expect(r.goal).toBeUndefined();
   expect(r.note).toContain("code");
   sansErreur(page);
 });
@@ -77,5 +80,40 @@ test("appli lancée par le widget : la saisie s'ouvre au démarrage", async ({ p
   await natif(page, "floussi://depense");
   await expect(page.locator("#wrap")).toBeVisible();
   await expect(page.locator("#f-t-dep")).toBeChecked();
+  sansErreur(page);
+});
+
+test("grand widget : budget du mois, échéances à venir et objectif d'épargne", async ({ page }) => {
+  await natif(page);
+  await commencer(page);
+  const c = await page.evaluate(() => {
+    const a = S.meta.accounts[0], c = a.cur, d = today();
+    S.meta.budgets.push({id: "b-w", cat: "", cur: c, limit: 100000});
+    S.meta.recurring.push({id: "r-w", t: "dep", acc: a.id, cat: S.meta.categories.find(k => k.kind === "dep").id, amt: 35000, note: "Loyer", unit: "m", every: 1, start: addDays(d, 3), end: "", k: 0, mode: "manual", paused: false});
+    const s = S.meta.accounts.find(x => x.id !== a.id && x.cur === c) || a;
+    S.meta.goals = [{id: "g-w", name: "Istanbul", icon: "✈️", target: 1000000, date: addDays(d, 200), acc: s.id, start: 620000, created: d}];
+    localSave(); widgetSave(true); return c;
+  });
+  await expect.poll(async () => (await resume(page) || {}).v).toBe(2);
+  const r = await resume(page);
+  const dep = await page.evaluate(c => monthFlows(today().slice(0, 7), curF(c)).dep, c);
+  expect(r.budget.pct).toBe(Math.round(dep / 1000));
+  expect(r.budget.of).toContain("1");
+  expect(r.month.dep.startsWith("−")).toBe(true);
+  expect(r.addRev).toBe("+ Revenu");
+  expect(r.goal).toMatchObject({name: "Istanbul", pct: 62});
+  expect(r.goal.line).toContain("sur");
+  expect(r.due.items.length).toBeGreaterThan(0);
+  expect(r.due.items.length).toBeLessThanOrEqual(3);
+  expect(r.due.next).toContain(" : ");
+  sansErreur(page);
+});
+
+test("les lignes du grand widget ouvrent l'écran correspondant", async ({ page }) => {
+  await natif(page);
+  await page.evaluate(() => __ls.appUrlOpen.forEach(f => f({url: "floussi://budgets"})));
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe("#budgets");
+  await page.evaluate(() => __ls.appUrlOpen.forEach(f => f({url: "floussi://revenu"})));
+  await expect(page.locator("#wrap")).toBeVisible();
   sansErreur(page);
 });

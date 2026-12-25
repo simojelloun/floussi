@@ -21,7 +21,7 @@ for (const [nom, taille] of [["paysage", PAYSAGE], ["portrait", PORTRAIT], ["iPa
 
 test("iPad : deux colonnes en paysage, une seule en portrait, et retour", async ({ page }) => {
   await page.setViewportSize(PAYSAGE); await ouvrir(page);
-  const cote = async () => { const a = await page.locator("#view .ledger").boundingBox(), b = await page.locator('#view [data-fold^="goals"]').boundingBox(); return a && b && b.x > a.x + a.width; }; // null : l'écran se redessine, poll réessaie
+  const cote = async () => { const a = await page.locator("#view .ledger").boundingBox(), b = await page.locator('#view [data-fold^="goals"]').boundingBox(); return !!a && !!b && b.x > a.x + a.width; };
   await expect.poll(cote).toBe(true);
   await expect(page.locator('#view [data-fold="goals-big"]')).toHaveAttribute("open", "");
   await page.setViewportSize(PORTRAIT);

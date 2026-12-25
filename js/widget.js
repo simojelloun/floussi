@@ -7,14 +7,45 @@
 const WIDGET_FILE = "floussi/widget.json";
 function widgetData() {
   const t = curTheme();
-  const w = {v: 1, at: Date.now(), rtl: LANG === "ar", accent: t.l[0],
-    title: L("Solde"), add: L("+ Dépense"), open: L("Ouvrir CozyMoney")};
+  const w = {v: 2, at: Date.now(), rtl: LANG === "ar", accent: t.l[0],
+    title: L("Solde"), add: L("+ Dépense"), addRev: L("+ Revenu"), open: L("Ouvrir CozyMoney")};
   if (demo || !S) return {...w, hidden: true, note: L("Ouvrir CozyMoney")};
-  // code de verrouillage activé : le solde ne doit pas être lisible sur l'écran d'accueil
+  // code de verrouillage activé : aucun montant ne doit être lisible sur l'écran d'accueil ni l'écran verrouillé
   if (LOCK()) return {...w, hidden: true, note: L("Solde masqué : code activé")};
   const lines = usedCurs().slice(0, 3).map(c => ({cur: c, amount: fmt(S.meta.accounts.filter(a => a.cur === c).reduce((s, a) => s + balance(a), 0), c)}));
-  const ym = today().slice(0, 7), c0 = lines.length ? lines[0].cur : base();
-  return {...w, hidden: false, lines, note: L("Dépenses du mois ") + "−" + fmt(monthFlows(ym, curF(c0)).dep, c0)};
+  const ym = today().slice(0, 7), c0 = lines.length ? lines[0].cur : base(), f = monthFlows(ym, curF(c0));
+  return {...w, hidden: false, lines, note: L("Dépenses du mois ") + "−" + fmt(f.dep, c0),
+    month: {rev: "+" + fmt(f.rev, c0), dep: "−" + fmt(f.dep, c0), depLabel: L("Dépensé ce mois"), depAmt: fmt(f.dep, c0)},
+    budget: widgetBudget(c0, ym), due: widgetDue(), goal: widgetGoal(),
+    txt: {budget: L("Budget du mois"), noBudget: L("Aucun budget"), due: L("À venir"), noDue: L("Rien à payer dans les 30 jours")}};
+}
+/* budget du mois de la devise principale : « Toutes les dépenses » s'il existe, sinon la somme des budgets des catégories principales */
+function widgetBudget(c, ym) {
+  const bs = S.meta.budgets.filter(b => b.cur === c && !b.per && budLive(b, ym));
+  const all = bs.find(b => !b.cat), top = bs.filter(b => { const k = cat(b.cat); return k && !k.parent; });
+  const pick = all ? [all] : top; if (!pick.length) return null;
+  let spent = 0, lim = 0; for (const b of pick) { const st = budgetState(b, ym); spent += st.spent; lim += st.lim; }
+  if (!lim) return null;
+  const r = spent / lim;
+  return {r: Math.round(Math.min(1, r) * 100) / 100, pct: Math.round(r * 100), state: r > 1 ? "crit" : r >= .8 ? "warn" : "",
+    spent: Lf("Dépensé {n}", {n: fmt(spent, c)}), of: Lf("sur {n}", {n: fmt(lim, c)}),
+    rest: spent > lim ? Lf("Dépassé de {n}", {n: fmt(spent - lim, c)}) : Lf("Reste {n}", {n: fmt(lim - spent, c)})};
+}
+/* échéances : retards d'abord, puis les 30 prochains jours (paiements prévus, prêts, daret) */
+function widgetDue() {
+  const t0 = today(), D = new Intl.DateTimeFormat(LOCALE, {day: "numeric", month: "short"});
+  const day = d => { const [y, m, x] = d.split("-").map(Number); return D.format(new Date(y, m - 1, x)); };
+  const when = d => { const n = Math.round(dayN(d) - dayN(t0)); return n < 0 ? L("en retard") : n === 0 ? L("aujourd'hui") : n === 1 ? L("demain") : Lf("dans {n} jours", {n}); };
+  const raw = [...overdue().map(x => ({...x, late: true})), ...upcoming(30, true)].slice(0, 3);
+  const items = raw.map(x => ({title: String(x.title), date: x.late ? L("En retard") : day(x.date), amount: String(x.amt || ""), late: !!x.late}));
+  return {items, next: raw.length ? Lf("{t} : {w}", {t: raw[0].title, w: raw[0].late ? L("en retard") : when(raw[0].date)}) : ""};
+}
+/* premier objectif d'épargne pas encore atteint */
+function widgetGoal() {
+  const g = GOALS().find(g => !goalState(g).done); if (!g) return null;
+  const s = goalState(g), c = goalCur(g);
+  return {name: g.name, label: Lf("Objectif : {n}", {n: g.name}), r: Math.round(s.r * 100) / 100, pct: Math.round(s.r * 100),
+    line: Lf("{a} sur {b}", {a: fmt(s.saved, c), b: fmt(g.target, c)}) + " · " + s.label.toLowerCase()};
 }
 let wT;
 function widgetSave(now) {
@@ -28,7 +59,10 @@ function widgetOpen(url) {
   const m = /^floussi:\/\/(\w+)/i.exec(url || ""); if (!m) return false;
   const now = Date.now(); if (wLast.u === url && now - wLast.at < 2500) return true; // même ouverture signalée deux fois
   wLast = {u: url, at: now};
-  const k = {depense: "dep", revenu: "rev"}[m[1].toLowerCase()];
+  const w = m[1].toLowerCase(), k = {depense: "dep", revenu: "rev"}[w];
+  // lignes du grand widget : budgets et objectifs, échéances (accueil)
+  const view = {budgets: "budgets", objectifs: "budgets", echeances: "accueil", accueil: "accueil"}[w];
+  if (view) { const go = () => { if (!$("#wrap").hidden) closeSheet(); location.hash = view; }; if (locked) afterUnlock.push(go); else setTimeout(go, 60); return true; }
   if (!k) return true;
   const go = () => { if (!$("#wrap").hidden) closeSheet(); openTx(null, k); };
   if (locked) afterUnlock.push(go); else setTimeout(go, 60);
