@@ -23,13 +23,13 @@ function forecast(hz) {
   return {start, end: bal, ev, neg};
 }
 /* Prévision complète : ce qui est déjà prévu (forecast), plus ce que l'IA apprend des habitudes (habitudes.js).
-   P.fcIA === false : l'utilisateur n'a voulu garder que ce qui est déjà prévu. */
+   Réservée à Premium : sans lui, l'IA ne s'exécute pas. P.fcIA === false : l'utilisateur n'a voulu garder que ce qui est déjà prévu. */
 /* montant estimé : arrondi à l'unité (des centimes feraient croire à une précision que l'estimation n'a pas) et isolé, pour rester lisible dans une phrase en arabe */
 const fcAbout = (v, c) => "\u2068" + fmt(Math.round(v / 100) * 100, c).replace(/[.,]00(?!\d)/, "") + "\u2069";
 const fcIA = () => P.fcIA !== false;
 const fcHz = () => fcH === "eom" ? lastDay(today().slice(0, 7)) : addDays(today(), 30);
 function smartForecast(hz) {
-  const f = forecast(hz), t = today(); if (!fcIA() || hz <= t) return {...f, ia: null};
+  const f = forecast(hz), t = today(); if (!isPro() || !fcIA() || hz <= t) return {...f, ia: null};
   const ia = habits(hz, f.ev), ev = [...f.ev, ...ia.regs].sort((a, b) => a.date.localeCompare(b.date)); if (!ia.regs.length && !Object.keys(ia.cur).length) return {...f, ia};
   const bal = {...f.start}, neg = {...f.neg}, add = (id, v) => { if (bal[id] != null) bal[id] += v; };
   /* jour par jour : les dépenses du quotidien sont réparties sur les comptes habituels */

@@ -89,9 +89,9 @@ test("rien ne sort de l'appareil pendant le calcul", async ({ page }) => {
   expect(envois.filter(u => !u.startsWith("http://localhost"))).toEqual([]);
 });
 
-test("gratuit : les chiffres restent réservés à Premium", async ({ page }) => {
+test("gratuit : l'IA est réservée à Premium", async ({ page }) => {
   await ouvrir(page, "fr", { wp: "" }); await commencer(page); await remplir(page, 200); await voir(page);
-  await expect(page.locator("#fc-ia")).toHaveCount(0);
+  await expect(page.locator("#fc-ia")).toHaveCount(0); expect(await page.evaluate(() => [hbMemo, smartForecast(addDays(today(), 30)).ia])).toEqual([null, null]); // l'IA ne s'exécute pas
   await expect(page.locator('#view [data-fold="fc"]')).toContainText("Une IA, sur votre appareil");
   sansErreur(page);
 });
