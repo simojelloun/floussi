@@ -133,7 +133,7 @@ SUIVEZ TOUT, SIMPLEMENT
 • Dépenses prévisionnelles : notez-les à l'avance, marquez-les payées le moment venu
 • Rappels en notification avant les échéances
 • Widget : votre solde sur l'écran d'accueil
-• Import et export CSV
+• Import et export CSV, avec reprise de vos comptes depuis une autre appli
 
 COMPRENEZ OÙ PART VOTRE ARGENT
 • Statistiques par catégorie avec pourcentages
@@ -187,7 +187,7 @@ TRACK EVERYTHING, SIMPLY
 • Planned expenses: note them ahead, mark them paid when the time comes
 • Reminder notifications before due dates
 • Widget: your balance on the home screen
-• CSV import and export
+• CSV import and export, including moving your accounts from another app
 
 UNDERSTAND WHERE YOUR MONEY GOES
 • Statistics by category with percentages

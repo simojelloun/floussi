@@ -259,9 +259,14 @@ document.addEventListener("change", async e => {
   }
   if (id === "csv-file" && e.target.files[0]) {
     const f = e.target.files[0]; e.target.value = "";
-    try { const rows = parseCSV(decodeText(await f.arrayBuffer())); if (rows.length < 1 || rows[0].length < 2) return toast(L("Ce fichier ne ressemble pas à un CSV : il faut au moins deux colonnes.")); if (!S.meta.accounts.length) return toast(L("Créez d'abord un compte.")); openImport(rows); }
+    try { if (await mpFiles([f])) return; const rows = parseCSV(decodeText(await f.arrayBuffer())); if (rows.length < 1 || rows[0].length < 2) return toast(L("Ce fichier ne ressemble pas à un CSV : il faut au moins deux colonnes.")); if (!S.meta.accounts.length) return toast(L("Créez d'abord un compte.")); openImport(rows); }
     catch (x) { toast(L("Le fichier n'a pas pu être lu.")); }
   }
+  if (id === "mp-file" && e.target.files[0]) {
+    const fs = [...e.target.files]; e.target.value = "";
+    try { if (!await mpFiles(fs)) toast(L("Ce fichier n'est pas un export CSV des transactions de Money Pro.")); } catch (x) { toast(L("Le fichier n'a pas pu être lu.")); }
+  }
+  if (impCtx && impCtx.mp) { if (id && /^mp-(cur|acc)-/.test(id)) mpChange(e.target); return; }
   if (id === "backup-file" && e.target.files[0]) {
     const f = e.target.files[0]; e.target.value = "";
     try { restoreBackup(JSON.parse(decodeText(await f.arrayBuffer()))); } catch (x) { toast(L("Ce fichier n'est pas une sauvegarde valide.")); }
