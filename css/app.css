@@ -321,7 +321,7 @@ fieldset > legend,.f > span,.f > label{font-size:12px;font-weight:600;color:var(
 .err:empty{display:none}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .actions .btn{flex:1}
-.mp-acc{display:block;margin:0}.mp-warn{color:var(--ink);border-inline-start:3px solid var(--accent);padding-inline-start:8px}
+.mp-acc{display:block;margin:0}.mp-cats summary{font-weight:600;cursor:pointer}.mp-warn{color:var(--ink);border-inline-start:3px solid var(--accent);padding-inline-start:8px}
 .imp-prev{font-size:13px;display:flex;flex-direction:column;gap:6px}
 .imp-prev li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-bottom:4px}
 .toast{position:fixed;left:16px;right:16px;width:fit-content;max-width:488px;margin-inline:auto;bottom:calc(164px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:13px;font-weight:500;z-index:20;text-align:center}.toast span{text-align:start}
