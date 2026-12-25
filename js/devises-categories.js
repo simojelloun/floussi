@@ -6,7 +6,9 @@ const DEF_CURS = [
   {code: "USD", name: L("Dollar américain"), plural: "dollars", sym: "$", rate: 9.3}
 ];
 const curOf = c => (S && S.meta.currencies.find(x => x.code === c)) || {code: c, name: c, plural: c, sym: c, rate: 1};
-const sym = c => curOf(c).sym;
+/* le symbole est écrit tel quel dans les pages (fmt) : on en retire tout ce qui pourrait y être lu comme du code */
+const symClean = s => String(s ?? "").replace(/[<>&"'`]/g, "").slice(0, 6);
+const sym = c => symClean(curOf(c).sym);
 const plural = c => L(curOf(c).plural);
 const base = () => S.meta.base;
 const conv = (v, from, to) => from === to ? v : Math.round(v * curOf(from).rate / curOf(to).rate);

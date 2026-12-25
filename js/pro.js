@@ -1,6 +1,6 @@
 "use strict";
 /* ================= CozyMoney Premium (abonnement, applis App Store et Google Play) =================
-   - Version web : tout est gratuit, isPro() vaut toujours vrai.
+   - Version web : version gratuite ; Premium s'ouvre avec un code d'accès personnel (P.wp, voir proCode()).
    - Version installée : l'abonnement est vérifié sur le téléphone par le module
      @capgo/native-purchases (StoreKit 2 / Google Play Billing), sans serveur.
      L'état est gardé dans les préférences (P.pro) pour fonctionner hors connexion.

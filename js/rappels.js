@@ -5,7 +5,7 @@
    remboursements de prêts, daret), le jour même et/ou la veille, à l'heure choisie.
    Réglages : P.notif (activé), P.notifH (heure, 9 par défaut), P.notifWhen ("day", "eve" ou "both"). */
 const LN = () => NP("LocalNotifications");
-const NOTIF_DAYS = 45, NOTIF_MAX = 60;  // iOS garde au plus 64 notifications programmées
+const NOTIF_DAYS = 45, NOTIF_MAX = 60, NOTIF_RELAY = 1;  // iOS garde au plus 64 notifications programmées
 const NOTIF_HOURS = [7, 8, 9, 10, 12, 14, 18, 19, 20, 21];
 let notifPerm = "", notifSig = "", notifT = 0;
 const notifH = () => NOTIF_HOURS.includes(P.notifH) ? P.notifH : 9;
@@ -13,9 +13,9 @@ const notifWhen = () => ["day", "eve", "both"].includes(P.notifWhen) ? P.notifWh
 const hourLabel = h => new Intl.DateTimeFormat(LOCALE, {hour: "numeric", minute: "2-digit"}).format(new Date(2000, 0, 1, h));
 
 /* échéances groupées par jour, d'aujourd'hui à NOTIF_DAYS jours (même calcul que « À venir » sur l'Accueil) */
-function notifItems() {
+function notifItems(days) {
   const t = tab; tab = "";  // darDue() filtre par compte sur l'écran Opérations : on veut tout
-  try { return upcoming(NOTIF_DAYS, true); } finally { tab = t; }
+  try { return upcoming(days || NOTIF_DAYS, true); } finally { tab = t; }
 }
 /* liste des notifications à programmer, à partir de maintenant */
 function notifPlan(now) {
@@ -32,7 +32,15 @@ function notifPlan(now) {
       out.push({id: Number(d.slice(2).replace(/-/g, "")) * 10 + (eve ? 1 : 0), at, date: d, title: (eve ? L("Demain") : L("Aujourd'hui")) + " · " + what, body});
     }
   }
-  return out.sort((a, b) => a.at - b.at).slice(0, NOTIF_MAX);
+  const plan = out.sort((a, b) => a.at - b.at).slice(0, NOTIF_MAX);
+  /* Le téléphone ne peut garder que les rappels des prochaines semaines, et la liste n'est refaite qu'à l'ouverture de l'appli.
+     S'il reste des échéances plus loin, un dernier rappel invite à rouvrir CozyMoney : sans lui, les rappels s'arrêteraient sans rien dire. */
+  const end = plan.length < out.length ? plan[plan.length - 1].date : addDays(ymd(now), NOTIF_DAYS);
+  if (notifItems(NOTIF_DAYS + 62).some(x => x.date > end)) {
+    const [y, m, j] = addDays(end, 1).split("-").map(Number);
+    plan.push({id: NOTIF_RELAY, at: new Date(y, m - 1, j, h, 0, 0), date: addDays(end, 1), title: "CozyMoney", body: L("Ouvrez CozyMoney pour continuer à recevoir les rappels de vos échéances.")});
+  }
+  return plan;
 }
 /* reprogramme tout (après chaque modification, au retour dans l'appli, au changement de réglage) */
 function notifSync(now) {

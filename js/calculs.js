@@ -42,14 +42,17 @@ function catOpts(kind, sel) {
   return cats(kind).filter(c => !c.parent).map(p => `<option value="${esc(p.id)}" ${p.id === sel ? "selected" : ""}>${esc(p.name)}</option>` +
     kids(p.id).map(c => `<option value="${esc(c.id)}" data-p="${esc(p.id)}" ${c.id === sel ? "selected" : ""}>${esc(p.name + " : " + c.name)}</option>`).join("")).join("");
 }
-function balance(a) {
+/* solde à une date : une opération datée dans le futur ne compte que le jour venu (d'ici là, elle est dans le solde prévisionnel) */
+function balAt(a, date) {
   let b = a.initial;
   for (const t of allTx()) {
+    if (t.date > date) continue;
     if (t.acc === a.id) b += isIn(t) ? t.amt : -t.amt;
     if (t.t === "vir" && t.to === a.id) b += (t.amtTo ?? t.amt);
   }
   return b;
 }
+const balance = a => balAt(a, today());
 function usedCurs() {
   const used = new Set(S.meta.accounts.map(a => a.cur));
   const l = S.meta.currencies.map(c => c.code).filter(c => used.has(c));

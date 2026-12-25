@@ -20,6 +20,7 @@ document.addEventListener("click", e => {
   if (a === "lock-erase") { try { localStorage.removeItem(LS); delete P.lock; savePrefs(); indexedDB.deleteDatabase("flousi"); } catch (x) {} return (NATIVE ? syForget().then(() => NFS.del("floussi/donnees.json")).then(() => NFS.del(WIDGET_FILE)).then(() => NFS.list("floussi/instantanes")).then(ls => Promise.all(ls.map(n => NFS.del("floussi/instantanes/" + n)))).then(() => NFS.list("floussi/photos")).then(ls => Promise.all(ls.map(n => NFS.del("floussi/photos/" + n)))) : Promise.resolve()).finally(() => location.reload()); }
   if (a === "pin-on" || a === "pin-change" || a === "pin-off") return openPin(a.slice(4));
   if (a === "lock-now") return showLock();
+  if (a === "copy-stop") { P.autoCopy = false; savePrefs(); closeSheet(); render(); return toast(L("Copie quotidienne désactivée. Les copies déjà rangées restent dans Fichiers : supprimez-les si vous le souhaitez.")); }
   if (a === "fc") { fcH = el.dataset.v; return render(); }
   if (a === "cal") openCal(el.dataset.for);
   else if (a === "cal-pick") pickDate(el.dataset.d);
@@ -313,5 +314,5 @@ document.addEventListener("keydown", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#phv") && !$("#phv").hidden) { e.preventDefault(); return closePhoto(); } if (e.key === "Escape" && !$("#wrap").hidden) closeSheet(); });
 window.addEventListener("beforeprint", () => document.documentElement.setAttribute("data-mode", "light"));
 window.addEventListener("afterprint", () => applyPrefs());
-document.addEventListener("visibilitychange", () => { if (!document.hidden && S) { if (lastAuto !== today() && runAuto()) render(); setTimeout(remindLate, 600); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S) { if (lastAuto !== today()) { runAuto(); render(); } setTimeout(remindLate, 600); } });
 window.addEventListener("hashchange", () => { closeSheet(); route(); });
