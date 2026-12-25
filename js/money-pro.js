@@ -148,7 +148,7 @@ function mpCur(s) {
 function openMoneyPro(files) {
   const d = mpRead(files); if (!d.ops.length && !d.accs.length) return toast(L("Aucune opération lisible dans ce fichier Money Pro."));
   const cur = {}; [...new Set(d.accs.map(a => a.sym))].forEach(s => { cur[s] = mpCur(s); });
-  impCtx = {mp: true, d, cur, to: {}}; d.accs.forEach((a, i) => { impCtx.to[i] = mpDefault(a); });
+  impCtx = {mp: true, d, cur, to: {}, keep: true}; d.accs.forEach((a, i) => { impCtx.to[i] = mpDefault(a); });
   renderMoneyPro();
 }
 const mpCode = a => impCtx.cur[a.sym].code;
@@ -203,6 +203,12 @@ function mpPlan() {
   out.over = isPro() ? "" : out.accs.length && S.meta.accounts.length + out.accs.length > FREE.acc ? "acc" : out.curs.length && S.meta.currencies.length + out.curs.length > FREE.cur ? "cur" : "";
   return out;
 }
+/* Ce que les opérations importées changent au solde d'aujourd'hui de chaque compte déjà présent (une opération datée dans le futur ne compte pas encore). */
+function mpDelta(r) {
+  const made = new Set(r.accs.map(a => a.id)), t0 = today(), d = {}, add = (id, v) => { if (!made.has(id)) d[id] = (d[id] || 0) + v; };
+  for (const t of r.txs) { if (t.date > t0) continue; add(t.acc, isIn(t) ? t.amt : -t.amt); if (t.t === "vir") add(t.to, t.amtTo ?? t.amt); }
+  return d;
+}
 /* calcule avec le carnet neuf si l'appli montre encore l'exemple, puis remet tout en place */
 function mpTry() {
   if (!demo) return mpPlan();
@@ -216,17 +222,22 @@ function mpSummary() {
     r.dup ? plur(r.dup, L("doublon déjà présent ignoré"), L("doublons déjà présents ignorés")) : "", r.skip ? plur(r.skip, L("opération laissée de côté"), L("opérations laissées de côté")) : "", d.bad ? plur(d.bad, L("ligne illisible ignorée"), L("lignes illisibles ignorées")) : ""].filter(Boolean);
   const warn = [off.length ? Lf("Le solde recalculé diffère de celui de Money Pro pour : {n}. Vérifiez que vous avez choisi tous les fichiers de l'export.", {n: off.join(", ")}) : "",
     r.noRate.length ? Lf("Cours à vérifier dans Réglages › Devises et cours après l'import : {n}.", {n: r.noRate.join(", ")}) : "",
+    ...Object.entries(demo ? {} : mpDelta(r)).filter(x => x[1] || impCtx.keep).map(([id, v]) => { const a = acc(id), b = balance(a);
+      return impCtx.keep || !v ? Lf("{n} : le solde reste {v}.", {n: a.name, v: fmt(b, a.cur)}) : Lf("{n} : le solde passera de {a} à {v}.", {n: a.name, a: fmt(b, a.cur), v: fmt(b + v, a.cur)}); }),
     r.over === "acc" ? L("La version gratuite garde 3 comptes au maximum. Pour les comptes en trop, choisissez « Ne pas importer » ou un compte existant.") : r.over === "cur" ? L("La version gratuite garde 2 devises au maximum. Choisissez « Ne pas importer » pour les comptes dans une autre devise.") : ""].filter(Boolean);
   return `<b>${n ? plur(n, L("opération prête à importer"), L("opérations prêtes à importer")) : L("Aucune opération à importer.")}</b>${n ? `<span>${esc(rangeShort(r.from, r.till))}</span>` : ""}${extra.length ? `<span>${esc(extra.join(", "))}.</span>` : ""}`
     + warn.map(w => `<span class="mp-warn">${esc(w)}</span>`).join("") + (r.over ? `<button type="button" class="btn ghost" data-act="pro" data-why="${r.over}">${L("Découvrir CozyMoney Premium")}</button>` : "");
 }
+const mpHasOld = () => !demo && Object.values(impCtx.to).some(v => v !== "new" && v !== "skip");
 function renderMoneyPro(focus) {
   const {d, cur: cu, to} = impCtx, ask = Object.keys(cu).filter(s => !cu[s].sure);
   const curSel = (s, i) => `<label class="f"><span>${s ? esc(Lf("Montants en « {s} »", {s})) : L("Montants sans symbole")}</span><select id="mp-cur-${i}" data-s="${esc(s)}">${curOptsAll(cu[s].code)}</select></label>`;
   const accSel = (a, i) => `<label class="f"><span>${esc(a.name)}<small class="hint mp-acc">${plur(a.n, L("opération"), L("opérations"))} · ${L("solde")} ${fmtB(a.run, mpCode(a))}</small></span><select id="mp-acc-${i}"><option value="new" ${to[i] === "new" ? "selected" : ""}>${L("Créer ce compte")}</option>${accOpts(to[i], mpSame(a))}<option value="skip" ${to[i] === "skip" ? "selected" : ""}>${L("Ne pas importer")}</option></select></label>`;
   openSheet(head(L("Importer depuis Money Pro")) + `<form novalidate>
     ${ask.length ? `<fieldset class="boxed"><legend>${L("Devises")}</legend><p class="hint" style="margin:0">${L("Money Pro n'indique que le symbole. Vérifiez la devise.")}</p>${ask.map(s => curSel(s, Object.keys(cu).indexOf(s))).join("")}</fieldset>` : ""}
-    <fieldset class="boxed"><legend>${L("Comptes")}</legend>${demo ? "" : `<p class="hint" style="margin:0">${L("Un compte créé reprend son solde de départ. Celui d'un compte existant ne change pas.")}</p>`}${d.accs.map(accSel).join("")}</fieldset>
+    <fieldset class="boxed"><legend>${L("Comptes")}</legend>${demo ? "" : `<p class="hint" style="margin:0">${L("Un compte créé reprend son solde de départ de Money Pro.")}</p>`}${d.accs.map(accSel).join("")}
+      <div id="mp-keep-w" ${mpHasOld() ? "" : "hidden"}><label class="check"><input type="checkbox" id="mp-keep" ${impCtx.keep ? "checked" : ""} aria-describedby="mp-keep-h"><span>${L("Garder le solde actuel de mes comptes existants")}</span></label>
+      <small class="hint" id="mp-keep-h">${L("Leur solde de départ est ajusté : l'historique importé s'ajoute sans changer ce que vous avez aujourd'hui. Décochez pour que les opérations importées modifient le solde.")}</small></div></fieldset>
     <div id="mp-sum" class="boxed imp-prev" aria-live="polite">${mpSummary()}</div>
     <div class="err" id="f-err" role="alert"></div>
     <div class="actions"><button type="button" class="btn ghost" data-act="close">${L("Annuler")}</button><button type="submit" class="btn">${L("Importer")}</button></div></form>`, doMoneyPro, focus || "#sheet-title");
@@ -237,7 +248,8 @@ function mpChange(el) {
     impCtx.cur[el.dataset.s].code = el.value; impCtx.d.accs.forEach((a, i) => { if (a.sym === el.dataset.s) impCtx.to[i] = mpDefault(a); });
     const top = $("#sheet").scrollTop; renderMoneyPro("#" + el.id); $("#sheet").scrollTop = top; return;
   }
-  impCtx.to[+el.id.slice(7)] = el.value; $("#mp-sum").innerHTML = mpSummary();
+  if (el.id === "mp-keep") impCtx.keep = el.checked; else impCtx.to[+el.id.slice(7)] = el.value;
+  $("#mp-keep-w").hidden = !mpHasOld(); $("#mp-sum").innerHTML = mpSummary();
 }
 function doMoneyPro() {
   const pre = mpTry();
@@ -247,6 +259,7 @@ function doMoneyPro() {
   if (demo) { S = mpBlank(); demo = false; }
   const r = mpPlan();
   S.meta.currencies.push(...r.curs); S.meta.accounts.push(...r.accs); S.meta.categories.push(...r.cats); r.txs.forEach(t => putTx(t));
+  if (impCtx.keep && !wasDemo) for (const [id, v] of Object.entries(mpDelta(r))) acc(id).initial -= v; /* le solde d'aujourd'hui des comptes déjà là ne bouge pas */
   if (wasDemo) { cur = base(); month = today().slice(0, 7); setPreset("month"); statAccs = null; opAcc = ""; savePrefs(); setSync(col ? "cloud" : "local"); }
   touch(...docIds()); closeSheet();
   if (wasDemo && tab !== "accueil") { location.hash = "accueil"; route(); } else render();

@@ -36,6 +36,8 @@ test("bouton Money Pro : comptes, soldes, virement entre devises, sous-catégori
   await page.setInputFiles("#mp-file", fichier(EXPORT + '\n1 Apr 2020 09:00:00,€10.00,Visa,,,€190.00,Food: Coffee , ,Expense,,,,'));
   await expect(page.locator("#mp-sum")).toContainText("1 opération prête à importer");
   await expect(page.locator("#mp-sum")).toContainText("6 doublons déjà présents ignorés");
+  await expect(page.locator("#mp-sum")).toContainText("Visa : le solde reste 200,00 €.");
+  await page.locator("#mp-keep").uncheck(); // l'export contient une opération plus récente que le carnet : elle doit compter
   await page.locator('#sheet button[type="submit"]').click();
   expect((await soldes(page)).Visa).toEqual([19000, "EUR"]);
   expect(await page.evaluate(() => S.meta.accounts.length)).toBe(avant + 2);
@@ -113,5 +115,40 @@ test("version gratuite : la limite de comptes est annoncée et rien n'est import
   await expect(page.locator("#mp-sum")).not.toContainText("au maximum");
   await page.locator('#sheet button[type="submit"]').click();
   await expect.poll(async () => (await etat())[0]).toBe(3);
+  sansErreur(page);
+});
+
+test("compte existant : le solde actuel est gardé (virement, opération future, annulation) ; décoché, l'historique s'ajoute", async ({ page }) => {
+  await ouvrir(page); await commencer(page);
+  await page.evaluate(() => { const a = S.meta.accounts.find(x => x.cur === "MAD"); a.name = "Courant"; a.initial = 500000; S.meta.accounts.push({id: "a-liv", name: "Livret", cur: "MAD", initial: 100000, color: "#2a78d6"}); touch("meta"); });
+  await donnees(page);
+  const an = new Date().getFullYear(), t = ["Date;Somme;Compte;Somme reçue;Vers;Solde;Catégorie;Description;Genre;Agent;Chèque;Classe",
+    "03/02/2020 09:15;0,00 MAD;Courant;;;1000,00 MAD;;;Solde d'ouverture;;;",
+    "04/02/2020 09:15;250,00 MAD;Courant;;;750,00 MAD;Alimentation;Marché;Dépense;;;",
+    "07/02/2020 10:00;200,00 MAD;Courant;200,00 MAD;Livret;550,00 MAD;;;Transfert d'argent;;;",
+    `01/01/${an + 1} 10:00;50,00 MAD;Courant;;;500,00 MAD;Alimentation;Plus tard;Dépense;;;`].join("\n");
+  const etat = () => page.evaluate(() => ["Courant", "Livret"].map(n => { const a = S.meta.accounts.find(x => x.name === n); return [balance(a), a.initial]; }).concat([[S.meta.accounts.length, allTx().length]]));
+  await page.setInputFiles("#mp-file", fichier(t));
+  await expect(page.locator("#mp-keep")).toBeChecked();
+  await expect(page.locator("#mp-sum")).toContainText("Courant : le solde reste 5 000,00 DH.");
+  await expect(page.locator("#mp-sum")).toContainText("Livret : le solde reste 1 000,00 DH.");
+  await page.locator("#mp-keep").uncheck();
+  await expect(page.locator("#mp-sum")).toContainText("Courant : le solde passera de 5 000,00 DH à 4 550,00 DH.");
+  await page.locator("#mp-keep").check();
+  await choisir(page, "mp-acc-1", "Créer ce compte"); await expect(page.locator("#mp-sum")).not.toContainText("Livret :");
+  await choisir(page, "mp-acc-0", "Créer ce compte"); await expect(page.locator("#mp-keep")).toBeHidden();
+  await choisir(page, "mp-acc-0", "Courant"); await choisir(page, "mp-acc-1", "Livret"); await expect(page.locator("#mp-keep")).toBeVisible();
+  const avant = await etat();
+  await page.locator('#sheet button[type="submit"]').click();
+  expect(await etat()).toEqual([[500000, 545000], [100000, 80000], [avant[2][0], 3]]);
+  await page.reload(); expect((await etat())[0]).toEqual([500000, 545000]);
+  // annuler remet aussi les soldes de départ ; sans la case, l'historique modifie le solde
+  await donnees(page); await page.evaluate(() => { removeTx(allTx().find(x => x.note === "Marché").id); touch(...docIds()); });
+  const sans = await etat(); expect(sans[0]).toEqual([525000, 545000]);
+  await page.setInputFiles("#mp-file", fichier(t)); await page.locator('#sheet button[type="submit"]').click();
+  expect((await etat())[0]).toEqual([525000, 570000]);
+  await page.click("#toast-undo"); expect(await etat()).toEqual(sans);
+  await page.setInputFiles("#mp-file", fichier(t)); await page.locator("#mp-keep").uncheck(); await page.locator('#sheet button[type="submit"]').click();
+  expect((await etat())[0]).toEqual([500000, 545000]);
   sansErreur(page);
 });
