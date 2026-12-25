@@ -1,6 +1,16 @@
-# Widget CozyMoney sur l'écran d'accueil
+# Widgets CozyMoney (écran d'accueil et écran verrouillé)
 
-Le widget affiche le **solde par devise** (jusqu'à 3) et les **dépenses du mois**, avec un bouton **« + Dépense »** qui ouvre directement la saisie d'une dépense.
+Depuis la version 1.1 :
+
+| Widget | iPhone | Android | Ce qu'il montre |
+|---|---|---|---|
+| CozyMoney, petit | oui | oui (taille par défaut) | solde, dépenses du mois, « + Dépense » |
+| CozyMoney, moyen | oui | oui (élargi) | solde (2 devises), budget du mois en barre, « + Dépense », « + Revenu » |
+| CozyMoney, grand | oui | oui (élargi et agrandi) | en plus : revenus et dépenses du mois, 3 prochaines échéances, premier objectif d'épargne |
+| Budget du mois, petit | oui | non | anneau du budget du mois et ce qu'il reste |
+| Écran verrouillé | iOS 16+ | non | rectangle : dépenses du mois et prochaine échéance ; en ligne : prochaine échéance ; rond : jauge du budget ; rond « + » : ajouter une dépense |
+
+Le budget du mois est le budget « Toutes les dépenses » de la devise principale s'il existe, sinon la somme des budgets des catégories principales. Les échéances : retards d'abord, puis les 30 prochains jours (paiements prévus, prêts, daret). Toucher le budget ou un objectif ouvre Budgets, les échéances ouvrent l'Accueil.
 
 - Les textes suivent la langue de l'appli (français, anglais, espagnol, arabe de droite à gauche) et le bouton prend la couleur choisie dans Réglages › Apparence.
 - **Si un code de verrouillage est activé, aucun montant n'est affiché** (« •••• » et « Solde masqué : code activé ») : le solde ne doit pas être lisible sur un téléphone verrouillé par CozyMoney. « + Dépense » reste disponible et passe par le code.
@@ -31,7 +41,7 @@ npm run widget-ios
 npm run ouvrir-ios
 ```
 
-`npm run widget-ios` (script `scripts/ajouter-widget-ios.rb`) ajoute au projet Xcode la cible **FloussiWidgetExtension**, le groupe d'applis `group.io.github.simojelloun.floussi` sur l'appli et sur le widget, et intègre le widget dans l'appli. On peut le relancer sans risque. Il ajoute aussi `PrivacyInfo.xcprivacy` à l'appli. Avec `FLOUSSI_TEAM=<Team ID> npm run widget-ios`, il règle en plus la Team des deux cibles (sinon, choisissez-la dans Xcode). Un compte développeur payant est nécessaire pour le groupe d'applis.
+`npm run widget-ios` (script `scripts/ajouter-widget-ios.rb`) ajoute au projet Xcode la cible **FloussiWidgetExtension**, le groupe d'applis `group.io.github.simojelloun.floussi` sur l'appli et sur le widget, et intègre le widget dans l'appli. On peut le relancer sans risque, et **il faut le relancer une fois pour la 1.1** : il remplace le point d'entrée des widgets et passe la cible du widget en iOS 16 (l'appli reste compatible iOS 15). Il ajoute aussi `PrivacyInfo.xcprivacy` à l'appli. Avec `FLOUSSI_TEAM=<Team ID> npm run widget-ios`, il règle en plus la Team des deux cibles (sinon, choisissez-la dans Xcode). Un compte développeur payant est nécessaire pour le groupe d'applis.
 
 Il reste à faire dans Xcode : **Signing & Capabilities** › choisir votre **Team** pour la cible **App**, puis pour **FloussiWidgetExtension** ; puis ▶ sur votre iPhone. Quittez l'appli une fois, puis appui long sur l'écran d'accueil › **+** › **CozyMoney**.
 

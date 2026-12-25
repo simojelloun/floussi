@@ -12,6 +12,8 @@ GROUPE  = "group.io.github.simojelloun.floussi"
 APP_ID  = "io.github.simojelloun.floussi"
 NOM     = "FloussiWidget"
 CIBLE   = "FloussiWidgetExtension"
+# Les widgets de l'écran verrouillé et les jauges demandent iOS 16 (l'appli elle-même reste compatible iOS 15).
+WIDGET_IOS = "16.0"
 RACINE  = File.expand_path("../ios/App", __dir__)
 PROJET  = File.join(RACINE, "App.xcodeproj")
 
@@ -37,16 +39,7 @@ def creer_widget(projet, app)
   # ----- Fichiers du widget -----
   dossier = File.join(RACINE, NOM)
   FileUtils.mkdir_p(dossier)
-  File.write(File.join(dossier, "#{NOM}Bundle.swift"), <<~SWIFT)
-    // Point d'entrée du widget CozyMoney (le widget lui-même est dans FloussiWidget.swift, recopié par « npm run mettre-a-jour »).
-    import SwiftUI
-    import WidgetKit
-
-    @main
-    struct FloussiWidgetBundle: WidgetBundle {
-        var body: some Widget { FloussiWidget() }
-    }
-  SWIFT
+  FileUtils.cp(File.expand_path("../natif/ios/FloussiWidget/#{NOM}Bundle.swift", __dir__), File.join(dossier, "#{NOM}Bundle.swift"))
   source = File.expand_path("../natif/ios/FloussiWidget/FloussiWidget.swift", __dir__)
   FileUtils.cp(source, File.join(dossier, "#{NOM}.swift"))
   File.write(File.join(dossier, "Info.plist"), <<~XML)
@@ -72,8 +65,7 @@ def creer_widget(projet, app)
   app.build_configurations.each { |c| c.build_settings["CODE_SIGN_ENTITLEMENTS"] = "App/App.entitlements" }
 
   # ----- Cible du widget -----
-  ios = app.build_configurations.first.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] || "15.0"
-  cible = projet.new_target(:app_extension, CIBLE, :ios, ios)
+  cible = projet.new_target(:app_extension, CIBLE, :ios, WIDGET_IOS)
   cible.product_reference.name = "#{CIBLE}.appex"
   groupe = projet.main_group.new_group(NOM, NOM)
   [ "#{NOM}Bundle.swift", "#{NOM}.swift" ].each { |f| cible.add_file_references([groupe.new_reference(f)]) }
@@ -122,6 +114,9 @@ else
   cible = creer_widget(projet, app)
   puts "iOS : cible #{CIBLE} ajoutée (groupe d'applis #{GROUPE} sur App et sur le widget)."
 end
+
+# ----- Version d'iOS minimum des widgets (aussi pour une cible créée avant la 1.1) -----
+cible.build_configurations.each { |c| c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = WIDGET_IOS }
 
 # ----- Manifeste de confidentialité (exigé par l'App Store) -----
 if File.exist?(File.join(RACINE, "App", "PrivacyInfo.xcprivacy"))
