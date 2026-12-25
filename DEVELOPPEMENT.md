@@ -70,6 +70,7 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 2. Écrire le code et les styles (`css/app.css`).
 3. Ajouter les textes dans `js/traductions.js`.
 4. Si de nouvelles données sont enregistrées : valeur par défaut dans `migrate()`.
+   Grand écran (iPad) : `cols(gauche, droite)` partage l'écran en deux colonnes dès 980 px de large et s'efface sur téléphone ; les règles sont à la fin de `css/app.css`, les mêmes seuils servent à `isBig()`. `tests/ipad.spec.js` vérifie que rien ne déborde.
 5. Ajouter un test dans `tests/` (copier un test existant).
    Une nouvelle liste dans `S.meta` s'ajoute aussi à `SY_ARR` (`js/synchro.js`), avec un identifiant par élément : sinon elle est synchronisée d'un bloc et deux ajouts simultanés s'écrasent.
 6. `npm test`, puis envoyer sur GitHub.
