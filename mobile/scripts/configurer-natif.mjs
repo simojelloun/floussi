@@ -130,7 +130,7 @@ if (existsSync(plist)) {
     }
   }
   // Le code du widget est copié dès que la cible « FloussiWidget » existe dans Xcode (étape à faire une fois, voir WIDGET.md).
-  if (existsSync("ios/App/FloussiWidget")) { copyFileSync("natif/ios/FloussiWidget/FloussiWidget.swift", "ios/App/FloussiWidget/FloussiWidget.swift"); console.log("iOS : code du widget copié dans ios/App/FloussiWidget/."); }
+  if (existsSync("ios/App/FloussiWidget")) { for (const f of ["FloussiWidget.swift", "FloussiWidgetBundle.swift"]) copyFileSync("natif/ios/FloussiWidget/" + f, "ios/App/FloussiWidget/" + f); console.log("iOS : code des widgets copié dans ios/App/FloussiWidget/."); }
   else console.log("iOS : pour le widget, lancez une fois « npm run widget-ios » (voir WIDGET.md).");
   // Déclaration de confidentialité d'Apple (aucune donnée collectée, aucun suivi).
   const pm = "ios/App/App/PrivacyInfo.xcprivacy";

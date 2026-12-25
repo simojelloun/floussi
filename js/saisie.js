@@ -249,7 +249,9 @@ function saveTx() {
   const ba = budAlert(bud0, d.date.slice(0, 7));
   if (repOn && !sid) return toast(Lf("Récurrence créée : l'échéance du {n} est à marquer « Payée » le moment venu.", {n: longDate(d.date)}));
   if (base0.plan && !d.id) return toast(L("Dépense prévisionnelle ajoutée : marquez-la « Payée » le moment venu."));
-  toast((d.id && !repOn ? L("Opération modifiée") : repOn ? L("Opération ajoutée et répétée ") + freqLabel({unit: d.rep[0], every: +d.rep.slice(1)}).toLowerCase() + (n ? ". " + plur(n, L("échéance passée ajoutée"), L("échéances passées ajoutées")) : "") : L("Opération ajoutée")) + ba);
+  /* datée dans le futur : elle n'entre dans le solde que ce jour-là (elle est déjà dans le solde prévisionnel) */
+  const fut = d.date > today() && !base0.plan ? " " + Lf("Elle comptera dans le solde le {n}.", {n: longDate(d.date)}) : "";
+  toast((d.id && !repOn ? L("Opération modifiée") : repOn ? L("Opération ajoutée et répétée ") + freqLabel({unit: d.rep[0], every: +d.rep.slice(1)}).toLowerCase() + (n ? ". " + plur(n, L("échéance passée ajoutée"), L("échéances passées ajoutées")) : "") : L("Opération ajoutée")) + fut + ba);
 }
 
 /* ---------- prêts ---------- */
@@ -489,7 +491,7 @@ function openCur(c) {
     <label class="check"><input type="checkbox" id="f-base"> <span>${L("En faire la devise de référence")}</span></label>`}
     <div class="err" id="f-err" role="alert"></div>
     <div class="actions">${c && !isB ? `<button type="button" class="btn danger" data-act="del-cur" data-c="${esc(c.code)}">${L("Supprimer")}</button>` : ""}<button type="submit" class="btn">${L("Enregistrer")}</button></div></form>`, () => {
-    const code = c ? c.code : $("#f-code").value.trim().toUpperCase(), name = $("#f-name").value.trim(), pl = $("#f-plural").value.trim() || name.toLowerCase(), sy = $("#f-sym").value.trim() || code;
+    const code = c ? c.code : $("#f-code").value.trim().toUpperCase(), name = $("#f-name").value.trim(), pl = $("#f-plural").value.trim() || name.toLowerCase(), sy = symClean($("#f-sym").value.trim()) || code;
     if (!c) {
       if (!/^[A-Z]{3}$/.test(code)) return err(L("Le code doit contenir trois lettres, par exemple GBP."), "f-code");
       if (S.meta.currencies.some(x => x.code === code)) return err(L("Cette devise existe déjà."), "f-code");

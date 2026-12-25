@@ -60,11 +60,11 @@ async function doBackup() {
 }
 function restoreBackup(obj) {
   const d = obj && obj.data;
-  if (!d || !d.meta || !d.months || !Array.isArray(d.meta.accounts)) return toast(L("Ce fichier n'est pas une sauvegarde de CozyMoney."));
-  const when = obj.exportedAt ? longDate(obj.exportedAt.slice(0, 10)) : L("date inconnue"), n = Object.values(d.months).reduce((s, m) => s + (m.items || []).length, 0);
+  if (!d || !d.meta || typeof d.meta !== "object" || !d.months || typeof d.months !== "object" || !Array.isArray(d.meta.accounts)) return toast(L("Ce fichier n'est pas une sauvegarde de CozyMoney."));
+  const when = obj.exportedAt ? longDate(obj.exportedAt.slice(0, 10)) : L("date inconnue"), n = Object.values(d.months).reduce((s, m) => s + (m && Array.isArray(m.items) ? m.items.length : 0), 0);
   confirmSheet(`${L("Remplacer toutes vos données actuelles par la sauvegarde du ")}${when} (${plur(d.meta.accounts.length, L("compte"), L("comptes"))}, ${plur(n, L("opération"), L("opérations"))}) ?${syOn() ? " " + L("Les données de vos autres appareils synchronisés seront remplacées aussi.") : ""}`, L("Restaurer"), () => {
     const old = Object.keys(S.months);
-    demo = false; S = {meta: migrate(d.meta), months: d.months};
+    demo = false; S = fixStore({meta: d.meta, months: d.months});
     old.forEach(m => { if (!S.months[m]) S.months[m] = {items: [], updatedAt: 0}; });
     if (obj.photos && typeof obj.photos === "object") Object.entries(obj.photos).forEach(([k, v]) => { if (typeof v === "string" && v.startsWith("data:image/")) { PHOTOS[k] = v; IDB.set("ph-" + k, v); NFS.write("floussi/photos/" + k + ".txt", v); } });
     touch(...docIds()); setSync(col ? "cloud" : "local"); runAuto(true); render(); toast(L("Sauvegarde restaurée"));

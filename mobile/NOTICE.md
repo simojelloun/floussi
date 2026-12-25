@@ -160,7 +160,7 @@ Pour essayer : activez les rappels, choisissez l'heure qui suit, et créez une �
 Réglages › **Synchronisation**. Chaque appareil dépose un fichier dans l'espace privé de l'utilisateur et lit ceux des autres : iCloud entre appareils Apple, dossier caché de Google Drive entre appareils Android. Aucun serveur à payer. Un iPhone et un Android ne se synchronisent pas entre eux.
 La fusion se fait opération par opération (`js/synchro.js`) ; le module natif est dans `plugins/floussi-sync`.
 
-**État** : le code est écrit, testé avec un espace en ligne simulé (`tests/synchro.spec.js`) et compilé à chaque pull request sur iPhone et Android. Avec le vrai iCloud, un premier essai sur **un seul iPhone** (version TestFlight 1.0, build 7) a réussi le 24 décembre 2026 ; **l'essai entre deux appareils (C) reste à faire**. Il n'a **jamais tourné avec le vrai Google Drive** : l'étape E est nécessaire avant toute publication sur Google Play. La version 1.0 n'a pas ce module : sans lui, l'appli cache le menu Synchronisation et n'en parle pas dans l'écran Premium.
+**État** : le code est écrit, testé avec un espace en ligne simulé (`tests/synchro.spec.js`) et compilé à chaque pull request sur iPhone et Android. Avec le vrai iCloud, l'essai sur un seul iPhone (TestFlight 1.0, build 7) a réussi le 24 décembre 2026, puis l'essai entre un iPhone et un Mac le 25 décembre. Les modifications hors connexion et la suppression (C, points 4 et 5) restent à confirmer. Il n'a **jamais tourné avec le vrai Google Drive** : l'étape E est nécessaire avant toute publication sur Google Play. La version 1.0 n'a pas ce module : sans lui, l'appli cache le menu Synchronisation et n'en parle pas dans l'écran Premium.
 
 ### A. L'essayer sur un Mac, sans rien publier
 

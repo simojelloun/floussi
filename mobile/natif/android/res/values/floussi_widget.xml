@@ -4,5 +4,7 @@
     <color name="floussi_widget_ink">#14202B</color>
     <color name="floussi_widget_muted">#5E6B78</color>
     <color name="floussi_widget_accent">#1D5FA6</color>
-    <string name="floussi_widget_description">Solde et ajout rapide d\'une dépense</string>
+    <color name="floussi_widget_track">#E3E9F0</color>
+    <color name="floussi_widget_soft">#E4EEF8</color>
+    <string name="floussi_widget_description">Solde, budget du mois, échéances et ajout rapide</string>
 </resources>
