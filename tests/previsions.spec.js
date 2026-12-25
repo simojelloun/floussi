@@ -3,13 +3,14 @@ const { test, expect } = require("@playwright/test");
 const { ouvrir, commencer, sansErreur } = require("./aide");
 
 /** Prévision à 20 jours du premier compte, après avoir préparé les données avec `prepare` (exécutée dans la page). */
-const prevoir = (page, prepare) => page.evaluate(src => {
-  const a = S.meta.accounts[0].id;
-  const rec = (id, j, plus) => ({id, t: "dep", amt: 10000, acc: a, cat: "c-log", note: id, unit: "m", every: 1, start: addDays(today(), j), end: "", k: 0, mode: "manual", paused: false, ...plus});
-  new Function("a", "rec", src)(a, rec); touch("meta");
+const prevoir = async (page, prepare) => {
+  await page.evaluate(() => { window.__a = S.meta.accounts[0].id;
+    window.__rec = (id, j, plus) => ({id, t: "dep", amt: 10000, acc: __a, cat: "c-log", note: id, unit: "m", every: 1, start: addDays(today(), j), end: "", k: 0, mode: "manual", paused: false, ...plus}); });
+  await page.evaluate(`(${prepare})(__a, __rec)`);
+  return page.evaluate(() => { const a = __a; touch("meta");
   const f = forecast(addDays(today(), 20));
-  return {fin: f.end[a], depart: f.start[a], ev: f.ev.map(e => [e.x.id, e.date === today() ? 0 : 1, !!e.late]), neg: Object.keys(f.neg).length};
-}, `(${prepare})(a, rec)`);
+  return {fin: f.end[a], depart: f.start[a], ev: f.ev.map(e => [e.x.id, e.date === today() ? 0 : 1, !!e.late]), neg: Object.keys(f.neg).length}; });
+};
 
 test("récurrente : une échéance ignorée ne compte plus, une échéance remise en impayée compte de nouveau", async ({ page }) => {
   await ouvrir(page); await commencer(page);

@@ -229,11 +229,6 @@ function budAlert(prev, ym) {
 }
 /* bilan mensuel */
 let bilM = today().slice(0, 7), bilMode = "m", bilY = +today().slice(0, 4), balMode = "acc";
-function balAt(a, date) {
-  let b = balance(a);
-  for (const t of allTx()) { if (t.date <= date) continue; if (t.acc === a.id) b -= isIn(t) ? t.amt : -t.amt; if (t.t === "vir" && t.to === a.id) b -= (t.amtTo ?? t.amt); }
-  return b;
-}
 function tagTotals(from, to, F) {
   const m = {};
   for (const t of allTx()) { if (t.date < from || t.date > to || !tagsOf(t).length) continue; const a = acc(t.acc); if (!F.has(a) || (t.t !== "dep" && t.t !== "rev")) continue;
@@ -765,8 +760,7 @@ function vOperations() {
 function accSpark(a, bal) {
   const t = today(), from = ymd(new Date(Date.now() - 29 * 864e5)), per = {};
   for (const x of allTx()) { if (x.date < from) continue; let dl = 0; if (x.acc === a.id) dl += isIn(x) ? x.amt : -x.amt; if (x.t === "vir" && x.to === a.id) dl += (x.amtTo ?? x.amt); if (dl) per[x.date] = (per[x.date] || 0) + dl; }
-  let v = bal; Object.keys(per).forEach(d => { if (d > t) v -= per[d]; });
-  const now = v, vals = []; let d = new Date();
+  let v = bal; const now = v, vals = []; let d = new Date();
   for (let i = 0; i < 30; i++) { vals.unshift(v); v -= per[ymd(d)] || 0; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1); }
   const lo = Math.min(...vals), hi = Math.max(...vals), sp = hi - lo || 1;
   const pts = vals.map((y, i) => (i / 29 * 100).toFixed(1) + "," + (26 - (y - lo) / sp * 22).toFixed(1)).join(" ");
