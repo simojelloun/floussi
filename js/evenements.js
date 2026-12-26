@@ -147,6 +147,11 @@ document.addEventListener("click", e => {
   else if (a === "yr-open") { yrY = el.dataset.y ? +el.dataset.y : yrDefault(); location.hash = "annee"; }
   else if (a === "yr-later") { P.yrSeen = yrDefault(); savePrefs(); render(); $("#title").focus(); }
   else if (a === "bil-year") { const ny = bilY + (+el.dataset.n); if (ny > +today().slice(0, 4)) return; bilY = ny; render(); announce(String(bilY)); }
+  else if (a === "cat-fold") { const o = catShut(id); catFold([id], o); render(); announce(catName(id) + " : " + (o ? L("sous-catégories affichées") : L("sous-catégories masquées"))); }
+  else if (a === "cat-fold-all") { const o = el.dataset.v === "open"; catFold(cats(catKind).filter(c => !c.parent && kids(c.id).length).map(c => c.id), o); render(); $("#view").querySelector('[data-act="cat-fold-all"]').focus({preventScroll: true}); announce(o ? L("sous-catégories affichées") : L("sous-catégories masquées")); }
+  else if (a === "cat-ops") catOps(id);
+  else if (a === "cat-ops-end") { catOpsEnd(); render(); $("#title").focus(); announce(plur(opsList().length, L("opération"), L("opérations"))); }
+  else if (a === "op-more") { const n = opMax; opMax += 300; render(); const r = $("#tx-list").querySelectorAll("[data-act=edit-tx]")[n]; if (r) r.focus({preventScroll: true}); }
   else if (a === "catkind") { catKind = el.dataset.v; render(); }
   else if (a === "grip") { if (!dgBlock) openCatOrder(id); }
   else if (a === "grip-acc") { if (!dgBlock) openAccOrder(id); }

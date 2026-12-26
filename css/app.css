@@ -385,6 +385,20 @@ li.sw.swiping > .row{border-radius:12px}
 .cats .cat-line{display:flex;align-items:center;gap:4px}
 .cats .cat-line .row{flex:1;min-width:0;border-bottom:1px solid var(--line)}
 .cats > li:last-child > .cat-line:only-child .row,.cats > li:last-child ul.sub > li:last-child .row{border-bottom:0}
+.cats .cat-line .row{grid-template-columns:auto 1fr}
+.cats.has-f > li > .cat-line > .row:first-child{margin-inline-start:38px}
+.cats.has-f ul.sub{margin-inline-start:18px;padding-inline-start:34px}
+.cat-f{width:34px;height:44px;flex:none;display:grid;place-items:center;color:var(--ink-2);border-radius:10px}
+.cat-f svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.cat-f[aria-expanded="false"] svg{transform:rotate(-90deg)}[dir="rtl"] .cat-f[aria-expanded="false"] svg{transform:rotate(90deg)}
+.cat-n{flex:none;min-width:44px;height:44px;padding:0 6px;display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;color:var(--accent);font-weight:700;font-size:14px;border-radius:10px}
+.cat-n .chev{color:inherit;font-size:18px;line-height:1}
+.cat-all{display:flex;justify-content:flex-end;margin:-6px 2px -8px}.cat-all .link{min-height:44px;padding:0 6px}
+.cat-head{display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;padding-block:10px;padding-inline-end:6px;border-color:color-mix(in srgb,var(--ac) 35%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--ac) 12%,var(--surface)),var(--surface) 70%)}
+.cat-head .t{min-width:0}.cat-head .t b{display:block;overflow-wrap:anywhere}.cat-head small{color:var(--muted);font-size:12px}
+.ch-tot{font-family:var(--display);font-size:18px;text-align:end}.ch-tot span{display:block}
+@media (max-width:370px){.ch-tot{grid-row:2;grid-column:2 / -1;text-align:start}.ch-tot span{display:inline-block;margin-inline-end:12px}}
+.ch-x{width:44px;height:44px;display:grid;place-items:center;color:var(--ink-2);border-radius:12px}.ch-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .drag{width:42px;height:42px;flex:none;display:grid;place-items:center;color:var(--muted);touch-action:none;cursor:grab;border-radius:12px}
 .drag svg{width:20px;height:20px;fill:currentColor}
 .drag:active{cursor:grabbing;background:var(--track)}
