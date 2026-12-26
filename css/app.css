@@ -409,6 +409,7 @@ li.sw.swiping > .row{border-radius:12px}
 .drag:active{cursor:grabbing;background:var(--track)}
 .accs > li:last-child .row{border-bottom:0}
 /* écran Comptes : un nom long passe sur deux lignes au lieu d'être coupé */
+.accs .cat-line .row{grid-template-columns:auto 1fr auto}
 .accs .row .t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .cats li.dragging{position:relative;z-index:6;background:var(--surface);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.2)}
 .cats li.dragging .row{border-bottom-color:transparent}
