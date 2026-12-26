@@ -55,9 +55,11 @@ $("#view").addEventListener("scroll", () => {
 let first = true;
 function route() {
   const h = location.hash.slice(1), next = TITLES[h] ? h : "accueil", changed = next !== tab;
+  if (changed && tab === "operations" && opCat) catOpsEnd(); /* le filtre par catégorie ne dure que le temps de la visite */
+  const back = changed && next === "categories" && tab === "operations" ? catTop : 0;
   if (changed) { tab = next; fsKey = ""; fabShow(); const v = $("#view"); v.scrollTop = 0; v.classList.add("enter"); clearTimeout(route.t); route.t = setTimeout(() => v.classList.remove("enter"), 700); }
-  render();
-  if (changed && !first) $("#title").focus();
+  render(); if (back) $("#view").scrollTop = back;
+  if (changed && !first) $("#title").focus({preventScroll: true});
   first = false;
 }
 
