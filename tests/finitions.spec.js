@@ -74,6 +74,9 @@ test("l'écran Comptes montre le solde de chaque compte, sans le solde de dépar
   await expect(li.first().locator(".amt")).not.toBeEmpty();
   await expect(page.locator(".accs")).not.toContainText("Solde de départ");
   for (const b of await li.locator(".row").all()) expect(await b.getAttribute("aria-label")).not.toContain("solde de départ");
+  // le montant est sur la même ligne que le nom, à droite
+  const p = await li.first().locator(".row").evaluate(e => { const n = e.querySelector(".t").getBoundingClientRect(), m = e.querySelector(".amt").getBoundingClientRect(); return {ecart: Math.abs((n.top + n.bottom) / 2 - (m.top + m.bottom) / 2), apres: m.left >= n.right}; });
+  expect(p.ecart).toBeLessThan(4); expect(p.apres).toBe(true);
   await li.first().locator(".row").click();
   await expect(page.locator("#f-init")).toBeVisible();
   sansErreur(page);
