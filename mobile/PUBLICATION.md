@@ -142,7 +142,7 @@ SUIVEZ TOUT, SIMPLEMENT
 • Import et export CSV, avec reprise de vos comptes depuis une autre appli
 
 COMPRENEZ OÙ PART VOTRE ARGENT
-• Statistiques par catégorie avec pourcentages
+• Statistiques par catégorie avec pourcentages, et toutes les opérations d'une catégorie en un geste
 • Budgets avec alerte avant dépassement
 • Objectifs d'épargne
 • Votre année en résumé, en une image à partager
@@ -196,7 +196,7 @@ TRACK EVERYTHING, SIMPLY
 • CSV import and export, including moving your accounts from another app
 
 UNDERSTAND WHERE YOUR MONEY GOES
-• Statistics by category with percentages
+• Statistics by category with percentages, and every transaction of a category in one tap
 • Budgets with a warning before you go over
 • Savings goals
 • Your year in review, in one image to share

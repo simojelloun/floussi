@@ -513,7 +513,19 @@ function curOps(c) {
   if (as.length === 1) return accOps(as[0].id);
   openSheet(head(esc(L(curOf(c).name))) + `<ul class="card rows">${as.map(a => `<li><button type="button" class="row" data-act="acc-ops" data-id="${esc(a.id)}" aria-label="${esc(a.name + L(", solde ") + say(balance(a), a.cur) + ". " + L("Voir les opérations"))}">${accChip(a)}<span class="t"><b>${esc(a.name)}</b></span><span class="amt">${fmt(balance(a), a.cur)}</span></button></li>`).join("")}</ul>`, null, "#sheet-title");
 }
-function accOps(id) { if (!$("#wrap").hidden) closeSheet(); opAcc = id; opPreset = "month"; opRange = presetRange("month"); filter = "all"; query = ""; if (tab === "operations") render(); else location.hash = "operations"; }
+function accOps(id) { if (!$("#wrap").hidden) closeSheet(); opAcc = id; opCat = ""; opPreset = "month"; opRange = presetRange("month"); filter = "all"; query = ""; if (tab === "operations") render(); else location.hash = "operations"; }
+/* toutes les opérations d'une catégorie (et de ses sous-catégories), sur tout l'historique : l'écran Opérations, filtré le temps de la visite.
+   opFrom : écran de départ, où ramène la flèche de retour ; catTop : endroit de la liste des catégories où l'on était. */
+let opFrom = "", catTop = 0;
+const inCat = (t, id) => t.cat === id || topOf(t.cat) === id;
+function catOps(id) {
+  if (!cat(id)) return;
+  if (!$("#wrap").hidden) closeSheet();
+  opFrom = tab === "operations" ? "" : tab; if (tab === "categories") catTop = $("#view").scrollTop;
+  opCat = id; opAcc = ""; opTag = ""; opSearch = false; opMax = 300; opPreset = "all"; opRange = presetRange("all"); filter = "all"; query = "";
+  if (tab === "operations") render(); else location.hash = "operations";
+}
+function catOpsEnd() { opCat = ""; opFrom = ""; opMax = 300; opPreset = "month"; opRange = presetRange("month"); query = ""; opTag = ""; opSearch = false; }
 function fisHero(oc, list, nowYm) {
   const tot = banAccs().reduce((s, a) => s + conv(balance(a), a.cur, oc), 0), tm = NF.format(Math.abs(tot) / 100).match(/^(.*?)(\D\d{1,2})?$/), h = hideAmt();
   const col = c => { const {name, v, f} = banCur(c, nowYm), m = NF.format(Math.abs(v) / 100).match(/^(.*?)(\D\d{1,2})?$/);
@@ -680,7 +692,7 @@ const opsFilter = src => {
   if (!opRange) opRange = presetRange("month");
   const q = norm(query.trim()), qa = q.replace(/[\s\u00a0\u202f]/g, "").replace(",", "."), wide = (q || opTag) && searchAll;
   const amtTxt = t => (Math.abs(t.amt) / 100).toFixed(2);
-  return src.filter(t => (wide || (t.plan && opPreset === "all") || (t.date >= opRange.from && t.date <= opRange.to)) && (!opAcc || t.acc === opAcc || t.to === opAcc) && (filter === "all" || t.t === filter) && (!opTag || tagsOf(t).includes(opTag))
+  return src.filter(t => (wide || (t.plan && opPreset === "all") || (t.date >= opRange.from && t.date <= opRange.to)) && (!opAcc || t.acc === opAcc || t.to === opAcc) && (!opCat || inCat(t, opCat)) && (filter === "all" || t.t === filter) && (!opTag || tagsOf(t).includes(opTag))
     && (!q || norm([t.note, t.pn, catLabel(t.cat), acc(t.acc)?.name, loan(t.loan)?.person, t.dar && daret(t.dar)?.name, tagsOf(t).map(x => "#" + x).join(" ")].join(" ")).includes(q) || (/\d/.test(qa) && amtTxt(t).includes(qa))));
 };
 const opsList = () => opsFilter(allTx());
@@ -749,8 +761,10 @@ function vCalendar() {
 const emptyStart = (t, d) => `<div class="card start-empty"><h2>${t}</h2><p>${d}</p><button type="button" class="btn" data-act="new-tx" data-k="dep">＋ ${L("Ajouter une opération")}</button></div>`;
 function vOperations() {
   if (opAcc && !acc(opAcc)) opAcc = "";
+  if (opCat && !cat(opCat)) catOpsEnd();
+  if (opCat) { if (opPreset === "all") opRange = presetRange("all"); if (opFrom) backLink(opFrom); }
   if (!keptTx().length && !S.meta.recurring.length) return emptyStart(L("Aucune opération pour l'instant"), L("Notez une dépense ou un revenu : ils apparaîtront ici, jour par jour."));
-  if (P.opView === "cal") return vCalendar();
+  if (P.opView === "cal" && !opCat) return vCalendar();
   if (opTag && !allTags().includes(opTag)) opTag = "";
   const tagsAll = allTags();
   const list = opsList(), q = query.trim(), nr = S.meta.recurring.length, np = pendingRecs().length, a = acc(opAcc);
@@ -766,22 +780,27 @@ function vOperations() {
     head2 = `<div class="card acc-head" style="--ac:${esc(a.color || "var(--accent)")}"><div class="ah-top">${accChip(a)}<div class="t"><b>${esc(a.name)}</b><small>${L("Solde actuel")}</small></div><b class="num ah-bal">${fmt(balance(a), a.cur)}</b></div>
       <div class="ah-io"><span><small>${L("Entrées")}</small><b class="num pos">+${fmt(inn, a.cur)}</b></span><span><small>${L("Sorties")}</small><b class="num neg">−${fmt(out, a.cur)}</b></span><button type="button" class="btn ghost sm" data-act="edit-acc" data-id="${esc(a.id)}">${L("Modifier le compte")}</button></div></div>`;
   }
+  if (opCat) {
+    const c = cat(opCat), par = c.parent && cat(c.parent), nk = kids(c.id).length, m = {};
+    for (const t of list) { const x = acc(t.acc); if (x) m[x.cur] = (m[x.cur] || 0) + (t.t === c.kind ? t.amt : -t.amt); }
+    head2 += `<div class="card cat-head" style="--ac:${esc(c.color || "var(--accent)")}">${chipHtml(c)}<div class="t"><b>${esc(c.name)}</b>${par ? `<small>${esc(par.name)}</small>` : nk ? `<small>${L("Sous-catégories comprises")}</small>` : ""}</div><b class="num ch-tot">${Object.keys(m).length ? Object.entries(m).map(([k, v]) => `<span>${fmt(v, k)}</span>`).join("") : fmt(0, base())}</b><button type="button" class="ch-x" data-act="cat-ops-end" aria-label="${esc(L("Voir les opérations de toutes les catégories"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
+  }
   const plans = planGroups(opsFilter(planTx()));
   const srch = opSearch || q || opTag, recLab = np ? np + " " + L("À payer").toLowerCase() : nr ? plur(nr, L("récurrence"), L("récurrences")) : L("Opérations récurrentes");
   return `<div class="bar-line nowrap opbar"><button type="button" class="navb" data-act="op-month" data-n="-1" aria-label="${esc(L("Mois précédent"))}">‹</button>
       <button type="button" class="period" data-act="period" data-t="ops" aria-label="${esc(lab + L(", du ") + longDate(opRange.from) + L(" au ") + longDate(opRange.to) + L(". Changer"))}"><b>${esc(lab)}</b><small>${esc(rangeShort(opRange.from, opRange.to))}</small><span aria-hidden="true">${CHEV}</span></button>
       <button type="button" class="navb" data-act="op-month" data-n="1" aria-label="${esc(L("Mois suivant"))}">›</button>
-      <button type="button" class="icb" data-act="op-search" aria-expanded="${!!srch}" aria-label="${esc(L("Rechercher une opération"))}">${IC_SEARCH}</button>${opViewBtn()}</div>
+      <button type="button" class="icb" data-act="op-search" aria-expanded="${!!srch}" aria-label="${esc(L("Rechercher une opération"))}">${IC_SEARCH}</button>${opCat ? "" : opViewBtn()}</div>
     ${srch ? `<label class="f"><span class="sr">${L("Rechercher une opération")}</span><input type="search" id="q" placeholder="${esc(L("Rechercher : libellé, montant, catégorie, #étiquette"))}" value="${esc(query)}"></label>
     ${tagsAll.length ? `<div class="filters scroll" role="group" aria-label="${esc(L("Étiquettes"))}">${tagsAll.slice(0, 15).map(g => `<button type="button" class="pill-btn" data-act="op-tag" data-v="${esc(g)}" aria-pressed="${opTag === g}">#${esc(g)}</button>`).join("")}</div>` : ""}` : ""}
     ${q || opTag ? `<div class="srch-info"><label class="check"><input type="checkbox" id="q-all" ${searchAll ? "checked" : ""}><span>${L("Chercher sur toutes les dates")}</span></label><b role="status">${plur(list.length, L("résultat"), L("résultats"))}</b></div>${tagSum}` : ""}
     <div class="filters scroll opf"><label class="f accsel${opAcc ? " on" : ""}"><span class="sr">${L("Filtrer par compte")}</span><select id="op-acc"><option value="">${L("Tous les comptes")}</option>${accOpts(opAcc)}</select></label>
-      <span class="opf-g" role="group" aria-label="${L("Type d'opération")}">${F.map(([k, l]) => `<button type="button" class="pill-btn" data-act="filter" data-f="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}</span></div>
+      ${opCat ? "" : `<span class="opf-g" role="group" aria-label="${L("Type d'opération")}">${F.map(([k, l]) => `<button type="button" class="pill-btn" data-act="filter" data-f="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}</span>`}</div>
     ${head2}
     ${plans.length ? `<section class="dues plans" aria-labelledby="plan-t"><div class="sec-h"><h2 id="plan-t">${L("Dépenses prévisionnelles")}</h2></div><div class="card"><ul class="rows">${plans.map(g => dueRow(planDue(g))).join("")}</ul></div></section>` : ""}
     <div class="op-sum"><h2>${plur(list.length, L("opération"), L("opérations"))}</h2><a class="link" href="#recurrentes" aria-label="${esc(L("Opérations récurrentes : ") + nr + (np ? L(", dont ") + np + L(" à payer") : ""))}"><span aria-hidden="true">↻ ${esc(recLab)} <span class="chev">›</span></span></a></div>
-    <div class="card" id="tx-list">${list.length ? txByDay(list.sort(txCmp).slice(0, 300)) : `<p class="empty">${L("Aucune opération sur cette période")}${q || filter !== "all" || opAcc ? L(" avec ces filtres") : ""}.</p>`}</div>
-    ${list.length > 300 ? `<p class="hint" style="text-align:center">${L("Seules les 300 premières opérations sont affichées. Réduisez la période pour voir le reste.")}</p>` : list.length ? `<p class="hint" style="text-align:center">${L("Astuce : balayez une opération vers la gauche pour la supprimer (touche Suppr au clavier).")}</p>` : ""}`;
+    <div class="card" id="tx-list">${list.length ? txByDay(list.sort(txCmp).slice(0, opMax)) : `<p class="empty">${L("Aucune opération sur cette période")}${q || filter !== "all" || opAcc || opCat ? L(" avec ces filtres") : ""}.</p>`}</div>
+    ${list.length > opMax ? `<button type="button" class="btn ghost" data-act="op-more">${esc(Lf("Afficher la suite ({n})", {n: list.length - opMax}))}</button>` : list.length ? `<p class="hint" style="text-align:center">${L("Astuce : balayez une opération vers la gauche pour la supprimer (touche Suppr au clavier).")}</p>` : ""}`;
 }
 
 /* ---------- comptes en évidence sur l'accueil ---------- */
@@ -1072,7 +1091,7 @@ function presetRange(p) {
   return {from: ym + "-01", to: lastDay(ym)};
 }
 function setPreset(p) { preset = p; range = presetRange(p); }
-let opRange = null, opPreset = "month", opAcc = "", periodTarget = "stats";
+let opRange = null, opPreset = "month", opAcc = "", opCat = "", opMax = 300, periodTarget = "stats";
 const fullMonth = r => r.from.slice(8) === "01" && r.to === lastDay(r.from.slice(0, 7));
 const rangeLabel = (pr, r) => { const f = PRESETS.find(x => x[0] === pr); return f ? f[1] : fullMonth(r) ? cap1(monthName(r.from.slice(0, 7))) : L("Période choisie"); };
 let statCur = null;
@@ -1339,19 +1358,24 @@ function vDevises() {
     ${proLimit(`<button type="button" class="btn ghost add" data-act="new-cur">＋ ${L("Nouvelle devise")}</button>`, "＋ " + L("Nouvelle devise"), "cur", S.meta.currencies.length, FREE.cur, L("devise"), L("devises"))}`;
 }
 const GRIP = `<svg viewBox="0 0 20 20"><circle cx="7" cy="5" r="1.6"/><circle cx="13" cy="5" r="1.6"/><circle cx="7" cy="10" r="1.6"/><circle cx="13" cy="10" r="1.6"/><circle cx="7" cy="15" r="1.6"/><circle cx="13" cy="15" r="1.6"/></svg>`;
+/* catégories principales pliées dans Réglages › Catégories : dépliées au départ, puis l'état est retenu sur l'appareil (P.fold) */
+const catShut = id => !!(P.fold && P.fold["cat-" + id] === false);
+function catFold(ids, open) { P.fold = {...P.fold}; ids.forEach(id => { if (open) delete P.fold["cat-" + id]; else P.fold["cat-" + id] = false; }); savePrefs(); }
 function vCategories() {
-  const counts = {}; allTx().forEach(t => { if (t.cat) counts[t.cat] = (counts[t.cat] || 0) + 1; });
-  const row = (c, sub) => { const n = counts[c.id] || 0, k = kids(c.id).length;
-    const info = [k ? plur(k, L("sous-catégorie"), L("sous-catégories")) : "", plur(n, L("opération"), L("opérations"))].filter(Boolean).join(" · ");
-    return `<button type="button" class="row" data-act="edit-cat" data-id="${esc(c.id)}" aria-label="${esc((sub ? L("Sous-catégorie ") : "") + c.name + ", " + info + L(". Modifier"))}">${chipHtml(c)}<span class="t"><b>${esc(c.name)}</b><small>${esc(info)}</small></span><span></span></button>`; };
+  const counts = {}; allTx().forEach(t => { if (!t.cat) return; const p = topOf(t.cat); counts[t.cat] = (counts[t.cat] || 0) + 1; if (p !== t.cat) counts[p] = (counts[p] || 0) + 1; });
+  const row = (c, sub) => { const n = counts[c.id] || 0, k = kids(c.id).length, info = k ? plur(k, L("sous-catégorie"), L("sous-catégories")) : "";
+    return `<button type="button" class="row" data-act="edit-cat" data-id="${esc(c.id)}" aria-label="${esc((sub ? L("Sous-catégorie ") : "") + c.name + (info ? ", " + info : "") + L(". Modifier"))}">${chipHtml(c)}<span class="t"><b>${esc(c.name)}</b>${info ? `<small>${esc(info)}</small>` : ""}</span></button>
+      ${n ? `<button type="button" class="cat-n" data-act="cat-ops" data-id="${esc(c.id)}" aria-label="${esc(c.name + ", " + plur(n, L("opération"), L("opérations")) + ". " + L("Voir les opérations"))}"><span class="num">${n}</span><span class="chev" aria-hidden="true">›</span></button>` : ""}`; };
   const grip = (c, i, n) => `<button type="button" class="drag" data-drag="${esc(c.id)}" data-act="grip" data-id="${esc(c.id)}" aria-label="${esc(L("Déplacer") + " " + c.name + ", " + L("Position") + " " + (i + 1) + " / " + n + ". " + L("Activez pour changer l'ordre"))}">${GRIP}</button>`;
-  const tops = cats(catKind).filter(c => !c.parent);
+  const tops = cats(catKind).filter(c => !c.parent), withKids = tops.filter(c => kids(c.id).length), allShut = withKids.every(c => catShut(c.id));
+  const fold = c => { const o = !catShut(c.id); return `<button type="button" class="cat-f" data-act="cat-fold" data-id="${esc(c.id)}" aria-expanded="${o}" aria-label="${esc(L("Sous-catégories de ") + c.name)}">${CHEV}</button>`; };
   return backLink("reglages") + `<div class="seg wide" role="group" aria-label="${L("Type de catégorie")}"><button type="button" data-act="catkind" data-v="dep" aria-pressed="${catKind === "dep"}">${L("Dépenses")}</button><button type="button" data-act="catkind" data-v="rev" aria-pressed="${catKind === "rev"}">${L("Revenus")}</button></div>
     ${(n => n ? `<button type="button" class="btn ghost add sim-b" data-act="sim-cat" data-k="${catKind}">${esc(plur(n, L("groupe de catégories qui se ressemblent : vérifier"), L("groupes de catégories qui se ressemblent : vérifier")))}</button>` : "")(simGroups(catKind).length)}
-    <ul class="card rows cats">${tops.length ? tops.map((c, i) => { const ks = kids(c.id); return `<li data-cat="${esc(c.id)}"><div class="cat-line">${row(c)}${grip(c, i, tops.length)}</div>${ks.length ? `<ul class="sub" aria-label="${esc(L("Sous-catégories de ") + c.name)}">${ks.map((k, j) => `<li data-cat="${esc(k.id)}"><div class="cat-line">${row(k, true)}${grip(k, j, ks.length)}</div></li>`).join("")}</ul>` : ""}</li>`; }).join("") : `<li class="empty">${L("Aucune catégorie.")}</li>`}</ul>
+    ${withKids.length ? `<div class="cat-all"><button type="button" class="link" data-act="cat-fold-all" data-v="${allShut ? "open" : "shut"}">${allShut ? L("Tout déplier") : L("Tout plier")}</button></div>` : ""}
+    <ul class="card rows cats${withKids.length ? " has-f" : ""}">${tops.length ? tops.map((c, i) => { const ks = kids(c.id); return `<li data-cat="${esc(c.id)}"><div class="cat-line">${ks.length ? fold(c) : ""}${row(c)}${grip(c, i, tops.length)}</div>${ks.length && !catShut(c.id) ? `<ul class="sub" aria-label="${esc(L("Sous-catégories de ") + c.name)}">${ks.map((k, j) => `<li data-cat="${esc(k.id)}"><div class="cat-line">${row(k, true)}${grip(k, j, ks.length)}</div></li>`).join("")}</ul>` : ""}</li>`; }).join("") : `<li class="empty">${L("Aucune catégorie.")}</li>`}</ul>
     <button type="button" class="btn ghost add" data-act="new-cat" data-k="${catKind}">＋ ${L("Nouvelle catégorie ")}${catKind === "dep" ? L("de dépense") : L("de revenu")}</button>
     ${cats(catKind).length > 1 ? `<button type="button" class="btn ghost add" data-act="merge-cat" data-k="${catKind}">${L("Fusionner des catégories")}</button>` : ""}
-    ${how(`${L("Faites glisser la poignée ")}<span aria-hidden="true">⋮⋮</span>${L(" pour changer l'ordre des catégories : cet ordre est repris dans les listes de choix. Ouvrez une catégorie pour changer son icône, sa couleur dans les graphiques, lui ajouter des sous-catégories ou la fusionner avec une autre.")}`)}`;
+    ${how(`${L("Faites glisser la poignée ")}<span aria-hidden="true">⋮⋮</span>${L(" pour changer l'ordre des catégories : cet ordre est repris dans les listes de choix. Ouvrez une catégorie pour changer son icône, sa couleur dans les graphiques, lui ajouter des sous-catégories ou la fusionner avec une autre.")} ${L("Touchez le nombre à droite d'une catégorie pour voir toutes ses opérations, et la flèche à gauche pour plier ou déplier ses sous-catégories.")}`)}`;
 }
 function vApparence() {
   const radio = (name, v, label, cur) => `<label><input type="radio" name="${name}" id="${name}-${v}" value="${v}" ${cur === v ? "checked" : ""}><span>${label}</span></label>`, lockA = !isPro();

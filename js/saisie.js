@@ -536,6 +536,7 @@ function openCat(c, kind, parentId) {
     if (ic === "img" && catDraft.img) obj.img = catDraft.img; else delete obj.img;
     if (!c) S.meta.categories.push(obj);
     if (JSON.stringify(S.meta).length > 230000) { if (!c) S.meta.categories.pop(); else { obj.icon = "📦"; delete obj.img; } return err(L("Trop d'images enregistrées : choisissez plutôt une icône pour cette catégorie.")); }
+    if (parent) catFold([parent], true); /* la sous-catégorie ajoutée ou déplacée reste visible */
     touch("meta"); closeSheet(); catKind = kind; render(); toast(c ? L("Catégorie modifiée") : L("Catégorie ajoutée"));
   });
 }
@@ -733,5 +734,6 @@ function openCatDetail(id) {
   openSheet(head(esc(c ? c.name : L("Sans catégorie"))) + `<div class="cap" style="margin:0"><span>${plur(list.length, L("opération"), L("opérations"))} · ${dm(range.from)} – ${dm(range.to)}</span><b class="num">${fmt(total, dc)}</b></div>
     ${(ce => ce ? proLock(ce, L("Évolution sur 12 mois"), "stats") : "")(catEvolution(id, statKind, F))}
     ${subs}<h3 class="day" style="padding-top:0"><span>${L("Opérations")}</span></h3>
-    <div class="card">${list.length ? txByDay(list) : `<p class="empty">${L("Aucune opération.")}</p>`}</div>`, null, "#sheet-title");
+    <div class="card">${list.length ? txByDay(list) : `<p class="empty">${L("Aucune opération.")}</p>`}</div>
+    ${c ? `<button type="button" class="btn ghost" data-act="cat-ops" data-id="${esc(id)}">${L("Voir tout l'historique de cette catégorie")}</button>` : ""}`, null, "#sheet-title");
 }
