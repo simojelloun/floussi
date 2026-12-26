@@ -50,12 +50,18 @@ document.addEventListener("keydown", e => {
 });
 
 /* ================= tri des catégories au doigt ================= */
+/* catégories du même niveau, dans l'ordre affiché ; lo et hi : places permises, les favorites restant devant les autres */
+function catSib(c) {
+  const l = catSort(S.meta.categories.filter(x => x.kind === c.kind && (x.parent || "") === (c.parent || ""))), nf = l.filter(x => x.fav).length;
+  return {l, lo: c.fav ? 0 : nf, hi: c.fav ? nf - 1 : l.length - 1};
+}
+const sameFav = (a, b) => { const x = cat(a), y = cat(b); return !x || !y || !x.fav === !y.fav; };
 function openCatOrder(id) {
   const c = cat(id); if (!c) return;
-  const sib = S.meta.categories.filter(x => x.kind === c.kind && (x.parent || "") === (c.parent || "")), i = sib.indexOf(c), n = sib.length;
+  const {l, lo, hi} = catSib(c), i = l.indexOf(c), n = l.length;
   const b = (v, label, dis) => `<button type="button" class="btn ghost" data-act="mv-cat" data-id="${esc(id)}" data-v="${v}" ${dis ? "disabled" : ""}>${esc(label)}</button>`;
   openSheet(head(esc(L("Ordre de") + " « " + c.name + " »")) + `<p class="hint">${esc(L("Position") + " " + (i + 1) + " / " + n)}. ${esc(L("Glissez la poignée, ou utilisez les boutons ci-dessous."))}</p>
-    <div class="actions vert">${b("up", L("Monter d'un rang"), i === 0)}${b("down", L("Descendre d'un rang"), i === n - 1)}${b("first", L("Mettre en premier"), i === 0)}${b("last", L("Mettre en dernier"), i === n - 1)}</div>`, null, "#sheet-title");
+    <div class="actions vert">${b("up", L("Monter d'un rang"), i === lo)}${b("down", L("Descendre d'un rang"), i === hi)}${b("first", L("Mettre en premier"), i === lo)}${b("last", L("Mettre en dernier"), i === hi)}</div>`, null, "#sheet-title");
 }
 function openAccOrder(id) {
   const a = acc(id); if (!a) return;
@@ -97,7 +103,7 @@ document.addEventListener("pointermove", e => {
   if (e.clientY > r.bottom - 50) v.scrollTop += 10; else if (e.clientY < r.top + 50) v.scrollTop -= 10;
   dg.y -= v.scrollTop - b0;
   let dy = e.clientY - dg.y;
-  const nx = dg.li.nextElementSibling, pv = dg.li.previousElementSibling;
+  const near = x => x && (dg.isAcc || sameFav(x.dataset.cat, dg.id)) ? x : null, nx = near(dg.li.nextElementSibling), pv = near(dg.li.previousElementSibling);
   if (nx && dy > nx.offsetHeight / 2) { dg.ul.insertBefore(nx, dg.li); dg.y += nx.offsetHeight; dy -= nx.offsetHeight; dg.moved = true; }
   else if (pv && dy < -pv.offsetHeight / 2) { dg.ul.insertBefore(dg.li, pv); dg.y -= pv.offsetHeight; dy += pv.offsetHeight; dg.moved = true; }
   dg.li.style.transform = `translateY(${dy}px)`;
@@ -118,6 +124,6 @@ document.addEventListener("keydown", e => {
     if (j < 0 || j >= ids.length) return announce(e.key === "ArrowUp" ? L("Déjà en première position") : L("Déjà en dernière position"));
     [ids[i], ids[j]] = [ids[j], ids[i]]; return afterAccReorder(la.dataset.acc, reorderAccs(ids)); }
   const li = h.closest("li[data-cat]"), ids = [...li.parentElement.children].map(x => x.dataset.cat).filter(Boolean);
-  const i = ids.indexOf(li.dataset.cat), j = e.key === "ArrowUp" ? i - 1 : i + 1; if (j < 0 || j >= ids.length) return announce(e.key === "ArrowUp" ? L("Déjà en première position") : L("Déjà en dernière position"));
+  const i = ids.indexOf(li.dataset.cat), j = e.key === "ArrowUp" ? i - 1 : i + 1; if (j < 0 || j >= ids.length || !sameFav(ids[i], ids[j])) return announce(e.key === "ArrowUp" ? L("Déjà en première position") : L("Déjà en dernière position"));
   [ids[i], ids[j]] = [ids[j], ids[i]]; reorderCats(ids); afterReorder(li.dataset.cat, ids);
 });

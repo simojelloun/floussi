@@ -149,6 +149,7 @@ document.addEventListener("click", e => {
   else if (a === "bil-year") { const ny = bilY + (+el.dataset.n); if (ny > +today().slice(0, 4)) return; bilY = ny; render(); announce(String(bilY)); }
   else if (a === "cat-fold") { const o = catShut(id); catFold([id], o); render(); announce(catName(id) + " : " + (o ? L("sous-catégories affichées") : L("sous-catégories masquées"))); }
   else if (a === "cat-fold-all") { const o = el.dataset.v === "open"; catFold(cats(catKind).filter(c => !c.parent && kids(c.id).length).map(c => c.id), o); render(); $("#view").querySelector('[data-act="cat-fold-all"]').focus({preventScroll: true}); announce(o ? L("sous-catégories affichées") : L("sous-catégories masquées")); }
+  else if (a === "cat-fav") { const c = cat(id); if (!c) return; if (c.fav) delete c.fav; else c.fav = true; touch("meta"); render(); toast(c.fav ? Lf("{n} : ajoutée aux favorites", {n: c.name}) : Lf("{n} : retirée des favorites", {n: c.name})); }
   else if (a === "cat-ops") catOps(id);
   else if (a === "cat-ops-end") { catOpsEnd(); render(); $("#title").focus(); announce(plur(opsList().length, L("opération"), L("opérations"))); }
   else if (a === "op-more") { const n = opMax; opMax += 300; render(); const r = $("#tx-list").querySelectorAll("[data-act=edit-tx]")[n]; if (r) r.focus({preventScroll: true}); }
@@ -166,8 +167,8 @@ document.addEventListener("click", e => {
   }
   else if (a === "mv-cat") {
     const c = cat(id); if (!c) return;
-    const sib = S.meta.categories.filter(x => x.kind === c.kind && (x.parent || "") === (c.parent || "")).map(x => x.id), i = sib.indexOf(id), v = el.dataset.v;
-    sib.splice(i, 1); const j = v === "up" ? Math.max(0, i - 1) : v === "down" ? Math.min(sib.length, i + 1) : v === "first" ? 0 : sib.length; sib.splice(j, 0, id);
+    const {l, lo, hi} = catSib(c), sib = l.map(x => x.id), i = sib.indexOf(id), v = el.dataset.v;
+    sib.splice(i, 1); const j = v === "up" ? Math.max(lo, i - 1) : v === "down" ? Math.min(hi, i + 1) : v === "first" ? lo : hi; sib.splice(j, 0, id);
     reorderCats(sib); touch("meta"); render(); openCatOrder(id);
     const nb = $("#sheet").querySelector(`[data-act="mv-cat"][data-v="${v}"]:not([disabled])`) || $("#sheet").querySelector('[data-act="mv-cat"]:not([disabled])'); if (nb) nb.focus();
     announce(c.name + " " + L("en position") + " " + (j + 1) + " / " + sib.length);
@@ -241,6 +242,7 @@ document.addEventListener("change", async e => {
   if (draft && id === "f-cat") { draft.catTouched = true; draft.cat = e.target.value; markTiles(); const tb = $("#f-cat-btn"); if (tb) tb.focus(); announce(L("Catégorie : ") + catLabel(draft.cat)); return; }
   if (draft && id === "f-date") { setDateField("f-date", e.target.value); draft.date = e.target.value; const tm = document.getElementById("f-date-tm"); if (tm) draft.time = tm.value; }
   if (id === "yr-hide") { yrHide = e.target.checked; render(); const b = $("#yr-hide"); if (b) b.focus(); announce(yrHide ? L("Montants cachés") : L("Montants affichés")); return; }
+  if (id === "cat-az") { P.catMan = !e.target.checked; savePrefs(); render(); return; }
   if (id === "q-all") { searchAll = e.target.checked; render(); announce(plur(opsList().length, L("résultat"), L("résultats"))); return; }
   if (id === "f-photo" && e.target.files[0] && draft) {
     try { readTx(); draft.photo = await toPhoto(e.target.files[0]); $("#ph-box").innerHTML = phBox(draft); const b = $("#sheet").querySelector(".ph-thumb"); if (b) b.focus(); announce(L("Photo ajoutée")); }
@@ -311,11 +313,17 @@ document.addEventListener("input", e => {
     if (last) last.hidden = !any; $("#icon-n").textContent = plur(n, L("icône"), L("icônes")); return;
   }
   if (draft && e.target.id === "f-note") { updateSugs(); return; }
+  if (e.target.id === "cat-q") {
+    catQ = e.target.value; $("#cat-res").innerHTML = catListHtml();
+    clearTimeout(searchT); if (norm(catQ)) searchT = setTimeout(() => announce(catHitsSay(catHits(catKind, norm(catQ)).length)), 800); return;
+  }
   if (e.target.id !== "q") return;
   query = e.target.value; opSearch = true; const pos = e.target.selectionStart; render();
   const q = $("#q"); q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {}
   clearTimeout(searchT); searchT = setTimeout(() => { const n = opsList().length; announce(n ? plur(n, L("opération trouvée"), L("opérations trouvées")) : L("Aucune opération trouvée")); }, 800);
 });
+/* catégories : la touche « Rechercher » du clavier le referme, pour voir les résultats */
+document.addEventListener("keydown", e => { if (e.target.id === "cat-q" && e.key === "Enter" && !e.isComposing) e.target.blur(); });
 document.addEventListener("keydown", e => {
   const g = e.target.closest && e.target.closest(".ctiles,.apills"); if (!g || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
   const items = [...g.querySelectorAll("[role=radio]")], i = items.indexOf(e.target), rtl = document.documentElement.dir === "rtl";
