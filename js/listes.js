@@ -54,7 +54,7 @@ function renderPickTree(focus) {
 /* créer une catégorie ou une sous-catégorie sans quitter la saisie d'une opération */
 const pkCanAdd = () => !!(pkCtx && draft && draft.t !== "vir" && (pkCtx.id === "f-cat" || /^p-cat-\d+$/.test(pkCtx.id)));
 function renderPickAdd() {
-  const a = pkCtx.add, kind = draft.t, tops = cats(kind).filter(x => !x.parent), color = COLORS[S.meta.categories.length % COLORS.length][0];
+  const a = pkCtx.add, kind = draft.t, tops = catTops(kind), color = COLORS[S.meta.categories.length % COLORS.length][0];
   let ici = 0; const icons = ICON_GROUPS.map(g => g[1].map(([e, n]) => `<label data-n="${esc(norm(L(n) + " " + L(g[0])))}"><input type="radio" name="pk-icon" id="pk-icon-${ici++}" value="${e}" ${e === "📦" ? "checked" : ""}><span aria-hidden="true">${ICON_SVG[e] ? svgIcon(e) : e}</span><span class="sr">${esc(L(n))}</span></label>`).join("")).join("");
   $("#pick").innerHTML = `<div class="pk" role="dialog" aria-modal="true" aria-labelledby="pk-t"><h2 id="pk-t" tabindex="-1">${kind === "dep" ? L("Nouvelle catégorie de dépense") : L("Nouvelle catégorie de revenu")}<button type="button" data-act="pick-close" aria-label="${esc(L("Fermer"))}">×</button></h2>
     <form id="pk-new" class="pk-new" novalidate style="--cc:${color}">
