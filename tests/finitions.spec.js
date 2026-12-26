@@ -66,3 +66,15 @@ test("les petits liens et boutons se touchent sur 44 px de haut", async ({ page 
   expect(h).toBeGreaterThanOrEqual(39.5);
   sansErreur(page);
 });
+
+test("l'écran Comptes montre le solde de chaque compte, sans le solde de départ, qui reste dans la fiche du compte", async ({ page }) => {
+  await ouvrir(page);
+  await page.evaluate(() => { location.hash = "comptes"; });
+  const li = page.locator(".accs li"); await expect(li.first()).toBeVisible();
+  await expect(li.first().locator(".amt")).not.toBeEmpty();
+  await expect(page.locator(".accs")).not.toContainText("Solde de départ");
+  for (const b of await li.locator(".row").all()) expect(await b.getAttribute("aria-label")).not.toContain("solde de départ");
+  await li.first().locator(".row").click();
+  await expect(page.locator("#f-init")).toBeVisible();
+  sansErreur(page);
+});
