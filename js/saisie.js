@@ -94,7 +94,7 @@ function renderTx(focusId) {
   const tplRow = !d.id && !isRec && TPL().length ? `<div class="filters scroll tpls" role="group" aria-label="${esc(L("Modèles"))}">${tplChips("tpl-use")}</div>` : "";
   const known = allTags().filter(g => !parseTags(d.tagsS).includes(g)).slice(0, 8);
   const rd = !isRec && recDateOf(d), rr = rd && recOf(d.rec);
-  const moreOpen = !isRec && (SPL || !!parseTags(d.tagsS).length || !!d.photo || d.moreOpen);
+  const moreOpen = !isRec && (SPL || PLN || (showRep && repOn) || !!parseTags(d.tagsS).length || !!d.photo || d.moreOpen);
   const repDetail = showRep && repOn ? `<div class="fgrp sub">
       ${radios("mode", L("Enregistrement des échéances"), [["manual", L("Je la marque payée")], ["auto", L("Prélèvement automatique")]], d.mode, true)}
       <small class="hint" style="margin:0">${d.mode === "auto" ? L("Chaque échéance est enregistrée d'elle-même le jour venu, comme un prélèvement.") : L("Chaque échéance apparaît dans le calendrier et sur l'Accueil ; elle n'est comptée qu'une fois marquée « Payée ».")}</small>
@@ -102,6 +102,8 @@ function renderTx(focusId) {
       <div class="frow"><span class="fl" id="f-end-lab">${L("Jusqu'au")}</span>${dateInput("f-end", esc(d.end), {opt: true, placeholder: L("Sans fin")})}</div>
       ${isRec && d.id ? `<label class="check switch"><input type="checkbox" id="f-pause" ${d.paused ? "checked" : ""}><span>${L("Mettre en pause")}</span></label>` : ""}
     </div>` : "";
+  const repRow = `<label class="frow"><span class="fl"><span class="ricon" aria-hidden="true">↻</span>${isRec ? L("Fréquence") : L("Répéter")}</span>${freqSelect(d.rep, !isRec)}</label>`;
+  const moreSub = !showRep ? L("Étiquettes, photo du ticket, répartition, modèle") : d.t === "dep" ? L("Répéter, prévisionnelle, étiquettes, photo, répartition") : L("Répéter, étiquettes, photo, modèle");
   openSheet(head(title) + `<form novalidate class="txf">${tplRow}
     ${rr ? `<div class="paid-box"><span><b>✓ ${paidW(rr)}</b> · ${L("échéance du ")}${esc(dm(rd))} (${esc(freqLabel(rr).toLowerCase())})</span><button type="button" class="btn sm ghost" data-act="rec-unpay" data-id="${esc(rr.id)}" data-d="${rd}" data-tx="${esc(d.id)}">${rr.t === "rev" ? L("Marquer non reçue") : L("Marquer impayée")}</button></div>` : ""}
     ${d.id && PLN ? `<div class="paid-box plan"><span><b>${L("Dépense prévisionnelle")}</b> · ${L("pas encore payée")}</span><button type="button" class="btn sm" data-act="plan-pay-form">${L("Marquer payée")}</button></div>` : ""}
@@ -118,15 +120,16 @@ function renderTx(focusId) {
       ${vir2 ? `<label class="frow"><span class="fl">${L("Montant reçu")} (${esc(sym(b.cur))})</span><input class="fin" type="text" inputmode="decimal" id="f-amt-to" placeholder="0,00" value="${esc(d.amtToS)}" autocomplete="off" aria-describedby="rate-hint"></label>` : ""}`}
       <div class="frow"><span class="fl" id="f-date-lab">${isRec ? (d.id ? L("Prochaine échéance") : L("Première échéance")) : L("Date")}</span>${dateInput("f-date", esc(d.date), isRec ? {} : {time: d.time || ""})}</div>
       <label class="frow"><span class="fl">${L("Note")}</span><input class="fin" type="text" id="f-note" maxlength="80" placeholder="${esc(L("Ajouter une note"))}" value="${esc(d.note)}" autocomplete="off" enterkeyhint="done" aria-describedby="${isRec ? "" : "f-sug"}"></label>
-      ${showRep ? `<label class="frow"><span class="fl"><span class="ricon" aria-hidden="true">↻</span>${isRec ? L("Fréquence") : L("Répéter")}</span>${freqSelect(d.rep, !isRec)}</label>` : rr || (d.rec && recOf(d.rec)) ? `<div class="frow"><span class="fl"><span class="ricon" aria-hidden="true">↻</span>${L("Répéter")}</span><button type="button" class="fv" data-act="edit-rec" data-id="${esc(d.rec)}"><span class="fvt">${esc(freqLabel(recOf(d.rec)))}</span><span class="chev" aria-hidden="true">›</span></button></div>` : ""}
+      ${isRec ? repRow : rr || (d.rec && recOf(d.rec)) ? `<div class="frow"><span class="fl"><span class="ricon" aria-hidden="true">↻</span>${L("Répéter")}</span><button type="button" class="fv" data-act="edit-rec" data-id="${esc(d.rec)}"><span class="fvt">${esc(freqLabel(recOf(d.rec)))}</span><span class="chev" aria-hidden="true">›</span></button></div>` : ""}
     </div>
-    ${canPlan(d) ? `<label class="check switch"><input type="checkbox" id="f-plan" ${PLN ? "checked" : ""}${PLN ? ' aria-describedby="plan-hint"' : ""}><span>${L("Dépense prévisionnelle")}</span></label>
-    ${PLN ? `<small class="hint" id="plan-hint" style="margin:-6px 4px 0">${L("Elle ne compte ni dans les soldes, ni dans les budgets, ni dans les statistiques tant que vous ne l'avez pas marquée « Payée ».")}</small>` : ""}` : ""}
     ${vir2 && !cross ? `<small class="hint" id="rate-hint" style="margin:-6px 4px 0">${L("Égal au montant envoyé. Modifiez-le si la banque a prélevé des frais.")}</small>` : ""}
     ${cross ? `<small class="hint" id="rate-hint" style="margin:-6px 4px 0">${L("Calculé au cours 1 ")}${esc(sym(a.cur))} = ${NF4.format(curOf(a.cur).rate / curOf(b.cur).rate)} ${esc(sym(b.cur))}${L(". Modifiez-le si votre banque a appliqué un autre cours.")}</small>` : ""}
     ${!isRec && d.t !== "vir" ? `<div class="sugs" id="f-sug" role="group" aria-label="${esc(L("Libellés déjà utilisés"))}" hidden></div>` : ""}
-    ${repDetail}
-    ${!isRec ? `<details class="more" id="f-more" ${moreOpen ? "open" : ""}><summary>${L("Plus d'options")}<small>${L("Étiquettes, photo du ticket, répartition, modèle")}</small></summary><div class="more-b">
+    ${isRec ? repDetail : ""}
+    ${!isRec ? `<details class="more" id="f-more" ${moreOpen ? "open" : ""}><summary>${L("Plus d'options")}<small>${moreSub}</small></summary><div class="more-b">
+      ${showRep ? `<div class="fgrp">${repRow}</div>${repDetail}` : ""}
+    ${canPlan(d) ? `<label class="check switch"><input type="checkbox" id="f-plan" ${PLN ? "checked" : ""}${PLN ? ' aria-describedby="plan-hint"' : ""}><span>${L("Dépense prévisionnelle")}</span></label>
+    ${PLN ? `<small class="hint" id="plan-hint" style="margin:-6px 4px 0">${L("Elle ne compte ni dans les soldes, ni dans les budgets, ni dans les statistiques tant que vous ne l'avez pas marquée « Payée ».")}</small>` : ""}` : ""}
       ${d.t !== "vir" ? (r => d.split ? r : proLock(r, L("Répartir sur plusieurs catégories ou comptes"), "split"))(`<label class="check switch"><input type="checkbox" id="f-split" ${d.split ? "checked" : ""}><span>${L("Répartir sur plusieurs catégories ou comptes")}</span></label>`) : ""}
       ${(r => (d.tagsS || "").trim() ? r : proLock(r, L("Étiquettes"), "tags"))(`<div class="f"><label for="f-tags">${L("Étiquettes")}</label><input type="text" id="f-tags" maxlength="120" placeholder="${esc(L("Facultatif, par ex. Vacances, Travaux"))}" value="${esc(d.tagsS || "")}" autocomplete="off" aria-describedby="tags-hint">
         <small class="hint" id="tags-hint" style="margin:0">${L("Séparez les étiquettes par des virgules. Elles regroupent des dépenses de catégories différentes, par exemple tout un voyage.")}</small>

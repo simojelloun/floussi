@@ -544,7 +544,7 @@ function fisSave(F, f, dc, rate) {
   const data = ms.map(m => monthFlows(m, F)), max = Math.max(1, ...data.map(d => Math.max(d.rev, d.dep))), h = v => Math.round(v / max * 100);
   return `<section class="card fis-save" aria-labelledby="fis-save-t"><div class="fis-sh"><div><small id="fis-save-t">${L("Épargné sur la période")}</small><b class="num ${net < 0 ? "neg" : ""}">${net < 0 ? "−" : "+"}${fmt(Math.abs(net), dc)}</b></div>${rate !== null ? `<span class="fis-rate">${rate} %${L(" des revenus")}</span>` : ""}</div>
     <div class="fis-bars" aria-hidden="true">${data.map((d, i) => `<div><span><i class="r" style="height:${h(d.rev)}%"></i><i class="d" style="height:${h(d.dep)}%"></i></span><small>${esc(monthName(ms[i], true).replace(".", ""))}</small></div>`).join("")}</div>
-    <div class="fis-tot"><span><i class="r" aria-hidden="true"></i>${L("Revenus")} <b class="num">${fmt(f.rev, dc)}</b></span><span><i class="d" aria-hidden="true"></i>${L("Dépenses")} <b class="num">${fmt(f.dep, dc)}</b></span></div></section>`;
+    <div class="fis-tot"><button type="button" class="tb" ${kindAt("rev")}><i class="r" aria-hidden="true"></i>${L("Revenus")} <b class="num">${fmt(f.rev, dc)}</b></button><button type="button" class="tb" ${kindAt("dep")}><i class="d" aria-hidden="true"></i>${L("Dépenses")} <b class="num">${fmt(f.dep, dc)}</b></button></div></section>`;
 }
 
 /* ---------- carrousel du premier graphe des statistiques : on fait défiler d'autres graphes ---------- */
@@ -1071,11 +1071,27 @@ const hideKindL = (one, n) => statKind === "dep" ? (one ? L("dépense masquée")
 const statOps = F => allTx().filter(t => t.t === statKind && t.date >= range.from && t.date <= range.to && F.has(acc(t.acc))).sort((a, b) => conv(b.amt, acc(b.acc).cur, F.out) - conv(a.amt, acc(a.acc).cur, F.out));
 /* opérations retirées de « Par catégorie » : celles cochées une à une, plus toutes celles des catégories masquées */
 const statHidden = F => statOps(F).filter(t => statHide.has(t.id) || statHideCat.has(topOf(t.cat)));
+/* Revenus ou dépenses : on touche le montant du résumé (tuiles, ou légende du style Majorelle) ; depuis une autre vue, il ouvre les catégories */
+const kindAt = k => `data-act="statkind" data-v="${k}" aria-pressed="${statView === "cat" && statKind === k}"`;
+/* menu ⋯ du graphique par catégorie : type de graphique, plein écran, masquer */
+let statMenu = false;
+function statMore(title, any, hideable) {
+  const it = (at, t, on) => `<button type="button" ${at}${on == null ? "" : ` aria-pressed="${on}"`}><span>${t}</span>${on ? '<span class="mm-ok" aria-hidden="true">✓</span>' : ""}</button>`;
+  return `<div class="more-m"><button type="button" class="icb" id="stat-more" data-act="stat-more" aria-expanded="${statMenu}" aria-controls="stat-mm" aria-label="${esc(L("Options du graphique"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg></button>
+    <div class="mm" id="stat-mm" role="group" aria-label="${esc(L("Options du graphique"))}"${statMenu ? "" : " hidden"}>${it('data-act="catview" data-v="bars"', L("Barres"), catView === "bars")}${it('data-act="catview" data-v="pie"', L("Camembert"), catView === "pie")}${any ? it(`data-act="fs" data-k="cat" aria-label="${esc(L("Plein écran") + " : " + title)}"`, L("Plein écran")) : ""}${hideable ? it('data-act="stat-hide"', statKind === "dep" ? L("Masquer une dépense ou une catégorie") : L("Masquer un revenu ou une catégorie")) : ""}</div></div>`;
+}
+function statMenuSet(on, focus) {
+  statMenu = on; const b = $("#stat-more"), m = $("#stat-mm"); if (!b || !m) return;
+  b.setAttribute("aria-expanded", on); m.hidden = !on; if (focus) (on ? m.querySelector("button") : b).focus();
+}
+/* un choix ou un appui ailleurs referme le menu ; le focus revient au bouton ⋯ avant que l'écran soit redessiné */
+document.addEventListener("click", e => { if (statMenu && !e.target.closest("#stat-more")) statMenuSet(false, !!e.target.closest("#stat-mm button")); }, true);
+document.addEventListener("keydown", e => { if (statMenu && e.key === "Escape") { e.preventDefault(); statMenuSet(false, true); } });
 function hideBar(F, dc) {
   if (fsKey) return "";
   const ops = statOps(F), hid = ops.filter(t => statHide.has(t.id) || statHideCat.has(topOf(t.cat)));
   const nc = [...new Set(ops.map(t => topOf(t.cat)))].filter(c => statHideCat.has(c)).length, n = ops.filter(t => statHide.has(t.id) && !statHideCat.has(topOf(t.cat))).length;
-  if (!hid.length) return `<button type="button" class="btn ghost more-b" data-act="stat-hide">${statKind === "dep" ? L("Masquer une dépense ou une catégorie") : L("Masquer un revenu ou une catégorie")}</button>`;
+  if (!hid.length) return ""; /* rien de masqué : la commande est dans le menu ⋯ (statMore) */
   const v = hid.reduce((s, t) => s + conv(t.amt, acc(t.acc).cur, dc), 0);
   const what = [nc ? nc + " " + (nc === 1 ? L("catégorie masquée") : L("catégories masquées")) : "", n ? n + " " + hideKindL(n === 1) : ""].filter(Boolean).join(L(" et "));
   return `<div class="hide-bar" role="status"><span><b>${what}</b> · ${fmt(v, dc)} ${L("mis de côté")}</span><span class="hide-acts"><button type="button" class="pill-btn" data-act="stat-hide">${L("Modifier")}</button><button type="button" class="pill-btn" data-act="stat-unhide">${L("Tout réafficher")}</button></span></div>`;
@@ -1242,13 +1258,13 @@ function vStats() {
   const evo = (now, before, goodUp) => { if (!before) return ""; const p = Math.round((now - before) / before * 100); if (!p) return `<span class="evo">= ${L("comme avant")}</span>`;
     const good = goodUp ? p > 0 : p < 0; return `<span class="evo ${good ? "pos" : "neg"}" title="${esc(L("Par rapport à la période précédente"))}">${p > 0 ? "▲" : "▼"} ${Math.abs(p)} %<span class="sr"> ${L("par rapport à la période précédente")}</span></span>`; };
   const rate = f.rev > 0 ? Math.round(net / f.rev * 100) : null;
-  const tiles = `<div class="tiles"><div class="tile"><small>${L("Revenus")}</small><b data-count="${f.rev}" data-f="int">${fmtInt(f.rev)}<span>${esc(sym(dc))}</span></b>${evo(f.rev, pf.rev, true)}</div><div class="tile"><small>${L("Dépenses")}</small><b data-count="${f.dep}" data-f="int">${fmtInt(f.dep)}<span>${esc(sym(dc))}</span></b>${evo(f.dep, pf.dep, false)}</div><div class="tile"><small>${L("Solde")}</small><b data-count="${net}" data-sign="1" data-f="int">${net < 0 ? "−" : "+"}${fmtInt(Math.abs(net))}<span>${esc(sym(dc))}</span></b>${rate !== null ? `<span class="evo ${rate >= 0 ? "pos" : "neg"}">${L("Épargne")} ${rate} %</span>` : ""}</div></div>`;
+  const tiles = `<div class="tiles"><button type="button" class="tile tb" ${kindAt("rev")}><small>${L("Revenus")}</small><b data-count="${f.rev}" data-f="int">${fmtInt(f.rev)}<span>${esc(sym(dc))}</span></b>${evo(f.rev, pf.rev, true)}</button><button type="button" class="tile tb" ${kindAt("dep")}><small>${L("Dépenses")}</small><b data-count="${f.dep}" data-f="int">${fmtInt(f.dep)}<span>${esc(sym(dc))}</span></b>${evo(f.dep, pf.dep, false)}</button><div class="tile"><small>${L("Solde")}</small><b data-count="${net}" data-sign="1" data-f="int">${net < 0 ? "−" : "+"}${fmtInt(Math.abs(net))}<span>${esc(sym(dc))}</span></b>${rate !== null ? `<span class="evo ${rate >= 0 ? "pos" : "neg"}">${L("Épargne")} ${rate} %</span>` : ""}</div></div>`;
   const V = [["cat", L("Catégories")], ["bal", L("Solde")], ["months", L("Par mois")], ["more", L("Analyse")]];
   let body;
   const fsS = presetLabel() + " · " + dm(range.from) + " – " + dm(range.to) + " · " + statAccLabel(F), fsA = (k, t) => `data-fs="${k}" data-fs-t="${esc(t)}" data-fs-s="${esc(fsS)}"`;
   const catT = statKind === "dep" ? L("Dépenses par catégorie") : L("Revenus par catégorie");
-  if (statView === "cat") body = `<div class="fsw" ${fsA("cat", catT)}><h2 class="sr">${L("Par catégorie")}</h2><div class="stat-bar"><div class="seg" role="group" aria-label="${L("Dépenses ou revenus")}"><button type="button" data-act="statkind" data-v="dep" aria-pressed="${statKind === "dep"}">${L("Dépenses")}</button><button type="button" data-act="statkind" data-v="rev" aria-pressed="${statKind === "rev"}">${L("Revenus")}</button></div>
-      <div class="seg icseg" role="group" aria-label="${L("Type de graphique")}"><button type="button" data-act="catview" data-v="bars" aria-pressed="${catView === "bars"}" aria-label="${esc(L("Barres"))}">${IC_BARS}</button><button type="button" data-act="catview" data-v="pie" aria-pressed="${catView === "pie"}" aria-label="${esc(L("Camembert"))}">${IC_PIE}</button></div>${sp.length ? fsBtn("cat", catT, true) : ""}</div>
+  if (statView === "cat") body = `<div class="fsw" ${fsA("cat", catT)}><h2 class="sr">${catT}</h2>${fsKey !== "cat" ? "" : `<div class="stat-bar"><div class="seg" role="group" aria-label="${L("Dépenses ou revenus")}"><button type="button" data-act="statkind" data-v="dep" aria-pressed="${statKind === "dep"}">${L("Dépenses")}</button><button type="button" data-act="statkind" data-v="rev" aria-pressed="${statKind === "rev"}">${L("Revenus")}</button></div>
+      <div class="seg icseg" role="group" aria-label="${L("Type de graphique")}"><button type="button" data-act="catview" data-v="bars" aria-pressed="${catView === "bars"}" aria-label="${esc(L("Barres"))}">${IC_BARS}</button><button type="button" data-act="catview" data-v="pie" aria-pressed="${catView === "pie"}" aria-label="${esc(L("Camembert"))}">${IC_PIE}</button></div></div>`}
     <div class="card">${!sp.length ? `<p class="empty">${statKind === "dep" ? L("Aucune dépense") : L("Aucun revenu")}${L(" sur cette période pour ces comptes.")}</p>` : (catView === "pie" ? pieChart(sp.filter(x => x[1] > 0), sp.reduce((z, x) => z + Math.max(0, x[1]), 0) || 1, dc) : "") + rankList(sp, tot, dc, fsKey === "cat" || catAll ? 0 : 6) + `<small class="hint" aria-hidden="true">${L("Touchez une catégorie pour voir ses sous-catégories et ses opérations.")}</small>`}${f.byTop[statKind] && Object.keys(f.byTop[statKind]).length ? hideBar(F, dc) : ""}</div></div>`;
   else if (statView === "bal") body = `<div class="card fsw" ${fsA("bal", balMode === "nw" && S.meta.loans.length ? L("Patrimoine net") : L("Évolution du solde"))}>${balanceChart(F)}</div>`;
   else if (statView === "more") body = anaView(F, f, dc);
@@ -1260,7 +1276,7 @@ function vStats() {
   return cols(`<div class="bar-line"><button type="button" class="period" data-act="period" aria-label="${esc(presetLabel() + L(", du ") + longDate(range.from) + L(" au ") + longDate(range.to) + L(". Changer"))}"><b>${esc(presetLabel())}</b><small>${esc(rangeShort(range.from, range.to))}</small><span aria-hidden="true">${CHEV}</span></button>
       <button type="button" class="period" data-act="stat-accs" aria-label="${esc(al + L(". Changer"))}"><b>${esc(al)}</b><small>${plur(F.ids.length, L("compte"), L("comptes"))} · ${esc(sym(dc))}</small><span aria-hidden="true">${CHEV}</span></button></div>
     <h2 class="sr">${L("Résumé de la période, en ")}${esc(word)}</h2>${statCarousel(F, f, dc, isFissa() ? fisSave(F, f, dc, rate) : tiles)}`,
-    `<div class="seg wide" role="group" aria-label="${L("Vue")}">${V.map(([k, l]) => `<button type="button" data-act="statview" data-v="${k}" aria-pressed="${statView === k}">${l}</button>`).join("")}</div>
+    `<div class="stat-v"><div class="seg wide" role="group" aria-label="${L("Vue")}">${V.map(([k, l]) => `<button type="button" data-act="statview" data-v="${k}" aria-pressed="${statView === k}">${l}</button>`).join("")}</div>${statView === "cat" ? statMore(catT, sp.length, Object.keys(f.byTop[statKind]).length && !statHide.size && !statHideCat.size) : ""}</div>
     ${body}
     ${conv1 ? `<p class="hint">${L("Montants convertis en")} ${esc(word)} ${L("au cours enregistré dans les Réglages.")}</p>` : ""}`);
 }
@@ -1435,26 +1451,36 @@ function vDonnees() {
   return backLink("reglages") + `<div class="card"><p style="margin:0;font-size:14px;color:var(--ink-2)">${where}</p></div>
     <h2 class="sec-h">${L("Sauvegarde sur l'appareil")}</h2>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
-      <p class="hint">${L("Un fichier de sauvegarde contient tout : comptes, opérations, catégories, budgets, prêts et récurrences. Gardez-le en lieu sûr pour restaurer vos données sur un autre appareil ou après une erreur.")} <a class="link" href="#transfert">${L("Vous changez de téléphone ?")}</a></p>
       <p style="margin:0;font-size:13px">${L("Dernière sauvegarde : ")}<b>${P.lastBackup ? longDate(P.lastBackup) : L("jamais")}</b></p>
-      ${canCloud() ? `<button type="button" class="btn" data-act="cloud-backup">${L("Enregistrer dans")} ${cloudName()}…</button>
-      <p class="hint">${IS_APPLE ? L("La première fois, choisissez « Enregistrer dans Fichiers », puis iCloud Drive, et créez un dossier CozyMoney. Les fois suivantes, l'iPhone repropose ce dossier.") : L("Choisissez l'application de stockage où garder le fichier.")}</p>` : ""}
+      ${canCloud() ? `<button type="button" class="btn" data-act="cloud-backup">${L("Enregistrer dans")} ${cloudName()}…</button>` : ""}
       <button type="button" class="btn${canCloud() ? " ghost" : ""}" data-act="backup">${L("Enregistrer une sauvegarde sur l'appareil")}</button>
-      <label class="check"><input type="checkbox" id="pdaily" ${P.daily ? "checked" : ""} aria-describedby="daily-hint"><span><b>${L("Rappel de sauvegarde quotidienne")}</b></span></label>
-      <small class="hint" id="daily-hint" style="margin-top:-4px">${L("Chaque jour où vous ouvrez CozyMoney, l'Accueil propose d'enregistrer la sauvegarde en un geste.") + (NATIVE ? "" : " " + L("Une appli web ne peut pas l'enregistrer toute seule : votre confirmation reste nécessaire."))}</small>
+      <label class="check"><input type="checkbox" id="pdaily" ${P.daily ? "checked" : ""}><span><b>${L("Rappel de sauvegarde quotidienne")}</b></span></label>
       <label class="filebtn"><input type="file" id="backup-file" accept=".json,application/json"><span class="btn ghost">${L("Restaurer une sauvegarde (fichier .json)…")}</span></label>
+      <a class="link" href="#transfert">${L("Vous changez de téléphone ?")}</a>
     </div>
     <h2 class="sec-h">${L("Sauvegardes automatiques")}</h2>
     <div class="card" style="display:flex;flex-direction:column;gap:8px">
-      ${NATIVE ? `<label class="check"><input type="checkbox" id="pautocopy" ${P.autoCopy !== false ? "checked" : ""}><span><b>${L("Copie quotidienne dans Fichiers")}</b></span></label><p class="hint">${L("Cette copie n'est pas protégée par le code de CozyMoney : toute personne qui ouvre les fichiers du téléphone peut la lire.")}</p><p class="hint">${IS_APPLE ? L("Chaque jour, CozyMoney range une sauvegarde complète dans l'app Fichiers › Sur mon iPhone › CozyMoney (14 derniers jours). Elle est aussi incluse dans la sauvegarde iCloud de l'iPhone.") : L("Chaque jour, CozyMoney range une sauvegarde complète dans le dossier Documents › CozyMoney du téléphone (14 derniers jours). Copiez-la de temps en temps sur Drive ou un ordinateur.")}${P.autoDoc ? " " + L("Dernière copie : ") + longDate(P.autoDoc) + "." : ""}</p>` : ""}
-      <p class="hint">${L("CozyMoney garde une copie de vos données par jour sur cet appareil, pendant 10 jours, en plus de la copie principale. Une mise à jour de l'appli n'efface pas vos données.")}</p>
+      ${NATIVE ? `<label class="check"><input type="checkbox" id="pautocopy" ${P.autoCopy !== false ? "checked" : ""}><span><b>${L("Copie quotidienne dans Fichiers")}</b></span></label><p class="hint">${L("Cette copie n'est pas protégée par le code de CozyMoney : toute personne qui ouvre les fichiers du téléphone peut la lire.")}</p>${P.autoDoc ? `<p class="hint">${L("Dernière copie : ")}${longDate(P.autoDoc)}.</p>` : ""}` : ""}
       ${snaps.length ? `<ul class="rows">${snaps.slice().reverse().map(d => `<li class="row">${icChip("⏳")}<span class="t"><b>${esc(cap1(longDate(d)))}</b></span><button type="button" class="btn ghost sm" data-act="snap-restore" data-d="${d}" aria-label="${esc(L("Restaurer la copie du") + " " + longDate(d))}">${L("Restaurer")}</button></li>`).join("")}</ul>` : `<p class="empty" style="padding:8px">${L("Aucune copie pour l'instant.")}</p>`}
     </div>
     <h2 class="sec-h">${L("Importer et exporter")}</h2>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
-      <label class="filebtn"><input type="file" id="csv-file" accept=".csv,text/csv,text/plain"><span class="btn">${L("Importer un fichier CSV…")}</span></label><p class="hint">${L("Relevé bancaire, export Excel ou d'une autre appli : vous indiquerez ensuite à quoi correspond chaque colonne.")}</p>
-      <label class="filebtn"><input type="file" id="mp-file" multiple aria-describedby="mp-hint"><span class="btn ghost">${L("Importer depuis Money Pro…")}</span></label><p class="hint" id="mp-hint">${L("Dans Money Pro : Rapports › Transactions, choisissez toute la période, touchez l'entonnoir puis CSV. Si l'export contient plusieurs fichiers, sélectionnez-les tous ensemble.")}</p>
+      <label class="filebtn"><input type="file" id="csv-file" accept=".csv,text/csv,text/plain"><span class="btn">${L("Importer un fichier CSV…")}</span></label>
+      <label class="filebtn"><input type="file" id="mp-file" multiple><span class="btn ghost">${L("Importer depuis Money Pro…")}</span></label>
       <button type="button" class="btn ghost" data-act="export">${L("Exporter les opérations (CSV pour Excel)")}</button>
     </div>
-    ${demo ? "" : `<h2 class="sec-h">${L("Zone sensible")}</h2><button type="button" class="btn danger" data-act="reset">${L("Tout effacer")}</button>`}`;
+    ${demo ? "" : `<h2 class="sec-h">${L("Zone sensible")}</h2><button type="button" class="btn danger" data-act="reset">${L("Tout effacer")}</button>`}${backupHow()}`;
+}
+/* explications de « Sauvegarde et import », réunies sous « Comment ça marche ». L'avertissement sur la copie non protégée par le code reste, lui, toujours visible. */
+function backupHow() {
+  const p = (t, ...x) => `<b>${t}</b><br>${x.filter(Boolean).join(" ")}`;
+  return how([
+    p(L("Sauvegarde sur l'appareil"), L("Un fichier de sauvegarde contient tout : comptes, opérations, catégories, budgets, prêts et récurrences. Gardez-le en lieu sûr pour restaurer vos données sur un autre appareil ou après une erreur."),
+      canCloud() && (IS_APPLE ? L("La première fois, choisissez « Enregistrer dans Fichiers », puis iCloud Drive, et créez un dossier CozyMoney. Les fois suivantes, l'iPhone repropose ce dossier.") : L("Choisissez l'application de stockage où garder le fichier."))),
+    p(L("Rappel de sauvegarde quotidienne"), L("Chaque jour où vous ouvrez CozyMoney, l'Accueil propose d'enregistrer la sauvegarde en un geste."), !NATIVE && L("Une appli web ne peut pas l'enregistrer toute seule : votre confirmation reste nécessaire.")),
+    p(L("Sauvegardes automatiques"), L("CozyMoney garde une copie de vos données par jour sur cet appareil, pendant 10 jours, en plus de la copie principale. Une mise à jour de l'appli n'efface pas vos données."),
+      NATIVE && (IS_APPLE ? L("Chaque jour, CozyMoney range une sauvegarde complète dans l'app Fichiers › Sur mon iPhone › CozyMoney (14 derniers jours). Elle est aussi incluse dans la sauvegarde iCloud de l'iPhone.") : L("Chaque jour, CozyMoney range une sauvegarde complète dans le dossier Documents › CozyMoney du téléphone (14 derniers jours). Copiez-la de temps en temps sur Drive ou un ordinateur."))),
+    p(L("Importer un fichier CSV…").replace("…", ""), L("Relevé bancaire, export Excel ou d'une autre appli : vous indiquerez ensuite à quoi correspond chaque colonne.")),
+    p(L("Importer depuis Money Pro…").replace("…", ""), L("Dans Money Pro : Rapports › Transactions, choisissez toute la période, touchez l'entonnoir puis CSV. Si l'export contient plusieurs fichiers, sélectionnez-les tous ensemble."))
+  ].join('</p><p class="hint">'));
 }

@@ -38,10 +38,15 @@ async function choisir(page, selectId, texte) {
   await page.locator("#pick [role=option]", { hasText: texte }).first().click();
 }
 
+/** Ouvre « Plus d'options » dans la saisie d'une opération (répétition, prévisionnelle, étiquettes, photo…). */
+async function plusOptions(page) { if (await page.locator("#f-more:not([open])").count()) await page.click("#f-more > summary"); }
+/** Statistiques : choisit une commande dans le menu ⋯ du graphique par catégorie. */
+async function menuStats(page, commande) { await page.click("#stat-more"); await page.click(`#stat-mm ${commande}`); }
+
 const toast = page => page.evaluate(() => { const t = document.getElementById("toast"); return t.hidden ? "" : t.textContent; });
 const sansErreur = page => expect(page.erreurs, "erreurs JavaScript").toEqual([]);
 
 /** Petite image PNG (pour la photo de ticket). */
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAHklEQVR4nGP4z8DwnwFMMDAwMDCMGpAMRg0YDAYAAHWnD/G6NkmXAAAAAElFTkSuQmCC", "base64");
 
-module.exports = { jourFixe, ouvrir, commencer, choisir, toast, sansErreur, PNG };
+module.exports = { jourFixe, ouvrir, commencer, choisir, plusOptions, menuStats, toast, sansErreur, PNG };

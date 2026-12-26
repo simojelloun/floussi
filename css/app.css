@@ -512,7 +512,19 @@ nav.tabs a[aria-current] .ti{background:color-mix(in srgb,var(--tc) 20%,transpar
 .stat-bar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
 .stat-bar > .seg:first-child{flex:1;display:flex;flex-wrap:nowrap;min-width:0}.stat-bar > .seg:first-child button{flex:1;min-width:0;padding-inline:6px}.stat-bar .icseg{flex:none;flex-wrap:nowrap}
 .icseg button{padding:0;width:42px;display:grid;place-items:center}
-.fs-b .stat-bar .fs-btn{display:none}
+/* Revenus / Dépenses du résumé : ce sont les boutons qui choisissent ce que montre le graphique */
+.tile.tb{display:block;width:100%;font:inherit;color:inherit;text-align:start;cursor:pointer;--tk:var(--s2)}.tile.tb:first-child{--tk:var(--s1)}
+.tb[aria-pressed="true"]{outline:2px solid var(--tk,var(--accent));outline-offset:-2px}.tb[aria-pressed="true"]:focus-visible{outline:3px solid var(--accent)}
+.fis-tot .tb{flex:1;min-width:0;font:inherit;color:inherit;text-align:start;background:none;border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-height:44px;cursor:pointer}.fis-tot .tb b{display:block}
+:root[data-style="glass"] .icb[aria-expanded="true"]{background:var(--accent);color:var(--accent-ink)}
+/* choix de la vue + menu ⋯ */
+.stat-v{display:flex;gap:8px;align-items:center}.stat-v > .seg{flex:1;min-width:0}.stat-v > .seg button{padding-inline:4px}
+@media (max-width:370px){.stat-v > .seg button{font-size:12px;padding-inline:2px}}
+.more-m{position:relative;flex:none}
+.mm{position:absolute;inset-inline-end:0;top:calc(100% + 8px);z-index:20;width:min(270px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(15,30,60,.28);overflow:hidden}
+.mm[hidden]{display:none}
+.mm button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:46px;padding:10px 16px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:500 14px var(--body);text-align:start;cursor:pointer}
+.mm button:first-child{border-top:0}.mm button:focus-visible{outline-offset:-3px}.mm-ok{color:var(--accent);font-weight:700}
 [dir="rtl"] .navb{transform:scaleX(-1)}
 .accsel{flex:1;min-width:0}
 li.grp > .row{border-bottom:0}
@@ -1140,7 +1152,7 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 :root[data-style="fissa"] .fis-bars i{width:12px;min-height:3px;border-radius:6px}
 :root[data-style="fissa"] .fis-bars small{font-size:12px;color:var(--muted);text-transform:capitalize}
 :root[data-style="fissa"] :is(.fis-bars,.fis-tot) i.r{background:var(--accent)}:root[data-style="fissa"] :is(.fis-bars,.fis-tot) i.d{background:var(--rule)}
-:root[data-style="fissa"] .fis-tot{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--ink-2)}
+:root[data-style="fissa"] .fis-tot{display:flex;gap:8px;margin-top:12px;font-size:13px;color:var(--ink-2)}
 :root[data-style="fissa"] .fis-tot i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px}
 :root[data-style="fissa"] .fis-tot b{color:var(--ink)}
 @media (prefers-reduced-motion:no-preference){:root[data-style="fissa"] .fis-bars i{animation:barup .6s cubic-bezier(.2,.8,.2,1) both;transform-origin:50% 100%}}
@@ -1245,7 +1257,7 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px colo
 .how > summary::before{content:"?";width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;font-size:11px;font-weight:700}
 .how > summary::after{content:"›";font-size:16px;transition:transform .2s}.how[open] > summary::after{transform:rotate(90deg)}
 [dir="rtl"] .how > summary::before{content:"؟"}[dir="rtl"] .how:not([open]) > summary::after{transform:scaleX(-1)}
-.how > .hint{margin-top:0}
+.how > .hint{margin-top:0}.how > .hint + .hint{margin-top:10px}
 /* Signature simojelloun (logo SJ), comme dans Geo Quizz */
 .sjf{display:flex;justify-content:center;margin:26px 0 10px;color:var(--ink);line-height:0;opacity:.9}.sjf svg{display:block;height:52px;width:auto}
 
