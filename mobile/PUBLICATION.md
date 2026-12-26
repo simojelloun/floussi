@@ -134,7 +134,7 @@ SUIVEZ TOUT, SIMPLEMENT
 • Dépenses, revenus et virements en quelques secondes, avec calculette
 • Catégorie proposée d'après vos opérations passées
 • Plusieurs comptes et plusieurs devises, cours mis à jour automatiquement
-• Catégories et sous-catégories à votre façon, à fusionner en un geste
+• Catégories et sous-catégories à votre façon, vos favorites en haut de la liste
 • Opérations récurrentes : loyer, salaire, abonnements
 • Dépenses prévisionnelles : notez-les à l'avance, marquez-les payées le moment venu
 • Rappels en notification avant les échéances
@@ -188,7 +188,7 @@ TRACK EVERYTHING, SIMPLY
 • Expenses, income and transfers in seconds, with a calculator
 • Category suggested from your past transactions
 • Several accounts and currencies, with rates updated automatically
-• Categories and subcategories your way, easy to merge
+• Categories and subcategories your way, with your favorites at the top
 • Recurring items: rent, salary, subscriptions
 • Planned expenses: note them ahead, mark them paid when the time comes
 • Reminder notifications before due dates

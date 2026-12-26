@@ -27,6 +27,13 @@ function planPay(t) {
 const isIn = t => t.t === "rev" || (t.t === "pret" && t.dir === "in");
 const cats = kind => S.meta.categories.filter(c => c.kind === kind);
 const kids = id => S.meta.categories.filter(c => c.parent === id);
+/* ordre d'affichage des catégories : les favorites (c.fav) d'abord, puis l'ordre alphabétique, ou l'ordre choisi à la main
+   (celui de S.meta.categories) si « Ordre alphabétique » est décoché (P.catMan). Le tri est stable. */
+const catColl = new Intl.Collator([LOCALE, "fr"], {numeric: true, sensitivity: "base"});
+const catSort = l => l.slice().sort((a, b) => !!b.fav - !!a.fav || (P.catMan ? 0 : catColl.compare(a.name, b.name)));
+const catTops = kind => catSort(cats(kind).filter(c => !c.parent)), kidsSorted = id => catSort(kids(id));
+/* catégorie proposée au départ d'une saisie : la première favorite, sinon la première de la liste d'origine */
+const firstCat = kind => (catTops(kind).find(c => c.fav) || cats(kind)[0] || {}).id || "";
 const topOf = id => { const c = cat(id); return c && c.parent && cat(c.parent) ? c.parent : id; };
 const catName = id => { const c = cat(id); return c ? c.name : L("Sans catégorie"); };
 const catLabel = id => { const c = cat(id); if (!c) return L("Sans catégorie"); const p = c.parent && cat(c.parent); return p ? p.name + " : " + c.name : c.name; };
@@ -39,8 +46,8 @@ function chipHtml(c, fallback) {
 }
 const accChip = a => `<span class="chip acc" style="--ac:${esc(a.color || "var(--muted)")}" aria-hidden="true">${esc(sym(a.cur))}<i></i></span>`;
 function catOpts(kind, sel) {
-  return cats(kind).filter(c => !c.parent).map(p => `<option value="${esc(p.id)}" ${p.id === sel ? "selected" : ""}>${esc(p.name)}</option>` +
-    kids(p.id).map(c => `<option value="${esc(c.id)}" data-p="${esc(p.id)}" ${c.id === sel ? "selected" : ""}>${esc(p.name + " : " + c.name)}</option>`).join("")).join("");
+  return catTops(kind).map(p => `<option value="${esc(p.id)}" ${p.id === sel ? "selected" : ""}>${esc(p.name)}</option>` +
+    kidsSorted(p.id).map(c => `<option value="${esc(c.id)}" data-p="${esc(p.id)}" ${c.id === sel ? "selected" : ""}>${esc(p.name + " : " + c.name)}</option>`).join("")).join("");
 }
 /* solde à une date : une opération datée dans le futur ne compte que le jour venu (d'ici là, elle est dans le solde prévisionnel) */
 function balAt(a, date) {

@@ -58,7 +58,7 @@ const freqSelect = (sel, withNone) => `<select id="f-rep">${withNone ? `<option 
 
 /* ---------- opérations (et modèles de récurrence) ---------- */
 function catTiles(d) {
-  const tops = cats(d.t).filter(c => !c.parent), selTop = topOf(d.cat), sc = cat(d.cat);
+  const tops = catTops(d.t), selTop = topOf(d.cat), sc = cat(d.cat);
   return `<div class="ctiles" role="radiogroup" aria-labelledby="f-cat-lab">${tops.map(c => { const k = kids(c.id).length, on = c.id === selTop, sub = on && sc && sc.parent ? sc.name : "";
     return `<button type="button" class="ctile" role="radio" aria-checked="${on}" data-act="cat-tile" data-id="${esc(c.id)}" tabindex="${on ? 0 : -1}" aria-label="${esc(c.name + (sub ? " : " + sub : "") + (k ? ", " + plur(k, L("sous-catégorie"), L("sous-catégories")) : ""))}">${chipHtml(c)}<span class="cn">${esc(c.name)}</span>${sub ? `<small>${esc(sub)}</small>` : k ? `<small aria-hidden="true">${k} ›</small>` : ""}</button>`; }).join("")}</div>`;
 }
@@ -173,19 +173,19 @@ function readTx() {
   const pn = document.getElementById("f-plan"); if (pn) d.plan = pn.checked;
   const mo = document.getElementById("f-more"); if (mo) d.moreOpen = mo.open;
   if (d.t === "vir" && (!d.to || d.to === d.acc)) d.to = (S.meta.accounts.find(a => a.id !== d.acc) || {}).id || "";
-  if (d.t !== "vir" && !cats(d.t).some(c => c.id === d.cat)) d.cat = (cats(d.t)[0] || {}).id || "";
+  if (d.t !== "vir" && !cats(d.t).some(c => c.id === d.cat)) d.cat = firstCat(d.t);
   if (d.parts && document.getElementById("p-amt-0")) d.parts.forEach((pt, i) => { pt.amtS = g("p-amt-" + i) ?? pt.amtS; pt.cat = g("p-cat-" + i) ?? pt.cat; pt.acc = g("p-acc-" + i) ?? pt.acc; pt.pn = g("p-note-" + i) ?? pt.pn; });
   const sp = document.getElementById("f-split");
   if (sp && sp.checked && !d.split) { d.split = true; if (!d.parts || !d.parts.length) d.parts = [{amtS: d.amtS, cat: d.cat, acc: d.acc}]; }
   else if (sp && !sp.checked && d.split) { d.split = false; const p0 = d.parts[0]; d.amtS = p0.amtS; d.cat = p0.cat; d.acc = p0.acc; }
-  if (d.parts && d.t !== "vir") d.parts.forEach(pt => { if (!cats(d.t).some(c => c.id === pt.cat)) pt.cat = (cats(d.t)[0] || {}).id || ""; });
+  if (d.parts && d.t !== "vir") d.parts.forEach(pt => { if (!cats(d.t).some(c => c.id === pt.cat)) pt.cat = firstCat(d.t); });
 }
 function openTx(t, kind) {
   if (t && t.t === "pret" && t.dar) { darSel = t.dar; location.hash = "daret"; return; }
   if (t && t.t === "pret") { const l = loan(t.loan); if (l) return openMove(l, t.mv, t); }
   if (!S.meta.accounts.length) { toast(L("Créez d'abord un compte dans l'onglet Comptes.")); return; }
   draft = t ? {...t, kind: "tx", amtS: plain(t.amt), amtToS: t.amtTo != null ? plain(t.amtTo) : "", autoTo: t.amtTo != null ? false : undefined, rep: "none", mode: "manual", end: "", tagsS: tagsOf(t).join(", "), catTouched: true}
-    : {kind: "tx", t: kind || "dep", amtS: "", acc: accSorted()[0].id, to: "", cat: (cats(kind || "dep")[0] || {}).id || "", date: today(), time: "", note: "", amtToS: "", rep: "none", mode: "manual", end: "", tagsS: ""};
+    : {kind: "tx", t: kind || "dep", amtS: "", acc: accSorted()[0].id, to: "", cat: firstCat(kind || "dep"), date: today(), time: "", note: "", amtToS: "", rep: "none", mode: "manual", end: "", tagsS: ""};
   draft.photo = null; draft.photoOld = null; draft.phKey = "";
   if (t && t.ph) { const k = phKeyOf(t); draft.phKey = k; if (PHOTOS[k]) draft.photo = draft.photoOld = PHOTOS[k];
     else IDB.get("ph-" + k).then(v => { if (v && draft && draft.phKey === k && !draft.photo) { PHOTOS[k] = v; draft.photo = draft.photoOld = v; const b = $("#ph-box"); if (b) b.innerHTML = phBox(draft); } }); }
@@ -195,7 +195,7 @@ function openTx(t, kind) {
 function openRec(r) {
   if (!S.meta.accounts.length) { toast(L("Créez d'abord un compte dans l'onglet Comptes.")); return; }
   draft = r ? {kind: "rec", id: r.id, t: r.t, amtS: plain(r.amt), acc: r.acc, to: r.to || "", cat: r.cat, date: nextOcc(r) || occ(r, r.k), note: r.note, amtToS: r.amtTo != null ? plain(r.amtTo) : "", autoTo: r.amtTo != null ? false : undefined, rep: freqKey(r), mode: r.mode, end: r.end || "", paused: !!r.paused, tagsS: tagsOf(r).join(", "), catTouched: true}
-    : {kind: "rec", t: "dep", amtS: "", acc: accSorted()[0].id, to: "", cat: (cats("dep")[0] || {}).id || "", date: today(), note: "", amtToS: "", rep: "m1", mode: "manual", end: "", tagsS: ""};
+    : {kind: "rec", t: "dep", amtS: "", acc: accSorted()[0].id, to: "", cat: firstCat("dep"), date: today(), note: "", amtToS: "", rep: "m1", mode: "manual", end: "", tagsS: ""};
   draft.calc = !!P.calc; renderTx();
 }
 function removeTx(id) { flowsDirty(); for (const m of Object.keys(S.months)) { const i = S.months[m].items.findIndex(x => x.id === id); if (i >= 0) { S.months[m].items.splice(i, 1); return m; } } return null; }
@@ -514,13 +514,14 @@ function openCat(c, kind, parentId) {
   kind = c ? c.kind : kind;
   catDraft = {img: c && c.img || "", icon: c ? c.icon : "📦", color: c ? c.color : (parentId && cat(parentId) ? cat(parentId).color : COLORS[S.meta.categories.length % COLORS.length][0])};
   const hasKids = c && kids(c.id).length, par = c ? c.parent : (parentId || "");
-  const tops = cats(kind).filter(x => !x.parent && (!c || x.id !== c.id));
+  const tops = catTops(kind).filter(x => !c || x.id !== c.id);
   let ici = 0; const icons = ICON_GROUPS.map(g => `<p class="ig" data-g="1">${esc(L(g[0]))}</p>` + g[1].map(([e, n]) => `<label data-n="${esc(norm(L(n) + " " + L(g[0])))}"><input type="radio" name="cicon" id="cicon-${ici++}" value="${e}" ${catDraft.icon === e ? "checked" : ""}><span aria-hidden="true">${ICON_SVG[e] ? svgIcon(e) : e}</span><span class="sr">${esc(L(n))}</span></label>`).join("")).join("");
   const title = c ? L("Modifier « ") + esc(c.name) + " »" : par ? L("Nouvelle sous-catégorie de ") + esc(cat(par).name) : kind === "dep" ? L("Nouvelle catégorie de dépense") : L("Nouvelle catégorie de revenu");
   openSheet(head(title) + `<form novalidate>
     <label class="f"><span>${L("Nom")}</span><input type="text" id="f-name" maxlength="30" value="${esc(c ? c.name : "")}"></label>
     <label class="f"><span>${L("Catégorie parente")}</span><select id="f-parent" ${hasKids ? `disabled aria-describedby="par-hint"` : ""}><option value="">${L("Aucune, c'est une catégorie principale")}</option>${tops.map(x => `<option value="${esc(x.id)}" ${x.id === par ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
     ${hasKids ? `<small class="hint" id="par-hint" style="margin:0">${L("Cette catégorie a des sous-catégories : elle reste une catégorie principale.")}</small>` : ""}
+    <label class="check"><input type="checkbox" id="f-fav" ${c && c.fav ? "checked" : ""}><span>${L("Favorite : afficher en haut de la liste")}</span></label>
     <fieldset><legend>${L("Couleur dans les graphiques")}</legend><div class="swatches">${COLORS.map(([h, n]) => `<label><input type="radio" name="ccolor" value="${h}" ${catDraft.color === h ? "checked" : ""}><span class="dot" style="--c:${h}" aria-hidden="true"></span><span class="sr">${n}</span></label>`).join("")}</div></fieldset>
     <fieldset><legend>${L("Icône")}</legend><label class="f" style="margin-bottom:6px"><span class="sr">${L("Rechercher une icône")}</span><input type="search" id="icon-q" placeholder="${esc(L("Rechercher une icône"))}" autocomplete="off"></label><p class="sr" id="icon-n" aria-live="polite"></p><div class="icons" id="icons">${icons}<label data-n="image"><input type="radio" name="cicon" id="cicon-img" value="img" ${catDraft.icon === "img" ? "checked" : ""} ${catDraft.img ? "" : "disabled"}><span aria-hidden="true" id="img-prev">${catDraft.img ? `<img src="${esc(catDraft.img)}" alt="">` : "🖼️"}</span><span class="sr">${L("Image personnelle")}</span></label></div></fieldset>
     ${(r => catDraft.img ? r : proLock(r, L("Choisir une image (photo, logo)…"), "img"))(`<label class="filebtn"><input type="file" id="c-img" accept="image/*"><span class="btn ghost">${L("Choisir une image (photo, logo)…")}</span></label>`)}
@@ -533,10 +534,12 @@ function openCat(c, kind, parentId) {
     const parent = hasKids ? "" : $("#f-parent").value;
     const obj = c || {id: (kind === "dep" ? "c-" : "r-") + uid(), kind};
     Object.assign(obj, {name, parent, icon: ic, color: co});
+    if ($("#f-fav").checked) obj.fav = true; else delete obj.fav;
     if (ic === "img" && catDraft.img) obj.img = catDraft.img; else delete obj.img;
     if (!c) S.meta.categories.push(obj);
     if (JSON.stringify(S.meta).length > 230000) { if (!c) S.meta.categories.pop(); else { obj.icon = "📦"; delete obj.img; } return err(L("Trop d'images enregistrées : choisissez plutôt une icône pour cette catégorie.")); }
     if (parent) catFold([parent], true); /* la sous-catégorie ajoutée ou déplacée reste visible */
+    if (!c) catQ = ""; /* la catégorie ajoutée doit se voir, même si une recherche était en cours */
     touch("meta"); closeSheet(); catKind = kind; render(); toast(c ? L("Catégorie modifiée") : L("Catégorie ajoutée"));
   });
 }
@@ -587,7 +590,7 @@ function mergeCats(ids, keep) {
 function openCatMerge(kind, keep) {
   const l = cats(kind), n = {}; if (l.length < 2) return toast(L("Il faut au moins deux catégories pour en fusionner."));
   keptTx().forEach(t => { if (t.cat) n[t.cat] = (n[t.cat] || 0) + 1; });
-  const tree = l.filter(c => !c.parent || !cat(c.parent)).flatMap(c => [c, ...kids(c.id)]);
+  const tree = catSort(l.filter(c => !c.parent || !cat(c.parent))).flatMap(c => [c, ...kidsSorted(c.id)]);
   openSheet(head(L("Fusionner des catégories")) + `<form novalidate>
     ${simGroups(kind).length ? `<button type="button" class="btn ghost" data-act="sim-cat" data-k="${kind}">${L("Voir les catégories qui se ressemblent")}</button>` : ""}
     <label class="f"><span>${L("Catégorie à garder")}</span><select id="m-keep"><option value="">${L("Choisir…")}</option>${catOpts(kind, keep || "")}</select></label>
