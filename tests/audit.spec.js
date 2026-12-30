@@ -1,6 +1,6 @@
 // Corrections de l'audit du 25 décembre 2026 : un test par défaut reproduit.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, commencer, sansErreur } = require("./aide");
+const { ouvrir, commencer, sansErreur, categorie } = require("./aide");
 
 /** Capacitor simulé : les fichiers du téléphone sont gardés dans sessionStorage, qui survit au rechargement de la page. */
 const natif = page => page.addInitScript(() => {
@@ -26,7 +26,7 @@ test("une opération datée dans le futur ne compte dans le solde que le jour ve
   await page.clock.fastForward(3 * 864e5);
   expect(await page.evaluate(() => balance(S.meta.accounts[0]))).toBe(-6000);
   // à l'enregistrement, l'appli dit quand elle comptera
-  await page.click("#fab"); await page.fill("#f-amt", "20");
+  await page.click("#fab"); await page.fill("#f-amt", "20"); await categorie(page);
   await page.evaluate(() => { const d = document.querySelector("#f-date"); d.value = addDays(today(), 5); d.dispatchEvent(new Event("input", {bubbles: true})); d.dispatchEvent(new Event("change", {bubbles: true})); });
   await page.click('#sheet button[type="submit"]');
   await expect(page.locator("#toast")).toContainText("Elle comptera dans le solde le");

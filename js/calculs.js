@@ -32,8 +32,11 @@ const kids = id => S.meta.categories.filter(c => c.parent === id);
 const catColl = new Intl.Collator([LOCALE, "fr"], {numeric: true, sensitivity: "base"});
 const catSort = l => l.slice().sort((a, b) => !!b.fav - !!a.fav || (P.catMan ? 0 : catColl.compare(a.name, b.name)));
 const catTops = kind => catSort(cats(kind).filter(c => !c.parent)), kidsSorted = id => catSort(kids(id));
-/* catégorie proposée au départ d'une saisie : la première favorite, sinon la première de la liste d'origine */
+/* catégorie au départ d'une saisie : aucune pour une dépense, l'utilisateur doit la choisir (needCat) ;
+   pour un revenu, la première favorite, sinon la première de la liste d'origine */
 const firstCat = kind => (catTops(kind).find(c => c.fav) || cats(kind)[0] || {}).id || "";
+const startCat = kind => kind === "dep" ? "" : firstCat(kind);
+const needCat = (kind, id) => kind === "dep" && !cats(kind).some(c => c.id === id);
 const topOf = id => { const c = cat(id); return c && c.parent && cat(c.parent) ? c.parent : id; };
 const catName = id => { const c = cat(id); return c ? c.name : L("Sans catégorie"); };
 const catLabel = id => { const c = cat(id); if (!c) return L("Sans catégorie"); const p = c.parent && cat(c.parent); return p ? p.name + " : " + c.name : c.name; };
@@ -49,6 +52,8 @@ function catOpts(kind, sel) {
   return catTops(kind).map(p => `<option value="${esc(p.id)}" ${p.id === sel ? "selected" : ""}>${esc(p.name)}</option>` +
     kidsSorted(p.id).map(c => `<option value="${esc(c.id)}" data-p="${esc(p.id)}" ${c.id === sel ? "selected" : ""}>${esc(p.name + " : " + c.name)}</option>`).join("")).join("");
 }
+/* liste d'une saisie : pour une dépense, une ligne vide (jamais proposée dans le panneau) tant que rien n'est choisi */
+const catOptsTx = (kind, sel) => (kind === "dep" ? `<option value="" hidden ${needCat(kind, sel) ? "selected" : ""}>${L("Choisir")}</option>` : "") + catOpts(kind, sel);
 /* solde à une date : une opération datée dans le futur ne compte que le jour venu (d'ici là, elle est dans le solde prévisionnel) */
 function balAt(a, date) {
   let b = a.initial;

@@ -31,8 +31,8 @@ function openPick(id, sub) {
 const pkGrp = o => o.parentElement.tagName === "OPTGROUP" && o === o.parentElement.firstElementChild ? `<li class="pk-g" role="presentation" data-n="">${esc(o.parentElement.label)}</li>` : "";
 function renderPickTree(focus) {
   const c = pkCtx, sel = document.getElementById(c.id); if (!sel) return closePick(true);
-  const opts = [...sel.options], cur = sel.value, kidsOf = v => opts.filter(o => o.dataset.p === v), short = o => { const pc = cat(o.dataset.p); return pc && o.textContent.startsWith(pc.name + " : ") ? o.textContent.slice(pc.name.length + 3) : o.textContent; };
-  const optBtn = (o, label) => `<li role="none"><button type="button" role="option" aria-selected="${o.value === cur}" data-act="pick-opt" data-i="${opts.indexOf(o)}">${optChip(o.value)}<span>${esc(label)}</span><span class="pk-c" aria-hidden="true">${o.value === cur ? "✓" : ""}</span></button></li>`;
+  const all = [...sel.options], opts = all.filter(o => !o.hidden), cur = sel.value, kidsOf = v => opts.filter(o => o.dataset.p === v), short = o => { const pc = cat(o.dataset.p); return pc && o.textContent.startsWith(pc.name + " : ") ? o.textContent.slice(pc.name.length + 3) : o.textContent; };
+  const optBtn = (o, label) => `<li role="none"><button type="button" role="option" aria-selected="${o.value === cur}" data-act="pick-opt" data-i="${all.indexOf(o)}">${optChip(o.value)}<span>${esc(label)}</span><span class="pk-c" aria-hidden="true">${o.value === cur ? "✓" : ""}</span></button></li>`;
   let body, title = sel._lab || L("Catégorie");
   if (c.q) { const q = norm(c.q); body = opts.filter(o => norm(o.textContent).includes(q)).map(o => optBtn(o, o.textContent)).join("") || `<li class="empty">${L("Aucun résultat")}</li>`; }
   else if (c.sub) {
@@ -102,7 +102,7 @@ function closePick(noFocus) {
 function pickOpt(i) {
   const id = pkCtx.id, sel = document.getElementById(id); closePick(true); if (!sel) return;
   const changed = sel.selectedIndex !== i; sel.selectedIndex = i;
-  const b = sel._pk, o = sel.options[i]; if (b) { b.firstChild.textContent = o.textContent; b.setAttribute("aria-label", (sel._lab ? sel._lab + " : " : "") + o.textContent); }
+  const b = sel._pk, o = sel.options[i]; if (b) { b.firstChild.textContent = o.textContent; b.setAttribute("aria-label", (sel._lab ? sel._lab + " : " : "") + o.textContent); if (b.hasAttribute("aria-invalid")) { b.removeAttribute("aria-invalid"); const e = $("#f-err"); if (e) e.textContent = ""; } }
   if (changed) sel.dispatchEvent(new Event("change", {bubbles: true}));
   const nb = document.getElementById(id + "-pk"); if (nb && $("#cal").hidden && !locked) nb.focus({preventScroll: true});
 }
