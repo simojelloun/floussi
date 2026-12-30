@@ -34,7 +34,7 @@ function showLock() {
   if (!LOCK() || locked) return;
   if (calCtx) closeCal(); if (pkCtx) closePick(true);
   locked = true; pinBuf = "";
-  const lk = $("#lock"); lk.hidden = false; $("#app").inert = true; $("#wrap").inert = true; $("#cal").inert = true;
+  const lk = $("#lock"); lk.hidden = false; $("#app").inert = true; $("#wrap").inert = true; $("#cal").inert = true; $("#tuto").inert = true;
   renderLock(); const h = $("#lock-t"); if (h) h.focus();
   bioTried = false; bioAuto();
 }
@@ -77,8 +77,8 @@ async function pinPress(k) {
 function unlock() {
   locked = false; pinFails = 0; lockUntil = 0; pinBuf = "";
   if (P.lock && (P.lock.fails || P.lock.until)) { delete P.lock.fails; delete P.lock.until; savePrefs(); }
-  const lk = $("#lock"); lk.hidden = true; lk.innerHTML = ""; $("#wrap").inert = false; $("#cal").inert = false; $("#app").inert = !$("#wrap").hidden;
-  const fns = afterUnlock.splice(0); if (fns.length) fns.forEach(f => f()); else $("#title").focus();
+  const lk = $("#lock"); lk.hidden = true; lk.innerHTML = ""; $("#wrap").inert = false; $("#cal").inert = false; $("#tuto").inert = false; $("#app").inert = !$("#wrap").hidden || tutoI >= 0;
+  const fns = afterUnlock.splice(0); if (fns.length) fns.forEach(f => f()); else (tutoI >= 0 ? $("#tuto-t") : $("#title")).focus();
 }
 async function bioRegister() {
   if (NATIVE) { if (!(await nativeVerify())) return false; P.lock.bio = "natif"; savePrefs(); return true; }

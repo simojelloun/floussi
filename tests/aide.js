@@ -16,7 +16,7 @@ async function ouvrir(page, lang = "fr", prefs = {}) {
   page.on("pageerror", e => erreurs.push(e.message));
   await jourFixe(page);
   await page.goto("/index.html");
-  await page.evaluate(([lang, prefs, wp]) => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({lang, wp, ...prefs})); indexedDB.deleteDatabase("flousi"); }, [lang, prefs, WP]);
+  await page.evaluate(([lang, prefs, wp]) => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({lang, wp, tuto: 1, ...prefs})); indexedDB.deleteDatabase("flousi"); }, [lang, prefs, WP]);
   await page.reload();
   await expect(page.locator("#view")).not.toBeEmpty();
   page.erreurs = erreurs;

@@ -3,6 +3,7 @@
 let onSubmit = null, draft = null, opener = null, moveCtx = null, catDraft = null, impCtx = null;
 function openSheet(html, submit, focusSel) {
   const w = $("#wrap");
+  if (tutoI >= 0) tutoClose(); /* saisie demandée par le widget pendant le tutoriel : la saisie passe devant */
   if (w.hidden) opener = focusKey(document.activeElement);
   $("#sheet").innerHTML = html; enhanceSelects($("#sheet")); w.hidden = false; $("#app").inert = true; onSubmit = submit; $("#sheet").scrollTop = 0;
   const t0 = (focusSel && $("#sheet").querySelector(focusSel)) || $("#sheet").querySelector("input:not([type=radio]):not([type=checkbox]):not([type=file]),select") || $("#sheet-title");

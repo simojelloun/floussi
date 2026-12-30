@@ -52,7 +52,7 @@ try {
     // l'appli se croit installée : pas de texte propre au site web
     await ctx.addInitScript(([lang, platform]) => {
       window.Capacitor = { isNativePlatform: () => true, getPlatform: () => platform, Plugins: {} };
-      if (!localStorage.getItem("carnet-prefs")) localStorage.setItem("carnet-prefs", JSON.stringify({ lang, mode: "light" }));
+      if (!localStorage.getItem("carnet-prefs")) localStorage.setItem("carnet-prefs", JSON.stringify({ lang, mode: "light", tuto: 1 }));
     }, [lang, m.platform]);
     const page = await ctx.newPage(); await page.clock.install({ time: QUAND });
     await page.goto(URL_APP); await page.waitForFunction(() => typeof S !== "undefined" && !!S);

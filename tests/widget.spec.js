@@ -24,7 +24,7 @@ async function natif(page, url = null) {
   }, url);
   await jourFixe(page);
   await page.goto("/index.html");
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({lang: "fr"})); indexedDB.deleteDatabase("flousi"); });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({ lang: "fr", tuto: 1 })); indexedDB.deleteDatabase("flousi"); });
   await page.reload();
   await expect(page.locator("#view")).not.toBeEmpty();
 }
