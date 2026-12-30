@@ -46,6 +46,10 @@ test("une dépense ordinaire déjà prévue n'est pas comptée deux fois", async
   await page.evaluate(() => putTx({id: "p1", t: "dep", plan: 1, amt: 60000, acc: S.meta.accounts[0].id, cat: "c-alim", note: "Grosses courses", date: addDays(today(), 3)}));
   const apres = await h30(page);
   expect(Math.abs(apres.fin - avant.fin)).toBeLessThan(5);
+  // la même, déjà payée avec sa date à venir : sortie du solde de départ, toujours pas comptée deux fois
+  await page.evaluate(() => { const t = {...planTx()[0]}; delete t.plan; putTx(t, t.id); });
+  const payee = await h30(page);
+  expect(payee.debut).toBe(avant.debut - 60000); expect(Math.abs(payee.fin - avant.fin)).toBeLessThan(5);
   sansErreur(page);
 });
 
