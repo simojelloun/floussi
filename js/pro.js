@@ -151,6 +151,7 @@ const PRO_LIST = () => [
   [L("Comptes, devises, budgets et darets illimités"), L("Version gratuite : 3 comptes, 2 devises, 3 budgets, 1 daret.")],
   [L("Statistiques avancées"), L("Évolution du solde, mois par mois, analyse et taux d'épargne.")],
   [L("Prévisions de solde"), L("Voyez venir la fin du mois.")],
+  [L("Résumé du mois et questions"), L("Le mois en quelques phrases, et des réponses sur vos dépenses.")],
   [L("Bilan du mois en PDF"), L("À imprimer ou à partager.")],
   [L("Photo du ticket"), L("Gardez la preuve de chaque achat.")],
   [L("Répartir une dépense"), L("Une addition entre catégories, comptes et amis.")],
@@ -162,6 +163,7 @@ const PRO_GO = () => [
   ...(NP("FloussiSync") ? [["sync", "synchro", L("Synchronisation entre vos appareils"), L("Réglages, Mes données")]] : []),
   ["eye", "accueil", L("Prévisions de solde"), L("En bas de l'Accueil")],
   ["bars", "stats", L("Statistiques avancées"), L("Évolution du solde, mois par mois, analyse et taux d'épargne.")],
+  ["eye", "questions", L("Résumé du mois et questions"), L("Dans les Statistiques")],
   ["doc", "bilan", L("Bilan du mois en PDF"), L("À imprimer ou à partager.")],
   ["pal", "apparence", L("Personnalisation"), L("Style et couleurs de l'appli")]
 ];

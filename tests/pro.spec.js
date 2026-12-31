@@ -350,12 +350,13 @@ test("accueil : la carte de fin de mois s'affiche les premiers jours du mois et 
   sansErreur(page);
 });
 
-test("accueil : pas de carte de fin de mois pour un abonné", async ({ page }) => {
+test("accueil : un abonné lit le résumé du mois, sans rien à acheter", async ({ page }) => {
   await natif(page, { actif: true });
   const n = new Date();
   await page.clock.setFixedTime(new Date(n.getFullYear(), n.getMonth(), 3, 10, 0, 0));
   await page.evaluate(() => { demo = false; render(); });
-  await expect(page.locator("#view .eom")).toHaveCount(0);
+  await expect(page.locator('#view .eom [data-act="sm-open"]')).toBeVisible();
+  await expect(page.locator('#view .eom [data-act="pro"], #view .eom .pro-badge')).toHaveCount(0);
   sansErreur(page);
 });
 
@@ -374,7 +375,7 @@ test("Premium actif : chaque ligne de l'écran mène à l'outil débloqué", asy
   await natif(page, { actif: true });
   const ouvrirPremium = async () => { await page.evaluate(() => { location.hash = "reglages"; }); await page.click("#view .pro-ban"); await expect(page.locator("#sheet .pro-act")).toBeVisible(); };
   await ouvrirPremium();
-  await expect(page.locator('#sheet [data-act="pro-go"]')).toHaveCount(4); // sans module de synchronisation dans ce test
+  await expect(page.locator('#sheet [data-act="pro-go"]')).toHaveCount(5); // sans module de synchronisation dans ce test
   await page.click('#sheet [data-act="pro-go"][data-h="stats"]');
   await expect(page.locator("#wrap")).toBeHidden();
   await expect(page.locator("#title")).toHaveText("Statistiques");
