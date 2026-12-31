@@ -1,7 +1,7 @@
 // CozyMoney : essai de la commande « Ajouter une dépense » dans le simulateur iPhone, en français.
 // Le test fait ce que ferait l'utilisateur : il lance l'action depuis l'app Raccourcis, répond « 45 dirhams de taxi hier »
 // à la question posée, et vérifie que CozyMoney s'ouvre avec la phrase. L'appli est ici en version gratuite : elle présente donc
-// « Saisie en une phrase » (Premium) ; le remplissage lui-même est vérifié par tests/dictee.spec.js.
+// Premium, ce qu'elle ne fait ici que si une phrase est arrivée ; le remplissage lui-même est vérifié par tests/dictee.spec.js.
 // Installé dans le projet Xcode par « ruby scripts/essai-siri-ios.rb » (voir WIDGET.md).
 import XCTest
 
@@ -34,7 +34,7 @@ final class EssaiSiriUITests: XCTestCase {
         champ.tap(); champ.typeText("45 dirhams de taxi hier"); sleep(1); photo(nom + "-reponse")
         springboard.buttons.matching(NSPredicate(format: "label IN {'Done', 'OK', 'Terminé'}")).firstMatch.tap()  // celui de la question, pas la touche du clavier
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20), "\(nom) : CozyMoney ne s'est pas ouvert")
-        let ouverte = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Saisie en une phrase'")).firstMatch.waitForExistence(timeout: 25)
+        let ouverte = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Restaurer mes achats'")).firstMatch.waitForExistence(timeout: 25)
         photo(nom + "-appli"); XCTAssertTrue(ouverte, "\(nom) : la phrase n'est pas arrivée dans l'appli")
     }
 

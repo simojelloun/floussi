@@ -57,8 +57,7 @@ jobs:
           xcrun simctl bootstatus "$id" -b
           xcrun simctl spawn "$id" defaults write -g AppleLanguages -array fr-FR
           xcrun simctl spawn "$id" defaults write -g AppleLocale fr_FR
-          # la question est posée dans la langue de Siri, réglée à part de celle de l'iPhone
-          xcrun simctl spawn "$id" defaults write com.apple.assistant.backedup "Session Language" fr-FR
+          # la question reste en anglais ici, comme les boutons d'Apple : le simulateur n'a pas de Siri en français
           xcrun simctl shutdown "$id" && xcrun simctl bootstatus "$id" -b
           cd ios/App
           xcodebuild test-without-building -project App.xcodeproj -scheme EssaiSiri -destination "id=$id" -derivedDataPath "$RUNNER_TEMP/dd" \
