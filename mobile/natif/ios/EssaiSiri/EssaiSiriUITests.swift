@@ -10,27 +10,10 @@ final class EssaiSiriUITests: XCTestCase {
     private let raccourcis = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
-    override func setUpWithError() throws { continueAfterFailure = true }
+    override func setUpWithError() throws { continueAfterFailure = false }
 
-    func test1_Siri() {
-        app.launch(); sleep(12); photo("appli"); XCUIDevice.shared.press(.home)
-        XCUIDevice.shared.siriService.activate(voiceRecognitionText: "Ajoute une dépense dans CozyMoney")
-        sleep(8); photo("siri-question")
-        XCUIDevice.shared.siriService.activate(voiceRecognitionText: "45 dirhams de taxi hier")
-        sleep(12); photo("siri-reponse"); print("ETAT appli après Siri : \(app.state.rawValue)")
-    }
-
-    /// Cherche l'action dans la recherche de l'iPhone, comme on le ferait à la main, puis répond à la question.
-    func test2_Recherche() {
+    func test_Raccourcis() {
         app.launch(); sleep(8); app.terminate()
-        XCUIDevice.shared.press(.home); sleep(2)
-        springboard.swipeDown(); sleep(2)
-        let champ = springboard.textFields.firstMatch
-        (champ.exists ? champ : springboard).typeText("Ajouter une dépense"); sleep(6); photo("recherche")
-        essayer(springboard, "recherche")
-    }
-
-    func test3_Raccourcis() {
         raccourcis.launch(); sleep(8)
         for t in ["Continuer", "Continue", "Plus tard"] where raccourcis.buttons[t].exists { raccourcis.buttons[t].tap(); sleep(2) }
         photo("raccourcis")

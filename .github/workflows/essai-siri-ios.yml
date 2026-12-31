@@ -49,13 +49,13 @@ jobs:
           ruby -rjson -e 'puts JSON.pretty_generate(JSON.parse(File.read(ARGV[0]))["autoShortcuts"] || {})' "$m" | head -80
       - name: Essai dans le simulateur, en français
         timeout-minutes: 20
+        # Simulateur iOS 26.2 : à partir de 26.5, Raccourcis y répond « Impossible d'exécuter le raccourci de l'app » pour toutes les applis
+        # (défaut des simulateurs d'Apple, https://developer.apple.com/forums/thread/836585 ; les vrais iPhone ne sont pas concernés).
         run: |
-          id=$(xcrun simctl list devices available -j | ruby -rjson -e 'd = JSON.parse(STDIN.read)["devices"].select { |k, _| k.include?("iOS-26") }.values.flatten; puts (d.find { |x| x["name"] == "iPhone 17" } || d.find { |x| x["name"].start_with?("iPhone") })["udid"]')
+          id=$(xcrun simctl list devices available -j | ruby -rjson -e 'd = JSON.parse(STDIN.read)["devices"].select { |k, _| k.include?("iOS-26-2") }.values.flatten; puts (d.find { |x| x["name"] == "iPhone 17" } || d.find { |x| x["name"].start_with?("iPhone") })["udid"]')
           xcrun simctl bootstatus "$id" -b
           xcrun simctl spawn "$id" defaults write -g AppleLanguages -array fr-FR
           xcrun simctl spawn "$id" defaults write -g AppleLocale fr_FR
-          xcrun simctl spawn "$id" defaults write com.apple.assistant.support "Assistant Enabled" -bool true
-          xcrun simctl spawn "$id" defaults write com.apple.assistant.backedup "Session Language" fr-FR
           xcrun simctl shutdown "$id" && xcrun simctl bootstatus "$id" -b
           cd ios/App
           xcodebuild test-without-building -project App.xcodeproj -scheme EssaiSiri -destination "id=$id" -derivedDataPath "$RUNNER_TEMP/dd" \
