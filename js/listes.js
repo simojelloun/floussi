@@ -23,7 +23,7 @@ function openPick(id, sub) {
   const pk = $("#pick");
   pk.innerHTML = `<div class="pk" role="dialog" aria-modal="true" aria-labelledby="pk-t"><h2 id="pk-t" tabindex="-1">${esc(sel._lab || L("Choisir"))}<button type="button" data-act="pick-close" aria-label="${esc(L("Fermer"))}">×</button></h2>
     ${opts.length > 10 ? `<input type="search" id="pk-q" placeholder="${esc(L("Rechercher"))}" aria-label="${esc(L("Rechercher"))}" autocomplete="off">` : ""}
-    <ul class="pk-l plain" role="listbox" aria-labelledby="pk-t">${opts.map((o, i) => pkGrp(o) + `<li role="none" data-n="${esc(norm(o.textContent))}"><button type="button" role="option" aria-selected="${o.selected}" data-act="pick-opt" data-i="${i}"${o.disabled ? " disabled" : ""}>${optChip(o.value)}<span>${esc(o.textContent)}</span><span class="pk-c" aria-hidden="true">${o.selected ? "✓" : ""}</span></button></li>`).join("")}</ul></div>`;
+    <ul class="pk-l plain" role="listbox" aria-labelledby="pk-t">${opts.map((o, i) => o.hidden ? "" : pkGrp(o) + `<li role="none" data-n="${esc(norm(o.textContent))}"><button type="button" role="option" aria-selected="${o.selected}" data-act="pick-opt" data-i="${i}"${o.disabled ? " disabled" : ""}>${optChip(o.value)}<span>${esc(o.textContent)}</span><span class="pk-c" aria-hidden="true">${o.selected ? "✓" : ""}</span></button></li>`).join("")}</ul></div>`;
   const cur = pk.querySelector('[aria-selected="true"]') || pk.querySelector("[role=option]"); if (cur) { cur.focus(); cur.scrollIntoView({block: "center"}); }
 }
 /* catégories : d'abord les catégories principales, puis un sous-menu pour leurs sous-catégories */

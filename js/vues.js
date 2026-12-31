@@ -41,7 +41,7 @@ const TPL = () => S.meta.templates || (S.meta.templates = []);
 const tplLabel = tp => tp.name || tp.note || (tp.t === "vir" ? L("Virement") : catName(tp.cat));
 function tplAmt(tp) { const a = acc(tp.acc); return tp.amt ? (tp.t === "rev" ? "+" : tp.t === "dep" ? "−" : "") + fmt(tp.amt, a ? a.cur : base()) : ""; }
 function tplApply(tp) {
-  const d = draft; d.t = tp.t; if (acc(tp.acc)) d.acc = tp.acc; d.cat = cat(tp.cat) ? tp.cat : startCat(tp.t); d.note = tp.note || ""; d.amtS = tp.amt ? plain(tp.amt) : "";
+  const d = draft; d.t = tp.t; if (acc(tp.acc)) d.acc = tp.acc; d.cat = cat(tp.cat) ? tp.cat : ""; d.note = tp.note || ""; d.amtS = tp.amt ? plain(tp.amt) : "";
   d.tagsS = (tp.tags || []).join(", "); d.catTouched = !!d.cat; if (tp.t === "vir" && acc(tp.to)) d.to = tp.to; d.autoTo = undefined; d.split = false;
 }
 function tplChips(act) {
