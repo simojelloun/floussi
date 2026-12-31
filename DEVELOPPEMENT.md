@@ -54,7 +54,7 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 | `routes.js` | table des écrans (`#accueil` → `vAccueil`) |
 | `evenements.js` | clics, saisies, clavier (`data-act="…"`) |
 | `gestes.js` | balayer pour supprimer, glisser pour trier |
-| `widget.js` | widget de l'écran d'accueil (appli installée) : résumé du solde, ouverture par floussi://depense |
+| `widget.js` | widget de l'écran d'accueil (appli installée) : résumé du solde, ouverture par floussi://depense ; reçoit aussi la phrase donnée à Siri (`floussi://depense?n=…&dit=…`, code natif dans `mobile/natif/ios/Siri`, voir `mobile/WIDGET.md`) |
 | `synchro.js` | synchronisation entre appareils (Premium, appli installée) : découpage en fiches, fusion, pierres tombales ; le transport est dans `mobile/plugins/floussi-sync` |
 | `cours.js` | cours des devises vérifiés une fois par jour (Frankfurter, limité à deux sources réutilisables : BCE et NBP, à citer), réglage, cours fixés à la main (`c.fix`) |
 | `tutoriel.js` | tutoriel du premier lancement (étapes posées sur la vraie page), à revoir depuis Réglages ; une étape = un élément de `tutoSteps()` ; seuls « Passer » et « Terminer » le ferment. Les tests démarrent avec `tuto: 1` (déjà vu) |

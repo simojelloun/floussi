@@ -53,18 +53,22 @@ function widgetSave(now) {
   const go = () => { try { NFS.write(WIDGET_FILE, JSON.stringify(widgetData())); } catch (e) {} };
   if (now) go(); else wT = setTimeout(go, 700);
 }
-/* adresse floussi://… reçue du widget : ouvre la saisie demandée (après le code si l'appli est verrouillée) */
+/* phrase donnée à Siri (« Ajoute une dépense dans CozyMoney », mobile/natif/ios/Siri) : floussi://depense?n=…&dit=… remplit la saisie, sans l'enregistrer.
+   « n » distingue les demandes : une demande déjà reprise ne revient pas quand la page se recharge. */
+const siriText = url => { const m = /[?&]dit=([^&#]*)/.exec(url); try { return m ? decodeURIComponent(m[1]).trim().slice(0, 200) : ""; } catch (e) { return ""; } };
+function siriSeen(url) { const m = /[?&]n=(\d+)/.exec(url); if (!m) return false; try { if (sessionStorage.getItem("siri-n") === m[1]) return true; sessionStorage.setItem("siri-n", m[1]); } catch (e) {} return false; }
+/* adresse floussi://… reçue du widget ou de Siri : ouvre la saisie demandée (après le code si l'appli est verrouillée) */
 let wLast = {u: "", at: 0};
 function widgetOpen(url) {
   const m = /^floussi:\/\/(\w+)/i.exec(url || ""); if (!m) return false;
   const now = Date.now(); if (wLast.u === url && now - wLast.at < 2500) return true; // même ouverture signalée deux fois
-  wLast = {u: url, at: now};
-  const w = m[1].toLowerCase(), k = {depense: "dep", revenu: "rev"}[w];
+  wLast = {u: url, at: now}; if (siriSeen(url)) return true;
+  const w = m[1].toLowerCase(), dit = siriText(url), k = {depense: "dep", revenu: "rev"}[w];
   // lignes du grand widget : budgets et objectifs, échéances (accueil)
   const view = {budgets: "budgets", objectifs: "budgets", echeances: "accueil", accueil: "accueil"}[w];
   if (view) { const go = () => { if (!$("#wrap").hidden) closeSheet(); location.hash = view; }; if (locked) afterUnlock.push(go); else setTimeout(go, 60); return true; }
   if (!k) return true;
-  const go = () => { if (!$("#wrap").hidden) closeSheet(); openTx(null, k); };
+  const go = () => { if (!$("#wrap").hidden) closeSheet(); openTx(null, k); if (dit) ditFrom(dit); };
   if (locked) afterUnlock.push(go); else setTimeout(go, 60);
   return true;
 }

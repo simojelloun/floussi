@@ -104,6 +104,7 @@ PERMISSIONS
 - Camera / Photos: only to read a receipt (new expense > "Remplir avec un ticket"; text recognition runs on the device with Apple Vision, nothing is sent) and to attach its photo to the transaction.
 - Face ID: optional app lock (Settings > Verrouillage).
 - Microphone / Speech recognition: Premium feature, only while the user dictates a transaction (new transaction > "Dire ou écrire" > microphone button). On-device recognition is required (requiresOnDeviceRecognition or SpeechAnalyzer): no audio is recorded or sent. If the device does not support it for the language, the button is not shown.
+- Siri / Shortcuts (App Intents, iOS 16+): "Add an expense in CozyMoney". Siri asks "Which expense?", then the app opens with the new transaction form filled in from the answer (Premium; the free version shows the Premium screen). Nothing is saved until the user taps Save. The app receives only the text from Siri, and no SiriKit entitlement is used.
 ```
 
 ## 5. Textes de la fiche — français
@@ -159,6 +160,8 @@ Conditions d'utilisation : https://www.apple.com/legal/internet-services/itunes/
 Confidentialité : https://simojelloun.github.io/floussi/confidentialite.html
 ```
 
+À partir de la version qui contient la commande Siri, sur l'App Store seulement (jamais sur Google Play), ajoutez sous « Widget » : `• Siri : « Ajoute une dépense dans CozyMoney », dictez-la, vérifiez, enregistrez (Premium)`
+
 Sur Google Play, remplacez la ligne « Conditions d'utilisation » par : `https://simojelloun.github.io/floussi/conditions.html`
 
 ## 6. Textes de la fiche — anglais
@@ -213,6 +216,8 @@ CozyMoney is a personal tracking tool. It is not a bank, a lending service or fi
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 ```
+
+App Store only, from the version that includes the Siri command, add below “Widget”: `• Siri: “Add an expense in CozyMoney”, dictate it, check, save (Premium)`
 
 ## 7. Pièges à éviter dans les fiches
 

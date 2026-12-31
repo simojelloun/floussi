@@ -105,6 +105,8 @@ if (existsSync(plist)) {
     ["ITSAppUsesNonExemptEncryption", "<false/>"],
     // Adresse floussi://… ouverte par le widget (« + Dépense »).
     ["CFBundleURLTypes", "<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLName</key>\n\t\t\t<string>io.github.simojelloun.floussi</string>\n\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>floussi</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>"],
+    // Autres façons de dire ou d'écrire le nom de l'appli à Siri.
+    ["INAlternativeAppNames", "<array>\n\t\t<dict>\n\t\t\t<key>INAlternativeAppName</key>\n\t\t\t<string>Cozy Money</string>\n\t\t</dict>\n\t\t<dict>\n\t\t\t<key>INAlternativeAppName</key>\n\t\t\t<string>كوزي موني</string>\n\t\t</dict>\n\t</array>"],
     // Langues de l'appli (affichées sur la fiche App Store).
     ["CFBundleLocalizations", "<array>\n\t\t<string>fr</string>\n\t\t<string>en</string>\n\t\t<string>es</string>\n\t\t<string>ar</string>\n\t</array>"]
   ];
@@ -141,6 +143,9 @@ if (existsSync(plist)) {
   // Le code du widget est copié dès que la cible « FloussiWidget » existe dans Xcode (étape à faire une fois, voir WIDGET.md).
   if (existsSync("ios/App/FloussiWidget")) { for (const f of ["FloussiWidget.swift", "FloussiWidgetBundle.swift"]) copyFileSync("natif/ios/FloussiWidget/" + f, "ios/App/FloussiWidget/" + f); console.log("iOS : code des widgets copié dans ios/App/FloussiWidget/."); }
   else console.log("iOS : pour le widget, lancez une fois « npm run widget-ios » (voir WIDGET.md).");
+  // Commande Siri : même principe, une fois ajoutée au projet par « npm run siri-ios » (voir WIDGET.md).
+  if (existsSync("ios/App/App/Siri")) { cpSync("natif/ios/Siri", "ios/App/App/Siri", { recursive: true }); console.log("iOS : commande Siri copiée dans ios/App/App/Siri/."); }
+  else console.log("iOS : pour la commande Siri, lancez une fois « npm run siri-ios » (voir WIDGET.md).");
   // Déclaration de confidentialité d'Apple (aucune donnée collectée, aucun suivi).
   const pm = "ios/App/App/PrivacyInfo.xcprivacy";
   if (!existsSync(pm) && existsSync("ios-extras/PrivacyInfo.xcprivacy")) { copyFileSync("ios-extras/PrivacyInfo.xcprivacy", pm); console.log("iOS : PrivacyInfo.xcprivacy copié. À FAIRE UNE FOIS dans Xcode : glissez ce fichier depuis le Finder sur le dossier « App » (cochez la cible App)."); }
