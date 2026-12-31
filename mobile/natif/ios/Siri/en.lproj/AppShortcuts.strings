@@ -1,0 +1,6 @@
+/* Phrases à dire à Siri. À gauche : la phrase anglaise de AjouterDepense.swift. Le nom de l'appli est obligatoire. */
+"Add an expense in ${applicationName}" = "Add an expense in ${applicationName}";
+"Add an expense to ${applicationName}" = "Add an expense to ${applicationName}";
+"New expense in ${applicationName}" = "New expense in ${applicationName}";
+"Log an expense in ${applicationName}" = "Log an expense in ${applicationName}";
+"Expense ${applicationName}" = "Expense ${applicationName}";

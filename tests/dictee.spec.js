@@ -143,3 +143,36 @@ test("micro : absent si le téléphone ne reconnaît pas la voix lui-même, mess
   await expect(p2.locator("#f-dit-h")).toContainText("Le micro n'est pas autorisé"); expect(await p2.evaluate(() => voix.appels.length)).toBe(0);
   sansErreur(page); sansErreur(p2);
 });
+
+/** Phrase donnée à Siri : l'appli installée reçoit floussi://depense?n=…&dit=… */
+const siri = (page, phrase, n = 1) => page.evaluate(([s, n]) => widgetOpen("floussi://depense?n=" + n + "&dit=" + encodeURIComponent(s)), [phrase, n]);
+
+test("Siri : la phrase remplit la saisie, une seule fois, et rien n'est enregistré sans validation", async ({ page }) => {
+  await ouvrir(page); await commencer(page);
+  await siri(page, "45 dirhams de taxi hier");
+  await expect(page.locator("#f-amt")).toHaveValue("45,00"); await expect(page.locator("#f-note")).toHaveValue("Taxi"); await expect(page.locator("#f-dit")).toHaveValue("45 dirhams de taxi hier");
+  await expect(page.locator("#f-dit-h")).toHaveText("Rempli. Vérifiez, puis enregistrez.");
+  expect(await page.evaluate(() => [allTx().length, !!P.dit])).toEqual([0, false]);
+  // la page se recharge et iOS redonne la même adresse : rien ne revient
+  await page.reload(); await expect(page.locator("#view")).not.toBeEmpty(); await siri(page, "45 dirhams de taxi hier"); await page.waitForTimeout(200); await expect(page.locator("#wrap")).toBeHidden();
+  // une nouvelle demande identique, elle, est reprise ; en arabe, et avec des signes à protéger dans une adresse
+  await siri(page, "45 dirhams de taxi hier", 2); await expect(page.locator("#f-amt")).toHaveValue("45,00");
+  await siri(page, "20 درهم قهوة & 100 % <b>", 3); await expect(page.locator("#f-amt")).toHaveValue("20,00"); await expect(page.locator("#f-dit")).toHaveValue("20 درهم قهوة & 100 % <b>");
+  await siri(page, "bonjour", 4); await expect(page.locator("#f-dit")).toHaveValue("bonjour"); await expect(page.locator("#f-amt")).toHaveValue("");
+  await page.evaluate(() => widgetOpen("floussi://depense?dit=%E0%A4%A")); await expect(page.locator("#f-dit")).toHaveCount(0); await expect(page.locator("#f-amt")).toBeVisible();
+  sansErreur(page);
+});
+
+test("Siri : avec un code, la phrase attend le déverrouillage", async ({ page }) => {
+  await ouvrir(page); await commencer(page);
+  await page.evaluate(() => { locked = true; }); await siri(page, "taxi 45 dirhams"); await page.waitForTimeout(200); await expect(page.locator("#wrap")).toBeHidden();
+  await page.evaluate(() => { locked = false; afterUnlock.splice(0).forEach(f => f()); }); await expect(page.locator("#f-amt")).toHaveValue("45,00");
+  sansErreur(page);
+});
+
+test("Siri, version gratuite : Premium est présenté, puis la saisie est retrouvée vide", async ({ page }) => {
+  await ouvrir(page, "fr", { wp: "" });
+  await siri(page, "45 dirhams de taxi hier"); await expect(page.locator("#sheet")).toContainText("Saisie en une phrase");
+  await page.click('#sheet [data-act="close"]'); await expect(page.locator("#f-t-dep")).toBeChecked(); await expect(page.locator("#f-amt")).toHaveValue("");
+  sansErreur(page);
+});

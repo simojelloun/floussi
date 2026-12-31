@@ -1,0 +1,76 @@
+# Essaie la commande Siri « Ajoute une dépense » dans un simulateur iPhone en français (mobile/natif/ios/Siri et EssaiSiri, WIDGET.md).
+name: Essayer la commande Siri
+
+on:
+  pull_request:
+    paths:
+      - "mobile/natif/ios/Siri/**"
+      - "mobile/natif/ios/EssaiSiri/**"
+      - "mobile/scripts/*siri-ios.rb"
+      - ".github/workflows/essai-siri-ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: siri-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  siri:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run copier-web && npx cap add ios && npm run mettre-a-jour
+      - run: gem install --user-install xcodeproj && npm run siri-ios && ruby scripts/essai-siri-ios.rb
+      - name: Compiler
+        working-directory: mobile/ios/App
+        run: |
+          xcodebuild -version
+          xcodebuild build-for-testing -project App.xcodeproj -scheme EssaiSiri -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/compil.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/compil.log" | sort -u | head -20; tail -20 "$RUNNER_TEMP/compil.log"; exit 1; }
+          grep -E "warning:.*(Siri|ppIntent|ppShortcut)|AjouterDepense.*warning" "$RUNNER_TEMP/compil.log" | sort -u | head -20 || true
+      - name: Vérifier que la commande et ses quatre langues sont dans l'appli
+        run: |
+          app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          m="$app/Metadata.appintents/extract.actionsdata"
+          grep -q AjouterDepenseIntent "$m"
+          for l in en fr es ar; do plutil -lint "$app/$l.lproj/AppShortcuts.strings" "$app/$l.lproj/Localizable.strings"; done
+          ls "$app/Metadata.appintents"; plutil -p "$app/fr.lproj/AppShortcuts.strings"
+          ruby -rjson -e 'puts JSON.pretty_generate(JSON.parse(File.read(ARGV[0]))["autoShortcuts"] || {})' "$m" | head -80
+      - name: Essai dans le simulateur, en français
+        timeout-minutes: 20
+        run: |
+          id=$(xcrun simctl list devices available -j | ruby -rjson -e 'd = JSON.parse(STDIN.read)["devices"].select { |k, _| k.include?("iOS-26") }.values.flatten; puts (d.find { |x| x["name"] == "iPhone 17" } || d.find { |x| x["name"].start_with?("iPhone") })["udid"]')
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl spawn "$id" defaults write -g AppleLanguages -array fr-FR
+          xcrun simctl spawn "$id" defaults write -g AppleLocale fr_FR
+          xcrun simctl spawn "$id" defaults write com.apple.assistant.support "Assistant Enabled" -bool true
+          xcrun simctl spawn "$id" defaults write com.apple.assistant.backedup "Session Language" fr-FR
+          xcrun simctl shutdown "$id" && xcrun simctl bootstatus "$id" -b
+          cd ios/App
+          xcodebuild test-without-building -project App.xcodeproj -scheme EssaiSiri -destination "id=$id" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -resultBundlePath "$RUNNER_TEMP/siri.xcresult" > "$RUNNER_TEMP/essai.log" 2>&1 && ok=1 || ok=0
+          grep -vE "^\s+t = " "$RUNNER_TEMP/essai.log" | cut -c1-300 | tail -n 400
+          [ "$ok" = 1 ]
+      - name: Captures d'écran de l'essai
+        if: always()
+        working-directory: ${{ runner.temp }}
+        run: |
+          [ -d siri.xcresult ] || exit 0
+          xcrun xcresulttool export attachments --path siri.xcresult --output-path captures || exit 0
+          cd captures
+          ruby -rjson -e 'JSON.parse(File.read("manifest.json")).each { |t| (t["attachments"] || []).each { |a| n = a["suggestedHumanReadableName"].to_s; next unless n.match?(/\.(png|jpe?g|heic)\z/i); puts [a["exportedFileName"], n.sub(/_\d+_[0-9A-F-]+\.\w+\z/i, "")].join("\t") } }' > liste.txt || true
+          while IFS=$'\t' read -r fichier nom; do
+            sips -Z 760 -s format jpeg -s formatOptions 50 "$fichier" --out "petit-$nom.jpg" > /dev/null 2>&1 || continue
+            echo "=====CAPTURE $nom====="; base64 -b 76 -i "petit-$nom.jpg"; echo "=====FIN====="
+          done < liste.txt

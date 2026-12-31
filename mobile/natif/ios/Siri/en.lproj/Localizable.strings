@@ -1,0 +1,6 @@
+/* Commande Siri : question posée et textes affichés dans l'app Raccourcis. */
+"Add an expense" = "Add an expense";
+"Opens CozyMoney with the expense filled in from your sentence. Check it, then save." = "Opens CozyMoney with the expense filled in from your sentence. Check it, then save.";
+"Expense" = "Expense";
+"Which expense?" = "Which expense?";
+"Add the expense ${phrase}" = "Add the expense ${phrase}";
