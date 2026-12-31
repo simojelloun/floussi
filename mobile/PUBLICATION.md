@@ -103,7 +103,7 @@ IN-APP PURCHASES
 PERMISSIONS
 - Camera / Photos: only to attach a receipt photo to a transaction (new transaction > "Plus d'options").
 - Face ID: optional app lock (Settings > Verrouillage).
-- Microphone / Speech recognition: only while the user dictates a transaction (new transaction > "Dire ou écrire" > microphone button). On-device recognition is required (requiresOnDeviceRecognition or SpeechAnalyzer): no audio is recorded or sent. If the device does not support it for the language, the button is not shown.
+- Microphone / Speech recognition: Premium feature, only while the user dictates a transaction (new transaction > "Dire ou écrire" > microphone button). On-device recognition is required (requiresOnDeviceRecognition or SpeechAnalyzer): no audio is recorded or sent. If the device does not support it for the language, the button is not shown.
 ```
 
 ## 5. Textes de la fiche — français
@@ -128,7 +128,6 @@ SUIVEZ TOUT, SIMPLEMENT
 • Prêt en un instant : votre devise, ce que vous avez aujourd'hui, et c'est parti
 • Un court tutoriel pour découvrir l'appli, à passer si vous préférez
 • Dépenses, revenus et virements en quelques secondes, avec calculette
-• Une phrase suffit : « 45 dirhams de taxi hier », dite ou écrite, remplit la dépense
 • Catégorie proposée d'après vos opérations passées
 • Plusieurs comptes et plusieurs devises, cours mis à jour automatiquement
 • Catégories et sous-catégories à votre façon, vos favorites en haut de la liste
@@ -152,7 +151,7 @@ PENSÉ POUR LA VIE DE TOUS LES JOURS
 • Français, anglais, espagnol et arabe
 
 COZYMONEY PREMIUM (FACULTATIF)
-CozyMoney est gratuit. CozyMoney Premium ajoute les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions de solde par IA (calculées sur votre appareil, sans envoyer vos données), le résumé du mois en quelques phrases, les réponses à vos questions sur vos dépenses, les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, les photos de tickets et la personnalisation (couleurs, styles Verre liquide, Majorelle et Ramadan). Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
+CozyMoney est gratuit. CozyMoney Premium ajoute les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions de solde par IA (calculées sur votre appareil, sans envoyer vos données), le résumé du mois en quelques phrases, les réponses à vos questions sur vos dépenses, la saisie en une phrase (« 45 dirhams de taxi hier », dite ou écrite), les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, les photos de tickets et la personnalisation (couleurs, styles Verre liquide, Majorelle et Ramadan). Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
 
 CozyMoney est un outil de suivi personnel. Ce n'est ni une banque, ni un service de prêt, ni un conseil financier : l'appli ne détient pas d'argent et ne fait aucun paiement.
 
@@ -184,7 +183,6 @@ TRACK EVERYTHING, SIMPLY
 • Ready in moments: your currency, what you have today, and off you go
 • A short tutorial to discover the app, which you can skip
 • Expenses, income and transfers in seconds, with a calculator
-• One sentence is enough: “45 dirhams taxi yesterday”, spoken or typed, fills in the expense
 • Category suggested from your past transactions
 • Several accounts and currencies, with rates updated automatically
 • Categories and subcategories your way, with your favorites at the top
@@ -208,7 +206,7 @@ MADE FOR EVERYDAY LIFE
 • French, English, Spanish and Arabic
 
 COZYMONEY PREMIUM (OPTIONAL)
-CozyMoney is free. CozyMoney Premium adds advanced statistics, detailed analysis, printable reports, AI balance forecasts (computed on your device, without sending your data), your month summed up in a few sentences, answers to questions about your spending, unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt photos and personalization (colors, Liquid glass, Majorelle and Ramadan styles). Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
+CozyMoney is free. CozyMoney Premium adds advanced statistics, detailed analysis, printable reports, AI balance forecasts (computed on your device, without sending your data), your month summed up in a few sentences, answers to questions about your spending, one-sentence entry (“45 dirhams taxi yesterday”, spoken or typed), unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt photos and personalization (colors, Liquid glass, Majorelle and Ramadan styles). Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
 
 CozyMoney is a personal tracking tool. It is not a bank, a lending service or financial advice: the app holds no money and makes no payments.
 

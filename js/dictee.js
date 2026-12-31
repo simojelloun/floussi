@@ -2,6 +2,7 @@
 /* ================= saisie en une phrase, écrite ou dictée =================
    « 45 dirhams de taxi hier » remplit le montant, la date, la catégorie, le compte et la note ; l'utilisateur vérifie puis enregistre.
    Tout se passe sur l'appareil : des règles et des listes de mots (français, anglais, espagnol, arabe, darija), pas de service en ligne.
+   Fonction Premium : dans la version gratuite, le bouton ouvre la présentation de Premium.
    Les quatre langues sont lues ensemble, car on les mélange en parlant.
    1. ditParse(texte)  : ce que dit la phrase (rien n'est modifié) ;
    2. ditApply()       : remplit la saisie en cours ;
@@ -287,15 +288,15 @@ function ditParse(text, kind) {
 
 /* ---------- dans la saisie ---------- */
 const DIT_MIC = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>`;
-const ditBtn = d => `<button type="button" class="signb dit-tg" id="f-dit-b" data-act="dit" aria-expanded="${d.ditOn ? "true" : "false"}" aria-controls="f-dit-box">${DIT_MIC}<span>${L("Dire ou écrire")}</span></button>`;
-const ditBox = d => !d.ditOn ? "" : `<div class="dit" id="f-dit-box"><div class="dit-r"><input type="text" id="f-dit" maxlength="200" value="${esc(d.ditS || "")}" placeholder="${esc(L("45 dirhams de taxi hier"))}" aria-label="${esc(L("Votre opération en une phrase"))}" aria-describedby="f-dit-h" autocomplete="off" enterkeyhint="go">${ditLang ? `<button type="button" class="dit-m" id="f-dit-m" data-act="dit-mic" aria-pressed="${ditOn ? "true" : "false"}" aria-label="${esc(ditOn ? L("Arrêter l'écoute") : L("Dicter"))}">${DIT_MIC}</button>` : ""}<button type="button" class="btn sm" data-act="dit-go">${L("Remplir")}</button></div><small class="hint" id="f-dit-h" aria-live="polite">${esc(d.ditH || ditHelp())}</small></div>`;
+const ditBtn = d => (r => isPro() ? r : `<button type="button" class="signb dit-tg" id="f-dit-b" data-act="pro" data-why="phrase" data-unlock="${esc(r)}">${DIT_MIC}<span>${L("Dire ou écrire")}</span><span class="pro-badge">Premium</span></button>`)(`<button type="button" class="signb dit-tg" id="f-dit-b" data-act="dit" aria-expanded="${d.ditOn ? "true" : "false"}" aria-controls="f-dit-box">${DIT_MIC}<span>${L("Dire ou écrire")}</span></button>`);
+const ditBox = d => !d.ditOn || !isPro() ? "" : `<div class="dit" id="f-dit-box"><div class="dit-r"><input type="text" id="f-dit" maxlength="200" value="${esc(d.ditS || "")}" placeholder="${esc(L("45 dirhams de taxi hier"))}" aria-label="${esc(L("Votre opération en une phrase"))}" aria-describedby="f-dit-h" autocomplete="off" enterkeyhint="go">${ditLang ? `<button type="button" class="dit-m" id="f-dit-m" data-act="dit-mic" aria-pressed="${ditOn ? "true" : "false"}" aria-label="${esc(ditOn ? L("Arrêter l'écoute") : L("Dicter"))}">${DIT_MIC}</button>` : ""}<button type="button" class="btn sm" data-act="dit-go">${L("Remplir")}</button></div><small class="hint" id="f-dit-h" aria-live="polite">${esc(d.ditH || ditHelp())}</small></div>`;
 const ditHelp = () => ditLang ? L("Parlez ou écrivez : votre téléphone comprend la phrase lui-même, rien n'est envoyé.") : L("Écrivez la phrase, ou dictez-la avec le micro de votre clavier. Elle est comprise sur votre appareil.");
-function ditToggle() { readTx(); draft.ditOn = P.dit = !draft.ditOn; savePrefs(); if (!draft.ditOn) ditStop(); renderTx(draft.ditOn ? "f-dit" : "f-dit-b"); }
+function ditToggle() { if (needPro("phrase")) return; readTx(); draft.ditOn = P.dit = !draft.ditOn; savePrefs(); if (!draft.ditOn) ditStop(); renderTx(draft.ditOn ? "f-dit" : "f-dit-b"); }
 const ditSay = m => { if (draft) draft.ditH = m; const h = $("#f-dit-h"); if (h) h.textContent = m; };
 /* phrase écrite mais pas encore remplie : « Enregistrer » (ou la touche Entrée) la remplit d'abord, pour qu'on la relise */
 const ditPending = () => { const f = $("#f-dit"); return !!(f && f.value.trim() && f.value.trim() !== draft.ditDone); };
 function ditApply() {
-  const f = $("#f-dit"); if (!f || !draft) return; const s = f.value.trim(); if (!s) { f.focus(); return ditSay(ditHelp()); }
+  const f = $("#f-dit"); if (!f || !draft || !isPro()) return; const s = f.value.trim(); if (!s) { f.focus(); return ditSay(ditHelp()); }
   readTx(); const d = draft, r = ditParse(s, d.t), msg = [], miss = [];
   d.ditS = d.ditDone = s;
   if (!r.amt && !r.date && !r.cat && !r.acc && !r.note) { d.ditDone = ""; return ditSay(L("Je n'ai pas compris. Essayez par exemple : 45 dirhams de taxi hier.")); }
