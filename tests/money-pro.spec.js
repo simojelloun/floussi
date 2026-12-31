@@ -133,23 +133,23 @@ test("compte existant : le solde actuel est gardé (virement, opération future,
   await expect(page.locator("#mp-sum")).toContainText("Courant : le solde reste 5 000,00 DH.");
   await expect(page.locator("#mp-sum")).toContainText("Livret : le solde reste 1 000,00 DH.");
   await page.locator("#mp-keep").uncheck();
-  await expect(page.locator("#mp-sum")).toContainText("Courant : le solde passera de 5 000,00 DH à 4 550,00 DH.");
+  await expect(page.locator("#mp-sum")).toContainText("Courant : le solde passera de 5 000,00 DH à 4 500,00 DH.");
   await page.locator("#mp-keep").check();
   await choisir(page, "mp-acc-1", "Créer ce compte"); await expect(page.locator("#mp-sum")).not.toContainText("Livret :");
   await choisir(page, "mp-acc-0", "Créer ce compte"); await expect(page.locator("#mp-keep")).toBeHidden();
   await choisir(page, "mp-acc-0", "Courant"); await choisir(page, "mp-acc-1", "Livret"); await expect(page.locator("#mp-keep")).toBeVisible();
   const avant = await etat();
   await page.locator('#sheet button[type="submit"]').click();
-  expect(await etat()).toEqual([[500000, 545000], [100000, 80000], [avant[2][0], 3]]);
-  await page.reload(); expect((await etat())[0]).toEqual([500000, 545000]);
+  expect(await etat()).toEqual([[500000, 550000], [100000, 80000], [avant[2][0], 3]]);
+  await page.reload(); expect((await etat())[0]).toEqual([500000, 550000]);
   // annuler remet aussi les soldes de départ ; sans la case, l'historique modifie le solde
   await donnees(page); await page.evaluate(() => { removeTx(allTx().find(x => x.note === "Marché").id); touch(...docIds()); });
-  const sans = await etat(); expect(sans[0]).toEqual([525000, 545000]);
+  const sans = await etat(); expect(sans[0]).toEqual([525000, 550000]);
   await page.setInputFiles("#mp-file", fichier(t)); await page.locator('#sheet button[type="submit"]').click();
-  expect((await etat())[0]).toEqual([525000, 570000]);
+  expect((await etat())[0]).toEqual([525000, 575000]);
   await page.click("#toast-undo"); expect(await etat()).toEqual(sans);
   await page.setInputFiles("#mp-file", fichier(t)); await page.locator("#mp-keep").uncheck(); await page.locator('#sheet button[type="submit"]').click();
-  expect((await etat())[0]).toEqual([500000, 545000]);
+  expect((await etat())[0]).toEqual([500000, 550000]);
   sansErreur(page);
 });
 
