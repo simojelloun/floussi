@@ -967,17 +967,36 @@ let recAcc = "";
 const recOn = r => !recAcc || r.acc === recAcc || (r.t === "vir" && r.to === recAcc);
 const recAccs = () => { const ids = new Set(S.meta.recurring.flatMap(r => r.t === "vir" ? [r.acc, r.to] : [r.acc])); return accSorted().filter(a => ids.has(a.id)); };
 const recList = () => S.meta.recurring.filter(recOn);
+/* Total des récurrences affichées, ramené au mois (une dépense annuelle compte pour un douzième), dans la devise des comptes concernés ou, s'il y en a
+   plusieurs, dans la devise de référence. Ni les virements (l'argent reste à vous), ni ce qui est en pause ou terminé. */
+const perMonth = r => ({d: 365.25 / 12, w: 365.25 / 84, m: 1, y: 1 / 12})[r.unit] / r.every;
+function recTotals(list) {
+  const on = list.filter(r => !r.paused && acc(r.acc) && nextOcc(r) && !(r.end && r.end < today())), l = on.filter(r => r.t !== "vir");
+  const curs = [...new Set(l.map(r => acc(r.acc).cur))], dc = curs.length === 1 ? curs[0] : base();
+  const sum = t => Math.round(l.filter(r => r.t === t).reduce((s, r) => s + conv(r.amt, acc(r.acc).cur, dc) * perMonth(r), 0));
+  return {n: l.length, dep: sum("dep"), rev: sum("rev"), cur: dc, mixed: curs.length > 1, scaled: l.some(r => perMonth(r) !== 1), vir: on.length > l.length, paused: list.some(r => r.paused)};
+}
+/* à droite du titre de la liste : le total ; dessous, le détail s'il mêle dépenses et revenus ; sous la liste, ce qui est compté ou non */
+function recTotalParts(list) {
+  const x = recTotals(list); if (!x.n) return {tot: "", det: "", notes: ""};
+  const net = x.rev - x.dep, amt = v => (v < 0 ? "−" : "+") + fmt(Math.abs(v), x.cur);
+  const notes = [x.scaled ? L("Les autres fréquences sont ramenées au mois : une opération annuelle compte pour un douzième.") : "", x.vir ? L("Les virements ne sont pas comptés.") : "", x.paused ? L("Les récurrences en pause ne sont pas comptées.") : "",
+    x.mixed ? L("Montants convertis en") + " " + esc(plural(x.cur)) + " " + L("au cours enregistré dans les Réglages.") : ""].filter(Boolean);
+  return {tot: `<span class="rec-tot" id="rec-tot"><small>${L("Total par mois")}</small> <b class="num ${net < 0 ? "neg" : "pos"}">${amt(net)}</b></span>`,
+    det: x.dep && x.rev ? `<p class="hint rec-det" id="rec-det"><span>${L("Dépenses")} <bdi class="num">${amt(-x.dep)}</bdi></span><span>${L("Revenus")} <bdi class="num">${amt(x.rev)}</bdi></span></p>` : "",
+    notes: notes.length ? `<p class="hint" id="rec-notes">${notes.join(" ")}</p>` : ""};
+}
 function vRecurrentes() {
   const accs = recAccs(); if (accs.length < 2 || !accs.some(a => a.id === recAcc)) recAcc = "";
-  const list = recList().sort((a, b) => (nextOcc(a) || "9").localeCompare(nextOcc(b) || "9"));
+  const list = recList().sort((a, b) => (nextOcc(a) || "9").localeCompare(nextOcc(b) || "9")), T = recTotalParts(list);
   return backLink("operations") +
     (accs.length > 1 ? `<div class="filters opf"><label class="f accsel${recAcc ? " on" : ""}"><span class="sr">${L("Filtrer par compte")}</span><select id="rec-acc"><option value="">${L("Tous les comptes")}</option>${accOpts(recAcc, accs)}</select></label></div>` : "") + pendingBlock() +
-    `<h2 class="sec-h">${recAcc ? plur(list.length, L("récurrence"), L("récurrences")) : L("Toutes les récurrences")}</h2>
+    `<div class="sec-h rec-h"><h2>${recAcc ? plur(list.length, L("récurrence"), L("récurrences")) : L("Toutes les récurrences")}</h2>${T.tot}</div>${T.det}
     <ul class="card rows">${list.length ? list.map(r => {
       const nx = nextOcc(r), st = r.paused ? L("En pause") : !nx ? L("Terminée") : L("Prochaine le ") + dm(nx), md = r.mode === "auto" ? L("automatique") : L("à marquer payée");
       const sr = `${recTitle(r)}, ${recSign(r).replace("−", L("moins") + " ")}, ${freqLabel(r).toLowerCase()}, ${md}. ${r.paused ? L("En pause") : !nx ? L("Terminée") : L("Prochaine échéance le ") + longDate(nx)}${L(". Modifier")}`;
       return `<li><button type="button" class="row" data-act="edit-rec" data-id="${esc(r.id)}" aria-label="${esc(sr)}">${r.t === "vir" ? chipHtml(null, "⇄") : chipHtml(cat(r.cat))}<span class="t"><b>${esc(recTitle(r))}</b><small>${esc(freqLabel(r))} · ${md} · ${esc(st)}</small></span><span class="amt ${r.t}">${esc(recSign(r))}</span></button></li>`;
-    }).join("") : `<li class="empty">${L("Aucune opération récurrente. Loyer, salaire, abonnements : créez-les ici ou cochez « Répéter » en saisissant une opération.")}</li>`}</ul>
+    }).join("") : `<li class="empty">${L("Aucune opération récurrente. Loyer, salaire, abonnements : créez-les ici ou cochez « Répéter » en saisissant une opération.")}</li>`}</ul>${T.notes}
     ${addBtn("new-rec", L("Nouvelle opération récurrente"), !list.length)}
     ${how(`${L("Une échéance n'est comptée dans vos dépenses ou revenus que lorsque vous la marquez « Payée » : depuis l'Accueil, le calendrier des opérations ou cet écran. Vous pouvez la remettre « impayée » à tout moment. Le mode automatique, à choisir exprès, sert aux prélèvements : l'échéance est alors enregistrée d'elle-même le jour venu.")}`)}`;
 }
