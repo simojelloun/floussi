@@ -60,7 +60,7 @@ jobs:
           cd ios/App
           xcodebuild test-without-building -project App.xcodeproj -scheme EssaiSiri -destination "id=$id" -derivedDataPath "$RUNNER_TEMP/dd" \
             -resultBundlePath "$RUNNER_TEMP/siri.xcresult" > "$RUNNER_TEMP/essai.log" 2>&1 && ok=1 || ok=0
-          grep -vE "^\s+t = " "$RUNNER_TEMP/essai.log" | cut -c1-300 | tail -n 400
+          grep -vE "^\s+t = " "$RUNNER_TEMP/essai.log" | cut -c1-300 | tail -n 900
           [ "$ok" = 1 ]
       - name: Captures d'écran de l'essai
         if: always()
