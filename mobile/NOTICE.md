@@ -20,6 +20,9 @@ Si la mémoire de l'appli est perdue, CozyMoney relit automatiquement son fichie
 
 Face ID, Touch ID et l'empreinte digitale fonctionnent dans la version installée grâce au module `@capgo/capacitor-native-biometric` (licence MPL-2.0, utilisé sans modification). Le téléphone fait lui-même la vérification : CozyMoney ne reçoit que « reconnu » ou « non reconnu ». Les autorisations nécessaires (texte Face ID sur iPhone, permission « biométrie » sur Android) sont ajoutées automatiquement par `scripts/configurer-natif.mjs`.
 
+
+Opération dictée : module `@capgo/capacitor-speech-recognition` (licence MPL-2.0, utilisé sans modification ; version 8 pour Capacitor 8). La reconnaissance sur l'appareil est toujours exigée ; à essayer sur un vrai téléphone, y compris en mode avion.
+
 ## Avant tout : deux choix définitifs
 
 Ouvrez `capacitor.config.json` :
