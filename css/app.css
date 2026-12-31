@@ -1423,3 +1423,6 @@ h2.period{margin:0;font:inherit}
 .ask-r li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}.ask-r li:last-child{border-bottom:0}.ask-r li>span{min-width:0;overflow-wrap:anywhere}.ask-r bdi{font-weight:600;flex:none}
 .ask-a .link{min-height:44px;display:inline-flex;align-items:center;align-self:flex-start}.ask-a>.pill-btn{align-self:flex-start;min-height:44px;text-align:start}
 .ask .pill-btn,.ask-p .pill-btn{min-height:44px}
+/* budget pour toutes les dépenses : invitation (libellé entier) et part répartie entre les catégories */
+.row .bud-all b,.row .bud-all small{white-space:normal}
+.bud-part{margin:-4px 4px 0}

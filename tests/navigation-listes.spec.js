@@ -40,7 +40,7 @@ test("budgets : le reste est à côté du nom, la pastille seulement en cas d'al
   await expect(l.locator(".h .amt")).toContainText("Reste"); await expect(l.locator(".state")).toHaveCount(0);
   await expect(l.locator("> small")).toContainText("%");
   // budget dépassé : la pastille revient et le dépassement est écrit
-  await page.evaluate(() => { S.meta.budgets[0].limit = 100; render(); });
+  await page.evaluate(() => { for (const b of S.meta.budgets) b.limit = 100; render(); });
   await expect(l.locator(".state")).toHaveText("Dépassé"); await expect(l.locator("> small")).toContainText("Dépassement");
   sansErreur(page);
 });

@@ -77,3 +77,45 @@ test("mode prélèvement automatique : l'échéance passée est enregistrée seu
   expect(await page.evaluate(() => allTx().filter(t => t.note === "Assurance auto").length)).toBeGreaterThanOrEqual(2);
   sansErreur(page);
 });
+
+test("filtrer les récurrences par compte", async ({ page }) => {
+  await ouvrir(page);
+  // salle de sport (a-mad) et cours (a-esp) viennent de l'exemple ; on ajoute un virement a-mad vers a-ep et une facture à payer sur a-esp
+  await page.evaluate(() => {
+    const d = addDays(today(), -2), b = {unit: "m", every: 1, start: d, end: "", k: 0, mode: "manual", paused: false};
+    S.meta.recurring.push({...b, id: "rc-vir", t: "vir", amt: 50000, acc: "a-mad", to: "a-ep", cat: "", note: "Vers épargne"}, {...b, id: "rc-eau", t: "dep", amt: 20000, acc: "a-esp", cat: "c-lois-sport", note: "Facture eau"});
+    location.hash = "recurrentes";
+  });
+  const lignes = page.locator('#view [data-act="edit-rec"].row'), aPayer = page.locator("#view .dues");
+  const compte = id => page.evaluate(id => acc(id).name, id);
+  await expect(lignes).toHaveCount(4);
+  // seuls les comptes qui ont une récurrence sont proposés
+  expect(await page.locator("#rec-acc option").evaluateAll(l => l.map(o => o.value).sort())).toEqual(["", "a-ep", "a-esp", "a-mad"]);
+
+  await choisir(page, "rec-acc", await compte("a-esp"));
+  await expect(lignes).toHaveCount(2);
+  await expect(page.locator("#view h2.sec-h")).toHaveText("2 récurrences");
+  await expect(aPayer).toContainText("Facture eau");
+  await expect(aPayer).not.toContainText("Vers épargne");
+
+  // une nouvelle récurrence part du compte affiché
+  await page.click('[data-act="new-rec"]');
+  await expect(page.locator("#f-acc")).toHaveValue("a-esp");
+  await page.keyboard.press("Escape");
+
+  // le virement se trouve aussi sous le compte qui reçoit
+  await choisir(page, "rec-acc", await compte("a-ep"));
+  await expect(lignes).toHaveCount(1);
+  await expect(lignes).toContainText("Vers épargne");
+
+  // plus de récurrence sur ce compte : le filtre retombe sur « Tous les comptes »
+  await page.evaluate(() => { S.meta.recurring = S.meta.recurring.filter(r => r.id !== "rc-vir"); render(); });
+  await expect(lignes).toHaveCount(3);
+  await expect(page.locator("#rec-acc")).toHaveValue("");
+
+  // un seul compte utilisé : pas de filtre
+  await page.evaluate(() => { S.meta.recurring = S.meta.recurring.filter(r => r.acc === "a-mad"); render(); });
+  await expect(lignes).toHaveCount(1);
+  await expect(page.locator("#rec-acc")).toHaveCount(0);
+  sansErreur(page);
+});

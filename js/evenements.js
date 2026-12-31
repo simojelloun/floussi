@@ -207,6 +207,7 @@ document.addEventListener("click", e => {
   else if (a === "merge-cat") openCatMerge(el.dataset.k, id);
   else if (a === "del-cat") { const c = cat(id); if (c) openCatDelete(c); }
   else if (a === "new-budget") { if (overLimit("bud", S.meta.budgets.length)) return; if (!cats("dep").length) return toast(L("Créez d'abord une catégorie de dépense.")); openBudget(); }
+  else if (a === "new-budget-all") { if (!overLimit("bud", S.meta.budgets.length)) openBudget(null, true); }
   else if (a === "edit-budget") openBudget(S.meta.budgets.find(b => b.id === id));
   else if (a === "del-budget") confirmSheet(L("Supprimer ce budget ?"), L("Supprimer"), () => { S.meta.budgets = S.meta.budgets.filter(b => b.id !== id); touch("meta"); render(); toastDel(L("Budget supprimé")); });
   else if (a === "new-cur") { if (!overLimit("cur", S.meta.currencies.length)) openCur(); }
@@ -258,6 +259,7 @@ document.addEventListener("change", async e => {
     catch (x) { err(L("Cette image n'a pas pu être lue. Essayez une photo au format JPEG ou PNG.")); }
     return;
   }
+  if (id === "rec-acc") { recAcc = e.target.value; render(); announce(plur(recList().length, L("récurrence"), L("récurrences"))); return; }
   if (id === "op-acc") { opAcc = e.target.value; render(); announce(plur(opsList().length, L("opération"), L("opérations"))); return; }
   if (draft && /^p-(acc|cat)-/.test(id || "")) { readTx(); if (/^p-acc-/.test(id)) return renderTx(id); const pt = $("#p-total"); if (pt) pt.textContent = splitTotal(draft); return; }
   if (id === "ops-day") { dayFilter = e.target.value; if (dayFilter) month = dayFilter.slice(0, 7); render(); const n = opsList().length; announce(n ? plur(n, L("opération"), L("opérations")) : L("Aucune opération")); return; }
