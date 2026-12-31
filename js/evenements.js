@@ -256,6 +256,7 @@ document.addEventListener("change", async e => {
     catch (x) { err(L("Cette image n'a pas pu être lue. Essayez une photo au format JPEG ou PNG.")); }
     return;
   }
+  if (id === "rec-acc") { recAcc = e.target.value; render(); announce(plur(recList().length, L("récurrence"), L("récurrences"))); return; }
   if (id === "op-acc") { opAcc = e.target.value; render(); announce(plur(opsList().length, L("opération"), L("opérations"))); return; }
   if (draft && /^p-(acc|cat)-/.test(id || "")) { readTx(); if (/^p-acc-/.test(id)) return renderTx(id); const pt = $("#p-total"); if (pt) pt.textContent = splitTotal(draft); return; }
   if (id === "ops-day") { dayFilter = e.target.value; if (dayFilter) month = dayFilter.slice(0, 7); render(); const n = opsList().length; announce(n ? plur(n, L("opération"), L("opérations")) : L("Aucune opération")); return; }

@@ -201,7 +201,7 @@ function openTx(t, kind) {
 function openRec(r) {
   if (!S.meta.accounts.length) { toast(L("Créez d'abord un compte dans l'onglet Comptes.")); return; }
   draft = r ? {kind: "rec", id: r.id, t: r.t, amtS: plain(r.amt), acc: r.acc, to: r.to || "", cat: r.cat, date: nextOcc(r) || occ(r, r.k), note: r.note, amtToS: r.amtTo != null ? plain(r.amtTo) : "", autoTo: r.amtTo != null ? false : undefined, rep: freqKey(r), mode: r.mode, end: r.end || "", paused: !!r.paused, tagsS: tagsOf(r).join(", "), catTouched: true}
-    : {kind: "rec", t: "dep", amtS: "", acc: accSorted()[0].id, to: "", cat: "", date: today(), note: "", amtToS: "", rep: "m1", mode: "manual", end: "", tagsS: ""};
+    : {kind: "rec", t: "dep", amtS: "", acc: (tab === "recurrentes" && recAcc) || accSorted()[0].id, to: "", cat: "", date: today(), note: "", amtToS: "", rep: "m1", mode: "manual", end: "", tagsS: ""};
   draft.calc = !!P.calc; renderTx();
 }
 function removeTx(id) { flowsDirty(); for (const m of Object.keys(S.months)) { const i = S.months[m].items.findIndex(x => x.id === id); if (i >= 0) { S.months[m].items.splice(i, 1); return m; } } return null; }
