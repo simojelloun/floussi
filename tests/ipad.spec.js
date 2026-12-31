@@ -53,3 +53,15 @@ test("téléphone, droit ou couché : la barre d'onglets reste en bas", async ({
     await page.setViewportSize(t); const n = await boite(page, "nav.tabs"); expect(n.y + n.height).toBeGreaterThan(t.height - 2); expect(n.y).toBeGreaterThan(t.height / 2);
   }
 });
+
+test("iPad : rien ne passe sous la barre d'état de l'appli installée", async ({ page }) => {
+  await page.setViewportSize(PORTRAIT); await ouvrir(page);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 32, bottom: 20 } });
+  for (const st of ["classic", "glass", "fissa", "ramadan"]) {
+    await page.evaluate((s) => { document.documentElement.dataset.style = s; }, st);
+    for (const sel of ["header.top button:visible", "nav.tabs a"]) expect((await page.locator(sel).first().boundingBox()).y, st + " " + sel).toBeGreaterThanOrEqual(32);
+    if (st === "glass" || st === "fissa") expect((await boite(page, "nav.tabs")).y, st).toBeGreaterThanOrEqual(32);
+  }
+  await cdp.detach(); sansErreur(page);
+});
