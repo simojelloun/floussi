@@ -37,7 +37,7 @@ jobs:
         working-directory: mobile/ios/App
         run: |
           xcodebuild -version
-          xcodebuild build-for-testing -project App.xcodeproj -scheme EssaiSiri -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/compil.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/compil.log" | sort -u | head -20; tail -20 "$RUNNER_TEMP/compil.log"; exit 1; }
+          xcodebuild build-for-testing -project App.xcodeproj -scheme EssaiSiri -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" > "$RUNNER_TEMP/compil.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/compil.log" | sort -u | head -20; tail -20 "$RUNNER_TEMP/compil.log"; exit 1; }
           grep -E "warning:.*(Siri|ppIntent|ppShortcut)|AjouterDepense.*warning" "$RUNNER_TEMP/compil.log" | sort -u | head -20 || true
       - name: Vérifier que la commande et ses quatre langues sont dans l'appli
         run: |
@@ -53,6 +53,7 @@ jobs:
         # (défaut des simulateurs d'Apple, https://developer.apple.com/forums/thread/836585 ; les vrais iPhone ne sont pas concernés).
         run: |
           id=$(xcrun simctl list devices available -j | ruby -rjson -e 'd = JSON.parse(STDIN.read)["devices"].select { |k, _| k.include?("iOS-26-2") }.values.flatten; puts (d.find { |x| x["name"] == "iPhone 17" } || d.find { |x| x["name"].start_with?("iPhone") })["udid"]')
+          xcrun simctl list devices | grep -B30 "$id" | grep -e "-- iOS" | tail -1
           xcrun simctl bootstatus "$id" -b
           xcrun simctl spawn "$id" defaults write -g AppleLanguages -array fr-FR
           xcrun simctl spawn "$id" defaults write -g AppleLocale fr_FR
@@ -61,7 +62,11 @@ jobs:
           xcodebuild test-without-building -project App.xcodeproj -scheme EssaiSiri -destination "id=$id" -derivedDataPath "$RUNNER_TEMP/dd" \
             -resultBundlePath "$RUNNER_TEMP/siri.xcresult" > "$RUNNER_TEMP/essai.log" 2>&1 && ok=1 || ok=0
           grep -vE "^\s+t = " "$RUNNER_TEMP/essai.log" | cut -c1-300 | tail -n 900
-          [ "$ok" = 1 ]
+          if [ "$ok" = 0 ]; then
+            echo "----- journal du simulateur -----"
+            xcrun simctl spawn "$id" log show --last 6m --info --style compact --predicate '(process IN {"linkd","Shortcuts","BackgroundShortcutRunner","siriactionsd","App"}) AND (eventMessage CONTAINS[c] "AjouterDepense" OR eventMessage CONTAINS[c] "AppShortcut" OR eventMessage CONTAINS[c] "Auto Shortcut" OR eventMessage CONTAINS[c] "team" OR subsystem == "com.apple.appintents")' 2>/dev/null | cut -c1-500 | tail -n 150
+            exit 1
+          fi
       - name: Captures d'écran de l'essai
         if: always()
         working-directory: ${{ runner.temp }}

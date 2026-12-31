@@ -22,6 +22,18 @@ final class EssaiSiriUITests: XCTestCase {
         essayer(raccourcis, "raccourcis")
     }
 
+    /// La même action, posée dans un raccourci créé à la main.
+    func test_RaccourciPerso() {
+        raccourcis.launch(); sleep(6)
+        raccourcis.buttons["Créer un raccourci"].firstMatch.tap(); sleep(4); photo("perso-1")
+        print("ARBRE perso 1\n" + raccourcis.debugDescription)
+        let champ = raccourcis.searchFields.firstMatch
+        XCTAssertTrue(champ.waitForExistence(timeout: 5)); champ.tap(); champ.typeText("Ajouter une dépense"); sleep(4); photo("perso-2")
+        print("ARBRE perso 2\n" + raccourcis.debugDescription)
+        element(raccourcis).tap(); sleep(4); photo("perso-3")
+        print("ARBRE perso 3\n" + raccourcis.debugDescription)
+    }
+
     private func element(_ dans: XCUIApplication) -> XCUIElement {
         dans.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Ajouter une dépense' AND elementType != 49 AND elementType != 45")).firstMatch
     }
