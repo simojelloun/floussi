@@ -43,6 +43,8 @@ jobs:
       - run: npm run copier-web && npx cap add android && npm run mettre-a-jour
       - if: matrix.synchro == 'avec'
         run: npm run avec-synchro
+      - if: matrix.synchro == 'sans'
+        run: npm run sans-synchro
       - name: Vérifier que le module de synchronisation est ${{ matrix.synchro == 'avec' && 'installé' || 'absent' }}
         run: |
           n=$(grep -c "floussi-sync" android/capacitor.settings.gradle || true)
@@ -75,6 +77,8 @@ jobs:
       # iCloud s'ajoute aux autorisations créées avec le widget : mêmes commandes que sur le Mac
       - if: matrix.synchro == 'avec'
         run: gem install --user-install xcodeproj && npm run widget-ios && npm run avec-synchro
+      - if: matrix.synchro == 'sans'
+        run: npm run sans-synchro
       - name: Vérifier que le module de synchronisation est ${{ matrix.synchro == 'avec' && 'installé, iCloud réglé' || 'absent' }}
         run: |
           n=$(grep -c "floussi-sync" ios/App/CapApp-SPM/Package.swift || true)
