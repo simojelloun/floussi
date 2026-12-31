@@ -26,7 +26,7 @@ function tutoOpen() {
 const tutoAuto = () => { if (demo && !P.tuto && !loading && tab === "accueil") tutoOpen(); };
 function tutoClose() {
   if (tutoI < 0) return;
-  tutoI = -1; P.tuto = 1; savePrefs();
+  tutoI = -1; tutoRO.disconnect(); P.tuto = 1; savePrefs();
   $("#tuto").hidden = true; $("#tuto").innerHTML = ""; $("#app").inert = false; $("#view").scrollTop = 0; $("#title").focus({preventScroll: true});
 }
 function tutoGo(i) {
@@ -40,7 +40,7 @@ function tutoGo(i) {
     </section>`;
   const v = $("#view"), el = s.on && v.querySelector(s.on.replace("#view ", ""));
   if (el && innerHeight < 700) v.scrollTop = el.getBoundingClientRect().top - v.getBoundingClientRect().top - 6; /* petit écran : l'élément remonte en haut */
-  tutoPlace(); $("#tuto-t").focus({preventScroll: true});
+  tutoPlace(); tutoWatch(); $("#tuto-t").focus({preventScroll: true});
 }
 /* place la lumière sur l'élément, et la carte au-dessus ou au-dessous, là où il y a le plus de place */
 function tutoPlace() {
@@ -57,6 +57,9 @@ function tutoPlace() {
   card.style.top = clamp(below ? y2 + m : y - m - ch, H - ch) + "px";
 }
 addEventListener("resize", tutoPlace);
+/* la carte ou la page change de taille après coup (police qui arrive, montant qui défile, bandeau qui apparaît) : on replace */
+const tutoRO = new ResizeObserver(() => tutoPlace());
+function tutoWatch() { const s = tutoSteps()[tutoI], el = s && s.on && document.querySelector(s.on); tutoRO.disconnect(); [$("#tuto .tuto-c"), el, ...$("#view").children].forEach(x => x && tutoRO.observe(x)); }
 $("#app").addEventListener("transitionend", tutoPlace); $("#app").addEventListener("animationend", tutoPlace);
 document.addEventListener("keydown", e => {
   if (tutoI < 0 || locked) return;

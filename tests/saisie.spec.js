@@ -1,6 +1,6 @@
 // Saisie d'opérations : catégories et sous-catégories, compte, modèles, suggestions, étiquettes, photo, alerte de budget.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, choisir, toast, sansErreur, PNG } = require("./aide");
+const { ouvrir, commencer, choisir, toast, sansErreur, PNG, categorie } = require("./aide");
 
 test("ajouter une dépense dans une sous-catégorie", async ({ page }) => {
   await ouvrir(page);
@@ -27,6 +27,44 @@ test("montant obligatoire : message d'erreur et focus", async ({ page }) => {
   await page.click('#sheet button[type="submit"]');
   await expect(page.locator("#f-err")).not.toBeEmpty();
   await expect(page.locator("#f-amt")).toBeFocused();
+  sansErreur(page);
+});
+
+test("dépense : aucune catégorie au départ, et impossible d'enregistrer sans en choisir une", async ({ page }) => {
+  await ouvrir(page); await commencer(page);
+  await page.click("#fab");
+  const btn = page.locator("#f-cat-btn"), envoyer = () => page.click('#sheet button[type="submit"]');
+  await expect(btn).toContainText("Choisir"); await expect(btn).toHaveAttribute("aria-label", "Catégorie : Choisir");
+  await page.fill("#f-amt", "30"); await envoyer();
+  await expect(page.locator("#f-err")).toHaveText("Choisissez une catégorie."); await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute("aria-invalid", "true");
+  expect(await page.evaluate(() => allTx().length)).toBe(0);
+  // ni modèle sans catégorie
+  await page.evaluate(() => saveTemplate()); expect(await page.evaluate(() => TPL().length)).toBe(0);
+  // la ligne vide n'est pas proposée ; le choix efface l'erreur
+  await btn.click(); await expect(page.locator("#pick [role=option]", { hasText: "Choisir" })).toHaveCount(0);
+  await page.locator("#pick [role=option]", { hasText: "Santé" }).first().click();
+  if (await page.locator('#pick [data-act="pick-back"]').count()) await page.locator("#pick [role=option]").first().click();
+  await expect(btn).toContainText("Santé"); await expect(page.locator("#f-err")).toBeEmpty();
+  // un revenu garde sa catégorie de départ ; revenir à une dépense redemande le choix
+  await page.locator("label:has(#f-t-rev)").click(); await expect(btn).not.toContainText("Choisir");
+  await page.locator("label:has(#f-t-dep)").click(); await expect(btn).toContainText("Choisir");
+  await categorie(page, "c-sante"); await envoyer(); await expect(page.locator("#wrap")).toBeHidden();
+  expect(await page.evaluate(() => allTx().map(t => t.cat))).toEqual(["c-sante"]);
+  sansErreur(page);
+});
+
+test("dépense récurrente ou répartie : catégorie obligatoire aussi", async ({ page }) => {
+  await ouvrir(page); await commencer(page);
+  await page.evaluate(() => openRec()); await page.fill("#f-amt", "10"); await page.click('#sheet button[type="submit"]');
+  await expect(page.locator("#f-err")).toHaveText("Choisissez une catégorie.");
+  await page.evaluate(() => closeSheet());
+  await page.click("#fab"); await page.evaluate(() => { document.getElementById("f-more").open = true; }); await page.check("#f-split");
+  await page.fill("#p-amt-0", "60"); await page.click('#sheet button[type="submit"]');
+  await expect(page.locator("#f-err")).toHaveText("Choisissez une catégorie."); await expect(page.locator("#p-cat-0-pk")).toBeFocused();
+  await page.click("#p-cat-0-pk"); await page.locator("#pick [role=option]", { hasText: "Divers" }).first().click();
+  await expect(page.locator("#f-err")).toBeEmpty(); await page.click('#sheet button[type="submit"]');
+  await expect(page.locator("#wrap")).toBeHidden(); expect(await page.evaluate(() => allTx().map(t => t.cat))).toEqual(["c-div"]);
   sansErreur(page);
 });
 
@@ -84,7 +122,7 @@ test("répartir une dépense sur deux lignes", async ({ page }) => {
   await page.click("#fab");
   await page.evaluate(() => { document.getElementById("f-more").open = true; });
   await page.check("#f-split");
-  await page.fill("#p-amt-0", "60");
+  await page.fill("#p-amt-0", "60"); await categorie(page, "c-alim", "p-cat-0");
   await page.click('[data-act="part-add"]');
   await page.fill("#p-amt-1", "40");
   await page.fill("#f-note", "Courses partagées");

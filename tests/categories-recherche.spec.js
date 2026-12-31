@@ -46,12 +46,12 @@ test("ordre alphabétique, favorites en haut, ici et pendant la saisie ; ordre �
   await page.evaluate(() => { S.meta.categories.push({ id: "k-e", name: "Éveil", kind: "dep", parent: "", icon: "📦", color: "#2a78d6" }); touch("meta"); render(); });
   const tops = () => page.locator("#cat-res ul.cats > li").evaluateAll(l => l.map(x => x.querySelector(".t b").firstChild.textContent.trim()));
   const abc = await tops(); expect(abc).toEqual([...abc].sort((a, b) => a.localeCompare(b, "fr"))); expect(abc).toContain("Éveil");
-  // favorite : en haut, retenue, et première dans la saisie
+  // favorite : en haut, retenue, et première dans la liste de la saisie (jamais choisie d'office pour une dépense)
   const etoile = page.locator('[data-act="cat-fav"][data-id="k-m"]');
   await etoile.click(); await expect(etoile).toHaveAttribute("aria-pressed", "true"); await expect(etoile).toBeFocused();
   expect((await tops())[0]).toBe("Ménage");
   await page.evaluate(() => openTx(null, "dep"));
-  await expect(page.locator("#f-cat-btn")).toContainText("Ménage"); await page.click("#f-cat-btn");
+  await expect(page.locator("#f-cat-btn")).toContainText("Choisir"); await page.click("#f-cat-btn");
   await expect(page.locator("#pick [role=option]").first()).toContainText("Ménage"); await page.evaluate(() => closePick(true));
   await page.evaluate(() => closeSheet());
   // ordre à la main : les poignées reviennent, la favorite reste devant

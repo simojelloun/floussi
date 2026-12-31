@@ -1,6 +1,6 @@
 // Calculette de la saisie : pavé + − × ÷, résultat affiché, calcul fait à l'enregistrement, toutes langues et styles.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, sansErreur } = require("./aide");
+const { ouvrir, sansErreur, categorie } = require("./aide");
 
 test("calculer le montant d'une dépense avec la calculette", async ({ page }) => {
   await ouvrir(page);
@@ -18,7 +18,7 @@ test("calculer le montant d'une dépense avec la calculette", async ({ page }) =
   // calcul laissé tel quel : fait à l'enregistrement
   for (const k of ["back", "÷", "2"]) await page.click(`#f-calc-pad [data-k="${k}"]`);
   await expect(page.locator("#f-amt")).toHaveValue("36,5 ÷ 2");
-  await page.fill("#f-note", "Calcul");
+  await page.fill("#f-note", "Calcul"); await categorie(page);
   await page.click('#sheet button[type="submit"]');
   await expect(page.locator("#wrap")).toBeHidden();
   expect(await page.evaluate(() => allTx().find(t => t.note === "Calcul").amt)).toBe(1825);

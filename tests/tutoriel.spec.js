@@ -33,10 +33,12 @@ test("toutes les étapes, dans les 4 langues : la carte tient à l'écran et ne 
     for (let i = 0; i < n; i++) {
       const ou = `${lang} ${w}x${h} étape ${i + 1}`;
       await expect(page.locator("#tuto-t")).toBeFocused();
-      const c = await carte(page).boundingBox(), t = page.locator("#tuto .tuto-hole:not(.none)");
-      expect(c.x >= 0 && c.y >= 0 && c.x + c.width <= w && c.y + c.height <= h, ou + " : carte à l'écran").toBe(true);
-      expect(await t.count(), ou + " : élément éclairé").toBe(i ? 1 : 0);
-      if (i) { const r = await t.boundingBox(); expect(c.y >= r.y + r.height || c.y + c.height <= r.y, ou + " : rien de caché").toBe(true); }
+      // les deux cadres sont lus au même instant : une page qui se replace entre deux lectures fausserait la comparaison
+      const [c, r] = await page.evaluate(() => [".tuto-c", ".tuto-hole:not(.none)"].map(q => { const e = document.querySelector("#tuto " + q); return e && e.getBoundingClientRect().toJSON(); }));
+      const vu = ou + " " + JSON.stringify([c, r]);
+      expect(c.left >= 0 && c.top >= 0 && c.right <= w && c.bottom <= h, vu + " : carte à l'écran").toBe(true);
+      expect(!!r, vu + " : élément éclairé").toBe(i > 0);
+      if (i) expect(c.top >= r.bottom || c.bottom <= r.top, vu + " : rien de caché").toBe(true);
       if (process.env.VUES) await page.screenshot({ path: `${process.env.VUES}/${lang}-${w}-${i + 1}.png` });
       if (i < n - 1) await page.locator('#tuto .actions [data-act="tuto-go"]').last().click();
     }
@@ -65,5 +67,16 @@ test("des données déjà enregistrées : le tutoriel ne s'ouvre pas tout seul",
   await page.evaluate(() => { delete P.tuto; savePrefs(); });
   await page.reload(); await page.evaluate(() => dataReady); await page.waitForTimeout(200);
   await expect(page.locator("#tuto")).toBeHidden();
+  sansErreur(page);
+});
+
+test("la page ou le texte change de taille après coup : la lumière et la carte suivent", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await ouvrir(page, "fr", { tuto: 0 });
+  const ecart = () => page.evaluate(() => { const c = document.querySelector(".tuto-c").getBoundingClientRect(), r = document.querySelector(".tuto-hole").getBoundingClientRect(), e = document.querySelector(tutoSteps()[tutoI].on).getBoundingClientRect(); return [Math.round(e.top - r.top), c.top >= r.bottom || c.bottom <= r.top]; });
+  await page.evaluate(() => { tutoGo(1); const b = document.querySelector("#view .banner"); b.style.paddingBottom = "60px"; });
+  await expect.poll(ecart).toEqual([6, true]);
+  await page.evaluate(() => { tutoGo(2); document.getElementById("tuto-d").textContent += " Texte plus long.".repeat(12); }); // carte au-dessus du bouton +
+  await expect.poll(ecart).toEqual([6, true]);
   sansErreur(page);
 });

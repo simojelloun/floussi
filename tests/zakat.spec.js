@@ -1,6 +1,6 @@
 // Zakat : nisab, 2,5 %, bijoux, dettes, enregistrement du versement.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, commencer, sansErreur } = require("./aide");
+const { ouvrir, commencer, sansErreur, categorie } = require("./aide");
 
 async function prixOr(page, v) { await page.fill("#z-gp", v); await page.locator("#z-gp").dispatchEvent("change"); }
 
@@ -48,7 +48,7 @@ test("réglages gardés et versement enregistré comme dépense", async ({ page 
   expect(du).toBeGreaterThan(0);
   await page.click('[data-act="zakat-pay"]');
   await expect(page.locator("#f-amt")).toHaveValue(await page.evaluate(d => plain(d), du));
-  await page.click('#sheet button[type="submit"]');
+  await categorie(page); await page.click('#sheet button[type="submit"]');
   expect(await page.evaluate(() => allTx().some(t => t.note === "Zakat"))).toBe(true);
   sansErreur(page);
 });
