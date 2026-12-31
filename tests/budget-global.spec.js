@@ -31,12 +31,23 @@ test("le budget global n'est pas additionné aux budgets par catégorie", async 
   sansErreur(page);
 });
 
-test("version gratuite : le budget global compte dans les trois budgets", async ({ page }) => {
+test("version gratuite : le budget global est offert en plus des trois budgets", async ({ page }) => {
   await ouvrir(page, "fr", {wp: ""}); await vide(page);
-  await page.evaluate(() => { S.meta.budgets = ["c-alim", "c-trans", "c-lois"].map((cat, i) => ({id: "x" + i, cat, cur: "MAD", limit: 1000})); render(); });
-  const g = page.locator('#view [data-act="new-budget-all"]');
-  await expect(g).toContainText("Premium"); await g.click();
-  await expect(page.locator("#sheet")).toContainText("3 budgets"); await expect(page.locator("#f-lim")).toHaveCount(0);
+  await page.evaluate(() => { S.meta.budgets = ["c-alim", "c-trans"].map((cat, i) => ({id: "x" + i, cat, cur: "MAD", limit: 1000})); render(); });
+  const v = page.locator("#view"), ajout = v.locator('[data-act="new-budget"]');
+  await v.locator('[data-act="new-budget-all"]').click(); await page.fill("#f-lim", "9000"); await page.click('#sheet button[type="submit"]');
+  await expect(ajout).toBeVisible(); // 2 budgets et le global : il reste une place
+  await page.evaluate(() => { S.meta.budgets.push({id: "x2", cat: "", cur: "MAD", limit: 1000, per: {name: "Ramadan", from: today(), to: addDays(today(), 9)}}); render(); });
+  await expect(ajout).toHaveCount(0); await expect(v.locator('[data-why="bud"]')).toBeVisible(); // un budget de période compte
+  await page.evaluate(() => { S.meta.budgets = S.meta.budgets.filter(b => b.per || b.cat); render(); });
+  const g = v.locator('[data-act="new-budget-all"]'); await expect(g).not.toContainText("Premium");
+  await g.click(); await page.fill("#f-lim", "8000"); await page.click('#sheet button[type="submit"]');
+  await expect.poll(() => page.evaluate(() => S.meta.budgets.length)).toBe(4);
+  // en le modifiant, on ne peut pas en faire un quatrième budget de catégorie
+  await v.locator('[data-act="edit-budget"]').first().click();
+  await expect(page.locator("#f-lim")).toHaveValue(/8.?000/); await expect(page.locator("#f-cat-pk")).toBeHidden();
+  await page.fill("#f-lim", "8500"); await page.click('#sheet button[type="submit"]');
+  await expect.poll(() => page.evaluate(() => S.meta.budgets.find(isBudAll).limit)).toBe(850000);
   sansErreur(page);
 });
 
