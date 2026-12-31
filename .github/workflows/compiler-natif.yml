@@ -73,6 +73,12 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Lire des tickets fictifs avec le moteur de l'iPhone (Vision)
+        if: matrix.synchro == 'sans'
+        run: |
+          swiftc plugins/floussi-ticket/ios/Sources/FloussiTicketPlugin/TicketReader.swift plugins/floussi-ticket/essai/main.swift -o "$RUNNER_TEMP/essai-ticket"
+          "$RUNNER_TEMP/essai-ticket" ../tests/tickets/*.jpg > "$RUNNER_TEMP/tickets.jsonl"
+          DETAIL=1 node plugins/floussi-ticket/essai/verifier.mjs < "$RUNNER_TEMP/tickets.jsonl"
       - run: npm run copier-web && npx cap add ios && npm run mettre-a-jour
       # iCloud s'ajoute aux autorisations créées avec le widget : mêmes commandes que sur le Mac
       - if: matrix.synchro == 'avec'
@@ -105,6 +111,8 @@ jobs:
           else
             ! grep -q '"1,2"' ios/App/App.xcodeproj/project.pbxproj
           fi
+      - name: Vérifier que la lecture des tickets est installée
+        run: grep "floussi-ticket" ios/App/CapApp-SPM/Package.swift
       - run: xcodebuild -version && xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build
         working-directory: mobile/ios/App
       - name: Ouvrir l'appli dans un simulateur iPad
