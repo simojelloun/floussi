@@ -1,0 +1,10 @@
+{
+  "name": "floussi-ticket",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CozyMoney : lecture du texte d'un ticket photographié, sur l'iPhone, avec Vision (Apple). Appelé par js/ticket.js ; sur Android et sur le web, js/ticket.js utilise Tesseract.",
+  "license": "UNLICENSED",
+  "files": ["ios/Sources", "Package.swift"],
+  "peerDependencies": { "@capacitor/core": ">=8.0.0" },
+  "capacitor": { "ios": { "src": "ios" } }
+}

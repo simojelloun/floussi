@@ -59,6 +59,7 @@ document.addEventListener("click", e => {
   else if (a === "due-x") { dueOpen = dueOpen === el.dataset.k ? "" : el.dataset.k; render(); }
   else if (a === "op-search") { const on = !(opSearch || query.trim() || opTag); opSearch = on; if (!on) { query = ""; opTag = ""; } render(); const t = on ? $("#q") : $("#view").querySelector('[data-act="op-search"]'); if (t) t.focus(); if (!on) announce(plur(opsList().length, L("opération"), L("opérations"))); }
   else if (a === "op-tag") { opTag = opTag === el.dataset.v ? "" : el.dataset.v; render(); announce(opTag ? "#" + opTag + ", " + plur(opsList().length, L("opération"), L("opérations")) : L("Toutes les étiquettes")); }
+  else if (a === "tk-amt") tkAmt(+el.dataset.v);
   else if (a === "ph-view") openPhoto(draft && draft.photo);
   else if (a === "phv-close") closePhoto();
   else if (a === "ph-del") { if (!draft) return; draft.photo = null; $("#ph-box").innerHTML = phBox(draft); $("#f-photo").focus(); announce(L("Photo retirée. Elle sera supprimée à l'enregistrement.")); }
@@ -254,6 +255,7 @@ document.addEventListener("change", async e => {
   if (id === "yr-hide") { yrHide = e.target.checked; render(); const b = $("#yr-hide"); if (b) b.focus(); announce(yrHide ? L("Montants cachés") : L("Montants affichés")); return; }
   if (id === "cat-az") { P.catMan = !e.target.checked; savePrefs(); render(); return; }
   if (id === "q-all") { searchAll = e.target.checked; render(); announce(plur(opsList().length, L("résultat"), L("résultats"))); return; }
+  if ((id === "f-ticket" || id === "f-ticket2") && e.target.files[0] && draft) { tkFile(e.target.files[0]); return; }
   if (id === "f-photo" && e.target.files[0] && draft) {
     try { readTx(); draft.photo = await toPhoto(e.target.files[0]); $("#ph-box").innerHTML = phBox(draft); const b = $("#sheet").querySelector(".ph-thumb"); if (b) b.focus(); announce(L("Photo ajoutée")); }
     catch (x) { err(L("Cette image n'a pas pu être lue. Essayez une photo au format JPEG ou PNG.")); }
