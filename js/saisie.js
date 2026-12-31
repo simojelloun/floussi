@@ -449,8 +449,10 @@ function openAcc(a) {
     touch("meta"); closeSheet(); render(); toast(a ? L("Compte modifié") : L("Compte ajouté"));
   });
 }
-/* `tout` : nouveau budget pour toutes les dépenses du mois, sans choix de catégorie ni de type */
+/* `tout` : budget pour toutes les dépenses du mois, sans choix de catégorie ni de type. Il est offert en plus des budgets gratuits :
+   en le modifiant, on ne peut donc pas en faire un budget de catégorie. */
 function openBudget(b, tout) {
+  if (b && isBudAll(b)) tout = true;
   const bc = b ? b.cur : cur, per = b && b.per, k0 = per ? "p" : "m", t0 = today();
   openSheet(head(b ? L("Modifier le budget") : tout ? L("Budget pour toutes les dépenses") : L("Nouveau budget")) + `<form novalidate>
     <div ${tout ? "hidden" : ""}>${radios("bk", L("Type de budget"), [["m", L("Chaque mois")], ["p", L("Sur une période")]], k0, false)}</div>
