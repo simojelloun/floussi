@@ -37,7 +37,7 @@ const cap = JSON.parse(lire("mobile/capacitor.config.json") || "{}"), pkg = JSON
 if (cap.server && cap.server.url) bloquant.push("mobile/capacitor.config.json : « server.url » doit être absent (l'appli doit fonctionner sans Internet).");
 else ok.push(`Identifiant de l'appli : ${cap.appId} · version ${pkg.version} (identifiant définitif après la première publication).`);
 const nat = lire("mobile/scripts/configurer-natif.mjs") || "";
-for (const k of ["NSCameraUsageDescription", "NSPhotoLibraryUsageDescription", "NSFaceIDUsageDescription", "ITSAppUsesNonExemptEncryption", "TARGETED_DEVICE_FAMILY", "targetSdkVersion"]) if (!nat.includes(k)) bloquant.push(`mobile/scripts/configurer-natif.mjs : réglage ${k} manquant.`);
+for (const k of ["NSCameraUsageDescription", "NSPhotoLibraryUsageDescription", "NSFaceIDUsageDescription", "NSMicrophoneUsageDescription", "NSSpeechRecognitionUsageDescription", "ITSAppUsesNonExemptEncryption", "TARGETED_DEVICE_FAMILY", "targetSdkVersion"]) if (!nat.includes(k)) bloquant.push(`mobile/scripts/configurer-natif.mjs : réglage ${k} manquant.`);
 if (!existsSync("mobile/ios-extras/PrivacyInfo.xcprivacy")) bloquant.push("mobile/ios-extras/PrivacyInfo.xcprivacy manque.");
 
 // 6. Synchronisation : les textes publics l'annoncent si, et seulement si, son module natif est installé (NOTICE.md, section 7 ter)

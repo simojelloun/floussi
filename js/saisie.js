@@ -13,7 +13,7 @@ function openSheet(html, submit, focusSel) {
 function closeSheet() {
   if ($("#wrap").hidden) return;
   if (typeof proRestoreSheet === "function" && proRestoreSheet()) return;
-  $("#wrap").hidden = true; $("#sheet").innerHTML = ""; $("#app").inert = false; onSubmit = null; draft = null; moveCtx = null; catDraft = null; impCtx = null;
+  ditStop(); $("#wrap").hidden = true; $("#sheet").innerHTML = ""; $("#app").inert = false; onSubmit = null; draft = null; moveCtx = null; catDraft = null; impCtx = null;
   const el = opener && document.querySelector(opener); (el || $("#title")).focus(); opener = null;
 }
 const head = t => `<h2 id="sheet-title" tabindex="-1">${t}<button type="button" data-act="close" aria-label="${L("Fermer")}">×</button></h2>`;
@@ -89,7 +89,7 @@ function renderTx(focusId) {
   const d = draft, isRec = d.kind === "rec", a = acc(d.acc), b = acc(d.to), vir2 = d.t === "vir" && a && b && a.id !== b.id, cross = vir2 && a.cur !== b.cur;
   /* montant reçu : égal au montant envoyé (même devise) ou converti au cours (devises différentes), tant qu'on ne l'a pas modifié */
   if (vir2 && d.autoTo !== false) d.amtToS = autoTo(d.amtS, a, b);
-  const SPL = !isRec && d.split && d.t !== "vir";
+  const SPL = !isRec && d.split && d.t !== "vir", DIT = !isRec && !d.id;
   const PLN = isPlan(d), showRep = (isRec || !d.rec) && !SPL && !PLN, repOn = isRec || d.rep !== "none";
   const title = isRec ? (d.id ? L("Modifier la récurrence") : L("Nouvelle opération récurrente")) : d.id ? L("Modifier l'opération") : L("Nouvelle opération");
   const tplRow = !d.id && !isRec && TPL().length ? `<div class="filters scroll tpls" role="group" aria-label="${esc(L("Modèles"))}">${tplChips("tpl-use")}</div>` : "";
@@ -112,7 +112,8 @@ function renderTx(focusId) {
     ${SPL ? splitHtml(d) : `<div class="amt-hero t-${d.t}"><label for="f-amt" class="sr">${L("Montant")}${a ? " (" + esc(L(curOf(a.cur).name)) + ")" : ""}</label><span class="sgn" aria-hidden="true">${d.t === "rev" ? "+" : d.t === "dep" ? "−" : ""}</span><input class="amount-in" type="text" inputmode="${d.calc ? "none" : "decimal"}" id="f-amt" placeholder="0,00" value="${esc(d.amtS)}" autocomplete="off" enterkeyhint="done" aria-describedby="f-amt-res"><span class="amt-cur" aria-hidden="true">${a ? esc(sym(a.cur)) : ""}</span></div>
       <p class="calc-res num" id="f-amt-res" aria-live="polite">${calcRes(d.amtS, a)}</p>
       ${d.t === "vir" ? `<p class="amt-cap">${L("Montant envoyé")}</p>` : ""}
-      <div class="amt-tools"><button type="button" class="signb calc-tg" id="f-calc" data-act="calc" aria-expanded="${d.calc ? "true" : "false"}" aria-controls="f-calc-pad" aria-label="${esc(L("Calculette"))}">${CALC_ICON}</button>${!isRec && d.t !== "vir" ? `${signBtn("f-amt")}<small id="f-neg" ${/^[-−]/.test(d.amtS) ? "" : "hidden"}>${L("Montant négatif : un remboursement")}</small>` : ""}</div>
+      <div class="amt-tools"><button type="button" class="signb calc-tg" id="f-calc" data-act="calc" aria-expanded="${d.calc ? "true" : "false"}" aria-controls="f-calc-pad" aria-label="${esc(L("Calculette"))}">${CALC_ICON}</button>${!isRec && d.t !== "vir" ? `${signBtn("f-amt")}<small id="f-neg" ${/^[-−]/.test(d.amtS) ? "" : "hidden"}>${L("Montant négatif : un remboursement")}</small>` : ""}${DIT ? ditBtn(d) : ""}</div>
+      ${DIT ? ditBox(d) : ""}
       ${d.calc ? calcPad() : ""}`}
     <div class="fgrp">
       ${SPL ? "" : d.t !== "vir" ? `<div class="frow"><span class="fl" id="f-cat-lab">${L("Catégorie")}</span>${catBtn(d)}<select id="f-cat" hidden data-nopk aria-hidden="true" tabindex="-1">${catOptsTx(d.t, d.cat)}</select></div>
@@ -174,6 +175,7 @@ function readTx() {
   const rp = document.getElementById("f-repeat"); if (rp) { if (!rp.checked) { if (d.rep !== "none") d.lastRep = d.rep; d.rep = "none"; } else if (d.rep === "none") d.rep = d.lastRep || "m1"; }
   const p = document.getElementById("f-pause"); if (p) d.paused = p.checked;
   const pd = document.getElementById("f-paid"); if (pd) d.paidNow = pd.checked;
+  d.ditS = g("f-dit") ?? d.ditS;
   const pn = document.getElementById("f-plan"); if (pn) d.plan = pn.checked;
   const mo = document.getElementById("f-more"); if (mo) d.moreOpen = mo.open;
   if (d.t === "vir" && (!d.to || d.to === d.acc)) d.to = (S.meta.accounts.find(a => a.id !== d.acc) || {}).id || "";
@@ -194,7 +196,7 @@ function openTx(t, kind) {
   if (t && t.ph) { const k = phKeyOf(t); draft.phKey = k; if (PHOTOS[k]) draft.photo = draft.photoOld = PHOTOS[k];
     else IDB.get("ph-" + k).then(v => { if (v && draft && draft.phKey === k && !draft.photo) { PHOTOS[k] = v; draft.photo = draft.photoOld = v; const b = $("#ph-box"); if (b) b.innerHTML = phBox(draft); } }); }
   if (t && t.grp) { const g = keptTx().filter(x => x.grp === t.grp); if (g.length > 1) { draft.split = true; draft.parts = g.map(x => ({amtS: plain(x.amt), cat: x.cat, acc: x.acc, pn: x.pn || ""})); } }
-  draft.calc = !!P.calc; renderTx();
+  draft.calc = !!P.calc; draft.ditOn = !!P.dit; renderTx();
 }
 function openRec(r) {
   if (!S.meta.accounts.length) { toast(L("Créez d'abord un compte dans l'onglet Comptes.")); return; }
@@ -209,6 +211,7 @@ function putTx(t, oldId) { flowsDirty();
   return [...ids];
 }
 function saveTx() {
+  if (ditPending()) return ditApply();
   readTx(); if (draft.kind !== "rec" && draft.split && draft.t !== "vir") return saveSplit(draft);
   const d = draft, isRec = d.kind === "rec", a = acc(d.acc), b = acc(d.to), amt = parseAmt(d.amtS);
   if (!(amt > 0) && !(amt < 0 && !isRec && d.t !== "vir")) return err(L("Saisissez un montant supérieur à zéro, par exemple 125,50."), "f-amt");
