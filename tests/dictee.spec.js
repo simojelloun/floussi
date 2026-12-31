@@ -1,6 +1,6 @@
 // Saisie en une phrase, écrite ou dictée : « 45 dirhams de taxi hier » (js/dictee.js).
 const { test, expect } = require("@playwright/test");
-const { ouvrir, commencer, sansErreur, toast } = require("./aide");
+const { ouvrir, commencer, sansErreur } = require("./aide");
 
 /** Lit des phrases et ne garde que les champs attendus ; date : nombre de jours depuis aujourd'hui. */
 const lire = (page, cas) => page.evaluate(cas => cas.map(([phrase, att]) => {
@@ -96,6 +96,8 @@ test("saisie : la phrase remplit le formulaire, puis on enregistre", async ({ pa
   expect(await page.evaluate(() => allTx().length)).toBe(1);
   await page.fill("#f-dit", "retrait de 400 dirhams"); await page.click('[data-act="dit-go"]');
   await expect(page.locator("#f-t-vir")).toBeChecked(); await expect(page.locator("#f-amt")).toHaveValue("400,00");
+  await page.fill("#f-dit", "reçu salaire 9000 dirhams"); await page.click('[data-act="dit-go"]');
+  await expect(page.locator("#f-t-rev")).toBeChecked(); await expect(page.locator("#f-cat-btn")).toContainText("Salaire");
   sansErreur(page);
 });
 

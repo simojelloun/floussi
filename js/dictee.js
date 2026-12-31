@@ -300,7 +300,7 @@ function ditApply() {
   d.ditS = d.ditDone = s;
   if (!r.amt && !r.date && !r.cat && !r.acc && !r.note) { d.ditDone = ""; return ditSay(L("Je n'ai pas compris. Essayez par exemple : 45 dirhams de taxi hier.")); }
   const t = r.t || (d.t === "vir" ? "dep" : d.t);
-  if (t !== d.t) { d.t = t; d.cat = t === "vir" ? "" : startCat(t); d.catAuto = d.catTouched = false; }
+  if (t !== d.t) { d.t = t; d.cat = ""; d.catAuto = d.catTouched = false; }
   if (r.amt) d.amtS = plain(r.amt); else miss.push(L("le montant"));
   if (r.acc) d.acc = r.acc;
   if (t === "vir") { if (r.to) d.to = r.to; d.autoTo = undefined; }
