@@ -220,6 +220,9 @@ document.addEventListener("click", e => {
   else if (a === "daily-skip") { P.skipDay = today(); savePrefs(); render(); $("#title").focus(); }
   else if (a === "snap-restore") { const d = el.dataset.d; IDB.get("snap-" + d).then(data => { if (data) restoreBackup({data, exportedAt: d + "T12:00:00"}); else toast(L("Cette copie est introuvable.")); }); }
   else if (a === "start") openStart();
+  else if (a === "tuto") tutoOpen();
+  else if (a === "tuto-go") tutoGo(+el.dataset.n);
+  else if (a === "tuto-end") tutoClose();
   else if (a === "steps-off") { P.stepsOff = 1; savePrefs(); render(); $("#title").focus(); }
   else if (a === "reset") confirmSheet(L("Effacer tous les comptes, opérations, prêts, récurrences et budgets, ainsi que les copies de sécurité et les photos de tickets ? Cette action est définitive. Pensez à enregistrer une sauvegarde avant.") + (NATIVE ? " " + L("Les sauvegardes rangées dans Fichiers ne sont pas effacées.") : "") + (syOn() ? " " + L("La synchronisation s'arrête sur cet appareil ; vos autres appareils gardent leurs données.") : ""), L("Tout effacer"), () => {
     syForget();

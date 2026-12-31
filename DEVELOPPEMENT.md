@@ -53,6 +53,7 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 | `widget.js` | widget de l'écran d'accueil (appli installée) : résumé du solde, ouverture par floussi://depense |
 | `synchro.js` | synchronisation entre appareils (Premium, appli installée) : découpage en fiches, fusion, pierres tombales ; le transport est dans `mobile/plugins/floussi-sync` |
 | `cours.js` | cours des devises vérifiés une fois par jour (Frankfurter, limité à deux sources réutilisables : BCE et NBP, à citer), réglage, cours fixés à la main (`c.fix`) |
+| `tutoriel.js` | tutoriel du premier lancement (étapes posées sur la vraie page), à revoir depuis Réglages ; une étape = un élément de `tutoSteps()` ; seuls « Passer » et « Terminer » le ferment. Les tests démarrent avec `tuto: 1` (déjà vu) |
 | `demarrage.js` | lancement de l'appli |
 
 ## 2. Les règles d'or
@@ -76,7 +77,7 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 5. Ajouter un test dans `tests/` (copier un test existant).
    Une nouvelle liste dans `S.meta` s'ajoute aussi à `SY_ARR` (`js/synchro.js`), avec un identifiant par élément : sinon elle est synchronisée d'un bloc et deux ajouts simultanés s'écrasent.
 6. `npm test`, puis envoyer sur GitHub.
-7. Relire, et mettre à jour dans les 4 langues si besoin : `confidentialite.html` (nouvelle donnée, connexion ou permission), le guide de `support.html`, les descriptions des magasins dans `mobile/PUBLICATION.md` ; refaire les captures avec `node outils/captures-stores.mjs`.
+7. Relire, et mettre à jour dans les 4 langues si besoin : `confidentialite.html` (nouvelle donnée, connexion ou permission), le tutoriel (`js/tutoriel.js`), le guide de `support.html`, les descriptions des magasins dans `mobile/PUBLICATION.md` ; refaire les captures avec `node outils/captures-stores.mjs`.
 8. Facultatif : augmenter `VERSION` dans `sw.js` pour nettoyer les anciens caches.
 
 ## 4. Tester sur son ordinateur

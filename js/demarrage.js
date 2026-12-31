@@ -30,3 +30,4 @@ const readyB = IDB.get("data").then(local ? d => {
 } : d => { if (d && d.meta && Array.isArray(d.meta.accounts) && demo) { S = d; fixStore(S); demo = false; localSave(); protectStorage(); runAuto(true); setSync(col ? "cloud" : "local"); render(); toast(L("Vos données ont été retrouvées et restaurées.")); } });
 const dataReady = Promise.allSettled([readyA, readyB]);
 dataReady.then(fxSoon);
+if (!ACT) dataReady.then(tutoAuto);

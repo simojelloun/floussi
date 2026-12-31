@@ -6,7 +6,7 @@ async function ouvrirEs(page) {
   const erreurs = []; page.on("pageerror", e => erreurs.push(e.message)); page.erreurs = erreurs;
   await jourFixe(page);
   await page.goto("/index.html");
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({lang: "es"})); });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({ lang: "es", tuto: 1 })); });
   await page.reload();
   await expect(page.locator("#view")).not.toBeEmpty();
 }
