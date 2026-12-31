@@ -107,6 +107,14 @@ Avec le compte Apple Developer (99 USD/an) validé : choisissez cette équipe da
 
 Les réglages nécessaires (dossier visible dans Fichiers, autorisations, iPhone seulement) sont ajoutés automatiquement par `scripts/configurer-natif.mjs`.
 
+### En faire une vraie appli iPad
+
+Par défaut, l'appli est déclarée pour iPhone : un iPad l'ouvre au format iPhone agrandi. **`npm run avec-ipad`** (dans `mobile`, une seule fois) la déclare aussi pour iPad, widgets compris : plein écran, onglets sur le côté, deux colonnes en paysage. **`npm run sans-ipad`** revient en arrière sur votre Mac.
+
+- **Choix sans retour sur l'App Store** : une fois une version iPad publiée, Apple refuse les mises à jour qui retirent l'iPad. Ne construisez pas l'archive d'une version iPhone après `avec-ipad` sans avoir relancé `sans-ipad`.
+- Apple exige alors des captures iPad 13 pouces et vérifie aussi l'appli sur iPad (`PUBLICATION.md`, section 4).
+- À essayer sur un vrai iPad avant l'envoi : tourner l'écran pendant une saisie, clavier ouvert ; fenêtre réduite à côté d'une autre appli ; photo d'un ticket ; partage d'une sauvegarde ; Face ID ou Touch ID ; achat de test ; widgets.
+
 ## 7. CozyMoney Premium (abonnement)
 
 La version web est limitée comme la version gratuite (Premium ne s'y achète pas ; seul votre code d'accès personnel l'y active). Dans les applis App Store et Google Play, le téléchargement est gratuit et **CozyMoney Premium** (abonnement annuel) débloque :
@@ -177,7 +185,7 @@ Sur le Mac où Xcode est connecté à ce compte (équipe `X3G5YG5N7V`) :
 ### C. Premier essai sur de vrais appareils
 
 Il faut **deux appareils Apple connectés au même compte iCloud**, iCloud Drive activé (Réglages › votre nom › iCloud), et **Premium actif** sur les deux (achat de test, voir section 7).
-Le deuxième appareil doit aussi être autorisé par le compte développeur : branchez-le une fois au même Mac et lancez l'appli depuis Xcode, qui l'enregistre. Un iPad convient (l'appli s'y ouvre au format iPhone). Le simulateur peut servir de deuxième appareil si l'on s'y connecte à iCloud dans ses Réglages, mais ce n'est pas vérifié.
+Le deuxième appareil doit aussi être autorisé par le compte développeur : branchez-le une fois au même Mac et lancez l'appli depuis Xcode, qui l'enregistre. Un iPad convient (l'appli s'y ouvre au format iPhone, sauf après `npm run avec-ipad`). Le simulateur peut servir de deuxième appareil si l'on s'y connecte à iCloud dans ses Réglages, mais ce n'est pas vérifié.
 
 1. Lancez l'appli depuis Xcode sur le premier iPhone. Réglages › Synchronisation › **Activer la synchronisation**. Attendu : « Synchronisation activée », puis « Tout est à jour ». Ce premier envoi crée le type « Fichier » dans l'environnement de **développement** de CloudKit.
 2. Même chose sur le deuxième appareil. S'il contient déjà des opérations, l'appli propose « Réunir les deux » ou « Remplacer ». Attendu : chaque appareil apparaît dans « Appareils reliés » de l'autre.
@@ -278,7 +286,7 @@ Lisez `PUBLICATION.md` (même dossier) : liste de contrôle, réponses aux formu
 - `assets/` : icône et écran de démarrage, déclinés automatiquement dans toutes les tailles.
 - `scripts/configurer-natif.mjs` : réglages Android et iPhone ajoutés après la création des projets.
 - `scripts/copier-web.mjs` : copie de l'appli web dans `www/`.
-- `plugins/floussi-sync/` : module de synchronisation (Swift et Java). `scripts/synchro-ios.mjs` : autorisation iCloud.
+- `plugins/floussi-sync/` : module de synchronisation (Swift et Java). `scripts/synchro-ios.mjs` : autorisation iCloud. `scripts/ipad-ios.mjs` : version iPad.
 - `natif/` et `WIDGET.md` : widget de l'écran d'accueil (code Android et iPhone, mis en place par `configurer-natif.mjs`).
 - `capacitor.config.json`, `package.json` : configuration.
 - Les dossiers `android/`, `ios/` et `node_modules/` sont créés sur votre ordinateur par les commandes ci-dessus.
