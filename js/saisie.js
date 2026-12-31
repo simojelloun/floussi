@@ -52,6 +52,15 @@ document.addEventListener("change", e => {
   if (e.target.id === "f-cur") { const w = document.getElementById("f-newrate-w"); if (w) { w.hidden = hasCur(e.target.value); if (!w.hidden) { const i = curInfo(e.target.value); document.getElementById("f-newrate-l").textContent = L("Valeur de 1") + " " + i.plural + " " + L("en") + " " + plural(base()); fxFill(e.target.value, "f-newrate"); } } }
   if (e.target.id === "f-pick" && e.target.value) { const i = curInfo(e.target.value); $("#f-code").value = i.code; $("#f-name").value = i.name; $("#f-plural").value = i.plural; $("#f-sym").value = i.sym; $("#f-rate").focus(); fxFill(i.code, "f-rate"); }
 });
+/* compte d'une saisie : jamais choisi d'office pour une dépense, l'utilisateur doit le choisir ; pour un revenu ou un virement, le premier de la liste */
+const startAcc = kind => kind === "dep" ? "" : accSorted()[0].id;
+/* liste où il faut choisir : une ligne vide (jamais proposée dans le panneau) tant que rien n'est choisi */
+const accOptsTx = sel => (acc(sel) ? "" : `<option value="" hidden selected>${L("Choisir")}</option>`) + accOpts(sel);
+/* après un changement de type (t0 : l'ancien) : le compte mis d'office (d.accAuto) s'efface en revenant à une dépense */
+function accForType(d, t0) {
+  if (d.t === "dep") { if (t0 !== "dep" && d.acc === d.accAuto) d.acc = ""; }
+  else if (!acc(d.acc)) d.acc = d.accAuto = startAcc(d.t);
+}
 const autoTo = (s, a, b) => { const v = parseAmt(s); return v > 0 ? plain(a.cur === b.cur ? v : conv(v, a.cur, b.cur)) : ""; };
 const curOpts = sel => S.meta.currencies.map(c => `<option value="${esc(c.code)}" ${c.code === sel ? "selected" : ""}>${esc(c.name)} (${esc(c.sym)})</option>`).join("");
 const radios = (name, legend, opts, sel, vis) => `<fieldset class="f"><legend class="${vis ? "" : "sr"}">${legend}</legend><div class="seg">${opts.map(([k, l]) => `<label><input type="radio" name="${name}" id="f-${name}-${k}" value="${k}" ${sel === k ? "checked" : ""}><span>${l}</span></label>`).join("")}</div></fieldset>`;
@@ -117,7 +126,7 @@ function renderTx(focusId) {
       ${d.calc ? calcPad() : ""}${tkBox(d)}`}
     <div class="fgrp">
       ${SPL ? "" : d.t !== "vir" ? `<div class="frow"><span class="fl" id="f-cat-lab">${L("Catégorie")}</span>${catBtn(d)}<select id="f-cat" hidden data-nopk aria-hidden="true" tabindex="-1">${catOptsTx(d.t, d.cat)}</select></div>
-      <label class="frow"><span class="fl">${L("Compte")}</span><select id="f-acc">${accOpts(d.acc)}</select></label>`
+      <label class="frow"><span class="fl">${L("Compte")}</span><select id="f-acc">${accOptsTx(d.acc)}</select></label>`
       : `<label class="frow"><span class="fl">${L("Depuis")}</span><select id="f-acc" aria-label="${esc(L("Depuis le compte"))}">${accOpts(d.acc)}</select></label><label class="frow"><span class="fl">${L("Vers")}</span><select id="f-to" aria-label="${esc(L("Vers le compte"))}">${accOpts(d.to)}</select></label>
       ${vir2 ? `<label class="frow"><span class="fl">${L("Montant reçu")} (${esc(sym(b.cur))})</span><input class="fin" type="text" inputmode="decimal" id="f-amt-to" placeholder="0,00" value="${esc(d.amtToS)}" autocomplete="off" aria-describedby="rate-hint"></label>` : ""}`}
       <div class="frow"><span class="fl" id="f-date-lab">${isRec ? (d.id ? L("Prochaine échéance") : L("Première échéance")) : L("Date")}</span>${dateInput("f-date", esc(d.date), isRec ? {} : {time: d.time || ""})}</div>
@@ -167,7 +176,7 @@ function calcKey(key) {
   if (key === "eq") { const a = acc(draft.acc), r = parseAmt(v); announce(L("Résultat : ") + (a ? say(r, a.cur) : NF.format(r / 100))); }
 }
 function readTx() {
-  const d = draft, g = id => { const e = document.getElementById(id); return e ? e.value : undefined; };
+  const d = draft, t0 = d.t, g = id => { const e = document.getElementById(id); return e ? e.value : undefined; };
   const t = document.querySelector('input[name="t"]:checked'); if (t) d.t = t.value;
   const md = document.querySelector('input[name="mode"]:checked'); if (md) d.mode = md.value;
   d.amtS = g("f-amt") ?? d.amtS; d.acc = g("f-acc") ?? d.acc; d.to = g("f-to") ?? d.to; d.amtToS = g("f-amt-to") ?? d.amtToS;
@@ -178,6 +187,7 @@ function readTx() {
   d.ditS = g("f-dit") ?? d.ditS;
   const pn = document.getElementById("f-plan"); if (pn) d.plan = pn.checked;
   const mo = document.getElementById("f-more"); if (mo) d.moreOpen = mo.open;
+  accForType(d, t0);
   if (d.t === "vir" && (!d.to || d.to === d.acc)) d.to = (S.meta.accounts.find(a => a.id !== d.acc) || {}).id || "";
   if (d.t !== "vir" && !cats(d.t).some(c => c.id === d.cat)) { d.cat = ""; d.catAuto = d.catTouched = false; }
   if (d.parts && document.getElementById("p-amt-0")) d.parts.forEach((pt, i) => { pt.amtS = g("p-amt-" + i) ?? pt.amtS; pt.cat = g("p-cat-" + i) ?? pt.cat; pt.acc = g("p-acc-" + i) ?? pt.acc; pt.pn = g("p-note-" + i) ?? pt.pn; });
@@ -191,7 +201,7 @@ function openTx(t, kind) {
   if (t && t.t === "pret") { const l = loan(t.loan); if (l) return openMove(l, t.mv, t); }
   if (!S.meta.accounts.length) { toast(L("Créez d'abord un compte dans l'onglet Comptes.")); return; }
   draft = t ? {...t, kind: "tx", amtS: plain(t.amt), amtToS: t.amtTo != null ? plain(t.amtTo) : "", autoTo: t.amtTo != null ? false : undefined, rep: "none", mode: "manual", end: "", tagsS: tagsOf(t).join(", "), catTouched: true}
-    : {kind: "tx", t: kind || "dep", amtS: "", acc: accSorted()[0].id, to: "", cat: "", date: today(), time: "", note: "", amtToS: "", rep: "none", mode: "manual", end: "", tagsS: ""};
+    : {kind: "tx", t: kind || "dep", amtS: "", acc: startAcc(kind || "dep"), accAuto: startAcc(kind || "dep"), to: "", cat: "", date: today(), time: "", note: "", amtToS: "", rep: "none", mode: "manual", end: "", tagsS: ""};
   draft.photo = null; draft.photoOld = null; draft.phKey = "";
   if (t && t.ph) { const k = phKeyOf(t); draft.phKey = k; if (PHOTOS[k]) draft.photo = draft.photoOld = PHOTOS[k];
     else IDB.get("ph-" + k).then(v => { if (v && draft && draft.phKey === k && !draft.photo) { PHOTOS[k] = v; draft.photo = draft.photoOld = v; const b = $("#ph-box"); if (b) b.innerHTML = phBox(draft); } }); }
@@ -201,7 +211,7 @@ function openTx(t, kind) {
 function openRec(r) {
   if (!S.meta.accounts.length) { toast(L("Créez d'abord un compte dans l'onglet Comptes.")); return; }
   draft = r ? {kind: "rec", id: r.id, t: r.t, amtS: plain(r.amt), acc: r.acc, to: r.to || "", cat: r.cat, date: nextOcc(r) || occ(r, r.k), note: r.note, amtToS: r.amtTo != null ? plain(r.amtTo) : "", autoTo: r.amtTo != null ? false : undefined, rep: freqKey(r), mode: r.mode, end: r.end || "", paused: !!r.paused, tagsS: tagsOf(r).join(", "), catTouched: true}
-    : {kind: "rec", t: "dep", amtS: "", acc: (tab === "recurrentes" && recAcc) || accSorted()[0].id, to: "", cat: "", date: today(), note: "", amtToS: "", rep: "m1", mode: "manual", end: "", tagsS: ""};
+    : {kind: "rec", t: "dep", amtS: "", acc: (tab === "recurrentes" && recAcc) || "", to: "", cat: "", date: today(), note: "", amtToS: "", rep: "m1", mode: "manual", end: "", tagsS: ""};
   draft.calc = !!P.calc; renderTx();
 }
 function removeTx(id) { flowsDirty(); for (const m of Object.keys(S.months)) { const i = S.months[m].items.findIndex(x => x.id === id); if (i >= 0) { S.months[m].items.splice(i, 1); return m; } } return null; }

@@ -118,8 +118,8 @@ document.addEventListener("change", e => {
 function zakatPay() {
   const z = ZK(), r = zakatCalc(z); if (!r.due) return;
   openTx(null, "dep");
-  const a = accSorted().find(x => x.cur === z.cur && !z.excl.includes(x.id)) || accSorted().find(x => x.cur === z.cur);
+  const a = accSorted().find(x => x.cur === z.cur && !z.excl.includes(x.id)) || accSorted().find(x => x.cur === z.cur), a1 = a || accSorted()[0]; /* le montant dépend de la devise du compte : il est donc prérempli */
   const c = cats("dep").find(x => /zak|زكا/i.test(x.name)) || cats("dep").find(x => x.icon === "❤️" || /don|charit|صدق|تبرع/i.test(x.name));
-  draft.amtS = plain(a ? r.due : conv(r.due, z.cur, acc(draft.acc).cur)); draft.note = L("Zakat"); if (a) draft.acc = a.id; if (c) { draft.cat = c.id; draft.catTouched = true; }
+  draft.amtS = plain(a ? r.due : conv(r.due, z.cur, a1.cur)); draft.note = L("Zakat"); draft.acc = a1.id; if (c) { draft.cat = c.id; draft.catTouched = true; }
   renderTx("f-amt");
 }

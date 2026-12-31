@@ -277,8 +277,9 @@ function ditParse(text, kind) {
   if (!r.t) {
     if (named[0]) { r.acc = mine(named[0].a.id); take(named[0]); }
     r.t = has(DIT_DEP) ? "dep" : has(DIT_REV) ? "rev" : "";
-    /* devise dite, sans compte nommé : le premier compte dans cette devise */
-    if (r.cur && (!r.acc || acc(r.acc).cur !== r.cur)) { const a = accSorted().find(a => a.cur === r.cur); if (a && !r.acc) r.acc = accSorted()[0].cur === r.cur ? "" : a.id; }
+    /* devise dite, sans compte nommé. Dépense : seulement s'il n'y a qu'un compte dans cette devise, sinon c'est à l'utilisateur de choisir ;
+       revenu : le premier compte dans cette devise */
+    if (r.cur && !r.acc) { const l = accSorted().filter(a => a.cur === r.cur); if ((r.t || (kind === "rev" ? "rev" : "dep")) === "dep") r.acc = l.length === 1 ? l[0].id : ""; else if (l.length) r.acc = accSorted()[0].cur === r.cur ? "" : l[0].id; }
   }
   const n = ditNote(src, tk); r.note = n.note;
   const k = r.t || (kind === "rev" ? "rev" : "dep");
@@ -301,20 +302,21 @@ function ditApply() {
   d.ditS = d.ditDone = s;
   if (!r.amt && !r.date && !r.cat && !r.acc && !r.note) { d.ditDone = ""; return ditSay(L("Je n'ai pas compris. Essayez par exemple : 45 dirhams de taxi hier.")); }
   const t = r.t || (d.t === "vir" ? "dep" : d.t);
-  if (t !== d.t) { d.t = t; d.cat = ""; d.catAuto = d.catTouched = false; }
+  if (t !== d.t) { const t0 = d.t; d.t = t; accForType(d, t0); d.cat = ""; d.catAuto = d.catTouched = false; }
   if (r.amt) d.amtS = plain(r.amt); else miss.push(L("le montant"));
   if (r.acc) d.acc = r.acc;
   if (t === "vir") { if (r.to) d.to = r.to; d.autoTo = undefined; }
   else if (r.cat) { d.cat = r.cat; d.catAuto = r.past; d.catTouched = !r.past; }
   else if (needCat(t, d.cat)) miss.push(L("la catégorie"));
+  if (!acc(d.acc)) miss.push(L("le compte"));
   if (r.date) d.date = r.date; if (r.time) d.time = r.time; if (r.note) d.note = r.note;
-  msg.push(miss.length ? Lf("Rempli. Il manque {n}.", {n: miss.join(L(" et "))}) : L("Rempli. Vérifiez, puis enregistrez."));
+  msg.push(miss.length ? Lf("Rempli. Il manque {n}.", {n: miss.length > 1 ? miss.slice(0, -1).join(", ") + L(" et ") + miss[miss.length - 1] : miss[0]}) : L("Rempli. Vérifiez, puis enregistrez."));
   const a = acc(d.acc);
   if (r.cur && a && a.cur !== r.cur) msg.push(Lf("Vous avez dit {n}, mais ce compte est dans une autre devise : vérifiez le montant.", {n: r.cur}));
   if (r.many) msg.push(L("Plusieurs montants dans la phrase : seul le premier est repris."));
   if (r.loan) msg.push(L("Pour un prêt ou un emprunt, passez plutôt par l'onglet Prêts."));
   d.ditH = msg.join(" ");
-  renderTx(!r.amt ? "f-amt" : t !== "vir" && needCat(t, d.cat) ? "f-cat-btn" : '[type="submit"]'); announce(d.ditH);
+  renderTx(!r.amt ? "f-amt" : t !== "vir" && needCat(t, d.cat) ? "f-cat-btn" : !a ? "f-acc-pk" : '[type="submit"]'); announce(d.ditH);
 }
 
 /* phrase reçue de Siri (js/widget.js) : la saisie vient de s'ouvrir, on la remplit. Version gratuite : Premium est présenté,

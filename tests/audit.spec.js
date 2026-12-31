@@ -118,7 +118,7 @@ test("deux onglets ouverts : aucun n'efface ce que l'autre vient d'enregistrer",
   await op(p2, "onglet2");
   await expect.poll(() => notes(page)).toBe("onglet1,onglet2");
   // une fenêtre de saisie est ouverte ici pendant que l'autre onglet enregistre : on fusionne avant d'écrire
-  await page.click("#fab"); await page.fill("#f-amt", "12"); await page.fill("#f-note", "onglet1 bis");
+  await page.click("#fab"); await page.fill("#f-amt", "12"); await page.fill("#f-note", "onglet1 bis"); await categorie(page);
   await op(p2, "onglet2 mois dernier", -40); await p2.evaluate(() => { S.meta.accounts[0].name = "Renommé"; touch("meta"); });
   await page.waitForTimeout(400);
   await page.click('#sheet button[type="submit"]');

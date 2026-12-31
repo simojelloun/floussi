@@ -38,9 +38,16 @@ async function choisir(page, selectId, texte) {
   await page.locator("#pick [role=option]", { hasText: texte }).first().click();
 }
 
-/** Choisit la catégorie de la dépense en cours de saisie (obligatoire), ou d'une ligne répartie (liste « p-cat-0 »…). */
-async function categorie(page, id = "c-alim", liste = "f-cat") {
+/** Choisit un compte dans la saisie (obligatoire pour une dépense), ou pour une ligne répartie (liste « p-acc-0 »…). */
+async function compte(page, id = "a-mad", liste = "f-acc") {
   await page.evaluate(([id, liste]) => { const s = document.getElementById(liste); s.value = id; s.dispatchEvent(new Event("change", {bubbles: true})); }, [id, liste]);
+}
+/** Choisit la catégorie de la dépense en cours de saisie (obligatoire), ou d'une ligne répartie (liste « p-cat-0 »…).
+    Si le compte, obligatoire lui aussi, est encore vide, prend le premier de la liste (le cas « vide » est vérifié dans saisie.spec.js). */
+async function categorie(page, id = "c-alim", liste = "f-cat") {
+  await compte(page, id, liste);
+  const l = liste.replace("cat", "acc"), a = await page.evaluate(l => { const s = document.getElementById(l); return s && !s.value ? accSorted()[0].id : ""; }, l);
+  if (a) await compte(page, a, l);
 }
 
 /** Ouvre « Plus d'options » dans la saisie d'une opération (répétition, prévisionnelle, étiquettes, photo…). */
@@ -54,4 +61,4 @@ const sansErreur = page => expect(page.erreurs, "erreurs JavaScript").toEqual([]
 /** Petite image PNG (pour la photo de ticket). */
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAHklEQVR4nGP4z8DwnwFMMDAwMDCMGpAMRg0YDAYAAHWnD/G6NkmXAAAAAElFTkSuQmCC", "base64");
 
-module.exports = { jourFixe, ouvrir, commencer, choisir, categorie, plusOptions, menuStats, toast, sansErreur, PNG };
+module.exports = { jourFixe, ouvrir, commencer, choisir, compte, categorie, plusOptions, menuStats, toast, sansErreur, PNG };

@@ -2,7 +2,7 @@
 // Les tickets de tests/tickets/ sont fictifs, déformés comme une photo prise de travers.
 const { test, expect } = require("@playwright/test");
 const path = require("path");
-const { ouvrir, commencer, categorie, sansErreur, PNG } = require("./aide");
+const { ouvrir, commencer, compte, categorie, sansErreur, PNG } = require("./aide");
 const ticket = n => path.join(__dirname, "tickets", n + ".jpg");
 /** Le ticket est daté de décembre 2026 : on se place juste après. */
 const fin2026 = page => page.clock.setFixedTime(new Date(2026, 11, 31, 10));
@@ -38,7 +38,7 @@ test("ticket en arabe : relu avec le modèle arabe", async ({ page }) => {
 test("ce qui est déjà tapé n'est pas remplacé ; l'autre devise est signalée ; un autre montant se choisit", async ({ page }) => {
   await ouvrir(page); await commencer(page); await fin2026(page);
   await page.click("#fab");
-  await page.fill("#f-amt", "12"); await page.fill("#f-note", "Courses");
+  await compte(page); await page.fill("#f-amt", "12"); await page.fill("#f-note", "Courses");
   await page.evaluate(() => { window.ticketRead = ticketRead = async () => ({amt: 4387, alts: [1850], score: 50, date: "2026-12-05", shop: "Carrefour", cur: "EUR"}); });
   await page.setInputFiles("#f-ticket", { name: "t.png", mimeType: "image/png", buffer: PNG });
   await expect(page.locator("#tk-res")).toContainText("EUR");

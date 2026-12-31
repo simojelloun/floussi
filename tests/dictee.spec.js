@@ -1,6 +1,6 @@
 // Saisie en une phrase, écrite ou dictée : « 45 dirhams de taxi hier » (js/dictee.js).
 const { test, expect } = require("@playwright/test");
-const { ouvrir, commencer, sansErreur } = require("./aide");
+const { ouvrir, commencer, compte, sansErreur } = require("./aide");
 
 /** Lit des phrases et ne garde que les champs attendus ; date : nombre de jours depuis aujourd'hui. */
 const lire = (page, cas) => page.evaluate(cas => cas.map(([phrase, att]) => {
@@ -87,12 +87,13 @@ test("saisie : la phrase remplit le formulaire, puis on enregistre", async ({ pa
   await page.fill("#f-dit", "45 dirhams de taxi hier"); await page.keyboard.press("Enter");
   // Entrée remplit sans enregistrer
   await expect(page.locator("#f-amt")).toHaveValue("45,00"); await expect(page.locator("#f-cat-btn")).toContainText("Transport"); await expect(page.locator("#f-note")).toHaveValue("Taxi");
-  await expect(page.locator("#f-dit-h")).toHaveText("Rempli. Vérifiez, puis enregistrez.");
+  await expect(page.locator("#f-dit-h")).toHaveText("Rempli. Il manque le compte."); await expect(page.locator("#f-acc-pk")).toBeFocused();
+  await compte(page); await page.click('[data-act="dit-go"]'); await expect(page.locator("#f-dit-h")).toHaveText("Rempli. Vérifiez, puis enregistrez.");
   await page.click('#sheet button[type="submit"]');
   expect(await page.evaluate(() => allTx().map(t => [t.t, t.amt, t.cat, t.note, t.date === addDays(today(), -1)]))).toEqual([["dep", 4500, "c-trans", "Taxi", true]]);
   // le champ reste ouvert la fois suivante ; « Enregistrer » avec une phrase pas encore lue la remplit d'abord
   await page.click("#fab"); await page.fill("#f-dit", "truc bizarre 30 dh"); await page.click('#sheet button[type="submit"]');
-  await expect(page.locator("#f-dit-h")).toHaveText("Rempli. Il manque la catégorie."); await expect(page.locator("#f-cat-btn")).toBeFocused();
+  await expect(page.locator("#f-dit-h")).toHaveText("Rempli. Il manque la catégorie et le compte."); await expect(page.locator("#f-cat-btn")).toBeFocused();
   expect(await page.evaluate(() => allTx().length)).toBe(1);
   await page.fill("#f-dit", "retrait de 400 dirhams"); await page.click('[data-act="dit-go"]');
   await expect(page.locator("#f-t-vir")).toBeChecked(); await expect(page.locator("#f-amt")).toHaveValue("400,00");
@@ -151,7 +152,7 @@ test("Siri : la phrase remplit la saisie, une seule fois, et rien n'est enregist
   await ouvrir(page); await commencer(page);
   await siri(page, "45 dirhams de taxi hier");
   await expect(page.locator("#f-amt")).toHaveValue("45,00"); await expect(page.locator("#f-note")).toHaveValue("Taxi"); await expect(page.locator("#f-dit")).toHaveValue("45 dirhams de taxi hier");
-  await expect(page.locator("#f-dit-h")).toHaveText("Rempli. Vérifiez, puis enregistrez.");
+  await expect(page.locator("#f-dit-h")).toHaveText("Rempli. Il manque le compte.");
   expect(await page.evaluate(() => [allTx().length, !!P.dit])).toEqual([0, false]);
   // la page se recharge et iOS redonne la même adresse : rien ne revient
   await page.reload(); await expect(page.locator("#view")).not.toBeEmpty(); await siri(page, "45 dirhams de taxi hier"); await page.waitForTimeout(200); await expect(page.locator("#wrap")).toBeHidden();

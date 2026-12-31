@@ -56,6 +56,7 @@ function saveTemplate() {
   readTx(); const d = draft;
   if (d.split) return err(L("Une opération répartie ne peut pas devenir un modèle."), "f-split");
   if (needCat(d.t, d.cat)) return err(L("Choisissez une catégorie."), "f-cat");
+  if (!acc(d.acc)) return err(L("Choisissez un compte."), "f-acc");
   const amt = parseAmt(d.amtS) || 0, tp = {id: "tp-" + uid(), name: "", t: d.t, amt: Math.abs(amt), acc: d.acc, cat: d.t === "vir" ? "" : d.cat, note: (d.note || "").trim(), tags: parseTags(d.tagsS)};
   if (d.t === "vir") tp.to = d.to;
   const same = TPL().findIndex(x => x.t === tp.t && norm(tplLabel(x)) === norm(tplLabel(tp)));
@@ -855,7 +856,7 @@ function splitHtml(d) {
     ${d.parts.map((pt, i) => `<div class="part" role="group" aria-label="${esc(L("Ligne") + " " + (i + 1))}">
       <div class="f"><label for="p-amt-${i}">${L("Montant")} ${i + 1}${acc(pt.acc) ? " (" + esc(sym(acc(pt.acc).cur)) + ")" : ""}</label><div class="amtrow"><input type="text" inputmode="decimal" id="p-amt-${i}" placeholder="0,00" value="${esc(pt.amtS)}" autocomplete="off">${signBtn("p-amt-" + i)}</div></div>
       <label class="f"><span>${L("Catégorie")}</span><select id="p-cat-${i}">${catOptsTx(d.t, pt.cat)}</select></label>
-      <label class="f"><span>${L("Compte")}</span><select id="p-acc-${i}">${accOpts(pt.acc)}</select></label>
+      <label class="f"><span>${L("Compte")}</span><select id="p-acc-${i}">${accOptsTx(pt.acc)}</select></label>
       ${d.parts.length > 1 ? `<label class="f pnote"><span class="sr">${L("Note de la ligne (facultatif)")}</span><input type="text" id="p-note-${i}" maxlength="40" placeholder="${esc(L("Note de la ligne (facultatif)"))}" value="${esc(pt.pn || "")}"></label>` : ""}
       ${d.parts.length > 1 ? `<button type="button" class="pdel" data-act="part-del" data-i="${i}" aria-label="${esc(L("Supprimer la ligne") + " " + (i + 1))}">×</button>` : ""}</div>`).join("")}
     <button type="button" class="btn ghost sm" data-act="part-add">${L("Ajouter une ligne")}</button>

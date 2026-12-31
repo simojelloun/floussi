@@ -1,6 +1,6 @@
 // Création d'une catégorie pendant la saisie, et graphiques en plein écran.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, commencer, toast, sansErreur, menuStats } = require("./aide");
+const { ouvrir, commencer, compte, toast, sansErreur, menuStats } = require("./aide");
 
 async function ouvrirSaisie(page) {
   await page.click("#fab");
@@ -30,7 +30,7 @@ test("nouvelle catégorie principale depuis la saisie : créée, choisie, la sai
   await expect(page.locator("#f-note")).toHaveValue("Croquettes");
   await expect(page.locator("#f-cat-btn")).toContainText("Chat");
   expect(await toast(page)).toContain("Catégorie ajoutée");
-  await page.click('#sheet button[type="submit"]');
+  await compte(page); await page.click('#sheet button[type="submit"]');
   expect(await page.evaluate(id => allTx().some(t => t.cat === id && t.amt === 4200), c.id)).toBe(true);
   sansErreur(page);
 });

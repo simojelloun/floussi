@@ -8,7 +8,7 @@ let tutoI = -1;
 const tutoSteps = () => [
   {t: L("Bienvenue dans CozyMoney"), d: L("Voici l'essentiel en quelques étapes. Vous pouvez passer ce tutoriel et le revoir plus tard dans Réglages.")},
   {on: "#view .ledger", t: L("Votre solde"), d: L("Ici, ce que vous avez, avec les revenus et les dépenses du mois. L'œil cache les montants.")},
-  {on: "#fab", t: L("Ajouter une opération"), d: L("Touchez +, tapez le montant, choisissez une catégorie, puis enregistrez. Les revenus et les virements se notent aussi ici. Avec Premium, « Dire ou écrire » remplit tout depuis une phrase.")},
+  {on: "#fab", t: L("Ajouter une opération"), d: L("Touchez +, tapez le montant, choisissez une catégorie et un compte, puis enregistrez. Les revenus et les virements se notent aussi ici. Avec Premium, « Dire ou écrire » remplit tout depuis une phrase.")},
   {on: 'nav.tabs [href="#operations"]', t: L("Opérations"), d: L("Tout ce que vous avez saisi, en liste ou en calendrier. Touchez une opération pour la modifier.")},
   {on: 'nav.tabs [href="#prets"]', t: L("Prêts"), d: L("Notez ce qu'on vous doit et ce que vous devez, et suivez vos tours de daret.")},
   {on: 'nav.tabs [href="#budgets"]', t: L("Budgets"), d: L("Fixez une limite pour tout le mois ou par catégorie, et voyez ce qu'il vous reste à dépenser. Vos objectifs d'épargne sont au même endroit.")},

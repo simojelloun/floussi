@@ -180,7 +180,7 @@ function tkBox(d) {
     : r.amt ? Lf("Lu sur le ticket : {l}. Vérifiez avant d'enregistrer.", {l: found.join(", ")}) : r.alts.length ? L("Le total n'est pas sûr : choisissez-le ou tapez-le.") : L("Le montant n'a pas pu être lu : tapez-le.");
   const other = r.cur && a && r.cur !== a.cur && (r.amt || r.alts.length) ? Lf("Le ticket semble être en {c}, le compte est en {d} : vérifiez le compte.", {c: r.cur, d: a.cur}) : "";
   return `<div class="tk" id="tk-box"><div class="tk-r" id="tk-res" role="group" tabindex="-1" aria-label="${esc(L("Résultat de la lecture du ticket"))}"><p class="tk-m">${esc(msg)}</p>${other ? `<p class="tk-m tk-w">${esc(other)}</p>` : ""}
-    ${r.alts.length ? `<div class="tk-alts" role="group" aria-label="${esc(L("Autres montants lus"))}"><small>${r.amt ? L("Autres montants lus") : L("Montants lus")}</small>${r.alts.map(v => `<button type="button" class="pill-btn num" data-act="tk-amt" data-v="${v}">${esc(r.cur && r.cur !== cur ? NF.format(v / 100) : fmt(v, cur))}</button>`).join("")}</div>` : ""}
+    ${r.alts.length ? `<div class="tk-alts" role="group" aria-label="${esc(L("Autres montants lus"))}"><small>${r.amt ? L("Autres montants lus") : L("Montants lus")}</small>${r.alts.map(v => `<button type="button" class="pill-btn num" data-act="tk-amt" data-v="${v}">${esc(!a || (r.cur && r.cur !== cur) ? NF.format(v / 100) : fmt(v, cur))}</button>`).join("")}</div>` : ""}
     <div class="tk-b">${tkButtons(false)}</div></div></div>`;
 }
 /* on ne remplace que ce qui est vide ou ce qu'un ticket précédent avait rempli : jamais ce que l'utilisateur a tapé */
