@@ -143,8 +143,22 @@ final class EssaiAchatsUITests: XCTestCase {
     private func lancer() {
         app.launch()
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 180), "l'appli ne s'affiche pas")
+        passerTutoriel()
         attendre("Réglages", .link, delai: 180)
         sleep(4) // l'appli relit les achats dans le magasin juste après son démarrage
+    }
+
+    /// Au tout premier lancement, le tutoriel couvre l'appli : on le passe. Aux lancements suivants, « Réglages » est là tout de suite.
+    private func passerTutoriel() {
+        let passer = app.webViews.buttons.matching(NSPredicate(format: "label == %@", "Passer")).firstMatch
+        let limite = Date().addingTimeInterval(180)
+        while Date() < limite {
+            if passer.exists { sleep(1); passer.tap(); sleep(1); if !passer.exists { return } }
+            else if element("Réglages", .link).exists {
+                // le tutoriel peut s'ouvrir juste après l'Accueil
+                if !passer.waitForExistence(timeout: 3) { return }
+            } else { sleep(1) }
+        }
     }
 
     private func relancer() {
