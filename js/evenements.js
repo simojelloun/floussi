@@ -155,6 +155,8 @@ document.addEventListener("click", e => {
   else if (a === "cat-fold") { const o = catShut(id); catFold([id], o); render(); announce(catName(id) + " : " + (o ? L("sous-catégories affichées") : L("sous-catégories masquées"))); }
   else if (a === "cat-fold-all") { const o = el.dataset.v === "open"; catFold(cats(catKind).filter(c => !c.parent && kids(c.id).length).map(c => c.id), o); render(); $("#view").querySelector('[data-act="cat-fold-all"]').focus({preventScroll: true}); announce(o ? L("sous-catégories affichées") : L("sous-catégories masquées")); }
   else if (a === "cat-fav") { const c = cat(id); if (!c) return; if (c.fav) delete c.fav; else c.fav = true; touch("meta"); render(); toast(c.fav ? Lf("{n} : ajoutée aux favorites", {n: c.name}) : Lf("{n} : retirée des favorites", {n: c.name})); }
+  else if (a.startsWith("ask-")) askAction(a, el);
+  else if (a.startsWith("sm-")) smAction(a, el);
   else if (a === "cat-ops") catOps(id);
   else if (a === "cat-ops-end") { catOpsEnd(); render(); $("#title").focus(); announce(plur(opsList().length, L("opération"), L("opérations"))); }
   else if (a === "op-more") { const n = opMax; opMax += 300; render(); const r = $("#tx-list").querySelectorAll("[data-act=edit-tx]")[n]; if (r) r.focus({preventScroll: true}); }
@@ -206,6 +208,7 @@ document.addEventListener("click", e => {
   else if (a === "merge-cat") openCatMerge(el.dataset.k, id);
   else if (a === "del-cat") { const c = cat(id); if (c) openCatDelete(c); }
   else if (a === "new-budget") { if (overLimit("bud", S.meta.budgets.length)) return; if (!cats("dep").length) return toast(L("Créez d'abord une catégorie de dépense.")); openBudget(); }
+  else if (a === "new-budget-all") { if (!overLimit("bud", S.meta.budgets.length)) openBudget(null, true); }
   else if (a === "edit-budget") openBudget(S.meta.budgets.find(b => b.id === id));
   else if (a === "del-budget") confirmSheet(L("Supprimer ce budget ?"), L("Supprimer"), () => { S.meta.budgets = S.meta.budgets.filter(b => b.id !== id); touch("meta"); render(); toastDel(L("Budget supprimé")); });
   else if (a === "new-cur") { if (!overLimit("cur", S.meta.currencies.length)) openCur(); }
@@ -237,7 +240,7 @@ document.addEventListener("click", e => {
   });
 });
 document.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.fold; if (!k) return; P.fold = P.fold || {}; P.fold[k] = e.target.open; savePrefs(); }, true);
-document.addEventListener("submit", e => { e.preventDefault(); if (onSubmit) onSubmit(); });
+document.addEventListener("submit", e => { e.preventDefault(); if (e.target.id === "q-form") return askRun($("#q-in").value, true); if (onSubmit) onSubmit(); });
 document.addEventListener("change", async e => {
   const id = e.target.id, nm = e.target.name;
   if (draft && (id === "f-split" || nm === "t" || nm === "mode" || id === "f-acc" || id === "f-to" || id === "f-rep" || id === "f-plan" || id === "f-repeat")) { readTx(); renderTx(id || (nm && document.querySelector(`input[name="${nm}"]:checked`)?.id)); return; }

@@ -140,7 +140,7 @@ SUIVEZ TOUT, SIMPLEMENT
 
 COMPRENEZ OÙ PART VOTRE ARGENT
 • Statistiques par catégorie avec pourcentages, et toutes les opérations d'une catégorie en un geste
-• Budgets avec alerte avant dépassement
+• Budgets par catégorie ou pour toutes vos dépenses, avec alerte avant dépassement
 • Objectifs d'épargne
 • Votre année en résumé, en une image à partager
 • Sauvegarde et restauration en un fichier
@@ -152,7 +152,7 @@ PENSÉ POUR LA VIE DE TOUS LES JOURS
 • Français, anglais, espagnol et arabe
 
 COZYMONEY PREMIUM (FACULTATIF)
-CozyMoney est gratuit. CozyMoney Premium ajoute les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions de solde par IA (calculées sur votre appareil, sans envoyer vos données), les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, la lecture des tickets (montant, date et commerçant remplis depuis la photo, sur votre appareil) et la personnalisation (couleurs, styles Verre liquide, Majorelle et Ramadan). Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
+CozyMoney est gratuit. CozyMoney Premium ajoute les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions de solde par IA (calculées sur votre appareil, sans envoyer vos données), le résumé du mois en quelques phrases, les réponses à vos questions sur vos dépenses, les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, la lecture des tickets (montant, date et commerçant remplis depuis la photo, sur votre appareil) et la personnalisation (couleurs, styles Verre liquide, Majorelle et Ramadan). Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
 
 CozyMoney est un outil de suivi personnel. Ce n'est ni une banque, ni un service de prêt, ni un conseil financier : l'appli ne détient pas d'argent et ne fait aucun paiement.
 
@@ -196,7 +196,7 @@ TRACK EVERYTHING, SIMPLY
 
 UNDERSTAND WHERE YOUR MONEY GOES
 • Statistics by category with percentages, and every transaction of a category in one tap
-• Budgets with a warning before you go over
+• Budgets by category or for all your spending, with a warning before you go over
 • Savings goals
 • Your year in review, in one image to share
 • Backup and restore in a single file
@@ -208,7 +208,7 @@ MADE FOR EVERYDAY LIFE
 • French, English, Spanish and Arabic
 
 COZYMONEY PREMIUM (OPTIONAL)
-CozyMoney is free. CozyMoney Premium adds advanced statistics, detailed analysis, printable reports, AI balance forecasts (computed on your device, without sending your data), unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt reading (amount, date and shop filled in from the photo, on your device) and personalization (colors, Liquid glass, Majorelle and Ramadan styles). Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
+CozyMoney is free. CozyMoney Premium adds advanced statistics, detailed analysis, printable reports, AI balance forecasts (computed on your device, without sending your data), your month summed up in a few sentences, answers to questions about your spending, unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt reading (amount, date and shop filled in from the photo, on your device) and personalization (colors, Liquid glass, Majorelle and Ramadan styles). Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
 
 CozyMoney is a personal tracking tool. It is not a bank, a lending service or financial advice: the app holds no money and makes no payments.
 

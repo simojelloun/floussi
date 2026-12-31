@@ -13,9 +13,11 @@ permissions:
   pages: write
   id-token: write
 
+# Une file par pull request : dans une file commune, chaque nouvelle vérification annulait celle qui attendait, y compris la mise en ligne de main.
+# La mise en ligne garde sa propre file et n'est jamais interrompue.
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('verifier-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   tests:
