@@ -46,8 +46,8 @@ test("dépense : aucune catégorie au départ, et impossible d'enregistrer sans 
   await page.locator("#pick [role=option]", { hasText: "Santé" }).first().click();
   if (await page.locator('#pick [data-act="pick-back"]').count()) await page.locator("#pick [role=option]").first().click();
   await expect(btn).toContainText("Santé"); await expect(page.locator("#f-err")).toBeEmpty();
-  // un revenu garde sa catégorie de départ ; revenir à une dépense redemande le choix
-  await page.locator("label:has(#f-t-rev)").click(); await expect(btn).not.toContainText("Choisir");
+  // changer de type redemande le choix, pour un revenu comme pour une dépense
+  await page.locator("label:has(#f-t-rev)").click(); await expect(btn).toContainText("Choisir"); await envoyer(); await expect(page.locator("#f-err")).toHaveText("Choisissez une catégorie.");
   await page.locator("label:has(#f-t-dep)").click(); await expect(btn).toContainText("Choisir");
   await categorie(page, "c-sante"); await envoyer(); await expect(page.locator("#wrap")).toBeHidden();
   expect(await page.evaluate(() => allTx().map(t => t.cat))).toEqual(["c-sante"]);
@@ -65,6 +65,23 @@ test("dépense récurrente ou répartie : catégorie obligatoire aussi", async (
   await page.click("#p-cat-0-pk"); await page.locator("#pick [role=option]", { hasText: "Divers" }).first().click();
   await expect(page.locator("#f-err")).toBeEmpty(); await page.click('#sheet button[type="submit"]');
   await expect(page.locator("#wrap")).toBeHidden(); expect(await page.evaluate(() => allTx().map(t => t.cat))).toEqual(["c-div"]);
+  sansErreur(page);
+});
+
+test("budget et suppression d'une catégorie : rien de choisi d'office non plus", async ({ page }) => {
+  await ouvrir(page); await commencer(page);
+  const envoyer = () => page.click('#sheet button[type="submit"]');
+  await page.evaluate(() => openBudget()); await expect(page.locator("#f-cat-pk")).toHaveText("Choisir");
+  await page.fill("#f-lim", "100"); await envoyer(); await expect(page.locator("#f-err")).toHaveText("Choisissez une catégorie.");
+  expect(await page.evaluate(() => S.meta.budgets.length)).toBe(0);
+  await page.click("#f-cat-pk"); await expect(page.locator("#pick [role=option]", { hasText: "Choisir" })).toHaveCount(0);
+  await page.locator("#pick [role=option]", { hasText: "Toutes les dépenses" }).click(); await envoyer();
+  expect(await page.evaluate(() => S.meta.budgets.map(b => b.cat))).toEqual([""]);
+  await page.evaluate(() => { openTx(null, "dep"); }); await page.fill("#f-amt", "5"); await categorie(page, "c-sante"); await envoyer();
+  await page.evaluate(() => openCatDelete(cat("c-sante"))); await expect(page.locator("#f-target-pk")).toHaveText("Choisir");
+  await envoyer(); await expect(page.locator("#f-err")).toHaveText("Choisissez une autre catégorie."); expect(await page.evaluate(() => !!cat("c-sante"))).toBe(true);
+  await page.evaluate(() => { const s = document.getElementById("f-target"); s.value = "c-div"; }); await envoyer();
+  expect(await page.evaluate(() => [!!cat("c-sante"), allTx()[0].cat])).toEqual([false, "c-div"]);
   sansErreur(page);
 });
 
