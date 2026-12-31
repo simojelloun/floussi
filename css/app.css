@@ -1401,3 +1401,6 @@ svg.chart text,.donut text,.ring text{pointer-events:none}
 .tuto-c .actions{margin-top:8px}
 @media (prefers-reduced-motion:no-preference){.tuto-hole{transition:left .22s ease,top .22s ease,width .22s ease,height .22s ease}}
 @media print{.tuto{display:none!important}}
+/* budget pour toutes les dépenses : invitation (libellé entier) et part répartie entre les catégories */
+.row .bud-all b,.row .bud-all small{white-space:normal}
+.bud-part{margin:-4px 4px 0}

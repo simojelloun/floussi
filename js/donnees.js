@@ -64,7 +64,8 @@ function demoStore() {
     {id: "r-cours", name: L("Cours particuliers"), kind: "rev", parent: "r-autre", icon: "🎓", color: COLORS[3][0]});
   meta.budgets = [
     {id: "b1", cat: "c-alim", cur: "MAD", limit: 300000}, {id: "b2", cat: "c-lois", cur: "MAD", limit: 90000},
-    {id: "b3", cat: "c-trans", cur: "MAD", limit: 80000}, {id: "b4", cat: "c-alim", cur: "EUR", limit: 15000}
+    {id: "b3", cat: "c-trans", cur: "MAD", limit: 80000}, {id: "b4", cat: "c-alim", cur: "EUR", limit: 15000},
+    {id: "b5", cat: "", cur: "MAD", limit: 1400000}
   ];
   const tpl = [
     [1,"rev",1400000,"a-mad","r-sal",L("Salaire")],[3,"dep",420000,"a-mad","c-log",L("Loyer")],[4,"dep",38500,"a-mad","c-fact",L("Électricité et eau")],
