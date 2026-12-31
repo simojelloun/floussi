@@ -14,6 +14,8 @@ const PRO_TERMS = PLATFORM === "android" ? "https://simojelloun.github.io/flouss
 const PRO_GRACE = 3 * 864e5;
 /* limites de la version gratuite (appli installée) */
 const FREE = {acc: 3, cur: 2, bud: 3, dar: 1};
+/* budgets comptés dans la limite gratuite : le budget mensuel « Toutes les dépenses » est offert en plus */
+const isBudAll = b => !b.per && !b.cat, budCount = () => S.meta.budgets.filter(b => !isBudAll(b)).length;
 /* adresse affichée aux utilisateurs qui changent de marque de téléphone ; vide : renvoi vers la politique de confidentialité */
 const SUPPORT_MAIL = "simojelloun@gmail.com";
 const NPUR = () => NP("NativePurchases");
@@ -194,7 +196,7 @@ function proGo(h) {
 }
 function proHtml(why) {
   if (isPro()) return proActiveHtml();
-  const lim = {acc: L("La version gratuite est limitée à 3 comptes."), cur: L("La version gratuite est limitée à 2 devises."), bud: L("La version gratuite est limitée à 3 budgets."), dar: L("La version gratuite est limitée à 1 daret.")}[why];
+  const lim = {acc: L("La version gratuite est limitée à 3 comptes."), cur: L("La version gratuite est limitée à 2 devises."), bud: L("La version gratuite est limitée à 3 budgets, en plus du budget pour toutes les dépenses."), dar: L("La version gratuite est limitée à 1 daret.")}[why];
   const store = PLATFORM === "android" ? "Google Play" : "Apple";
   return head("CozyMoney Premium") + `<div class="pro-sheet">
     ${lim ? `<p class="pro-why">${lim}</p>` : ""}<div class="pro-hero"><p class="pro-h">${L("Voyez venir la fin du mois")}</p><p class="pro-lead">${L("CozyMoney reste gratuit. Premium ajoute les outils avancés et la personnalisation.")}</p></div>
