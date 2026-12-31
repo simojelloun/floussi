@@ -4,8 +4,9 @@ let fcH = "eom";
 function forecast(hz) {
   const t = today(), bal = {}; S.meta.accounts.forEach(a => bal[a.id] = a.initial);
   const apply = x => { if (bal[x.acc] != null) bal[x.acc] += isIn(x) ? x.amt : -x.amt; if (x.t === "vir" && bal[x.to] != null) bal[x.to] += (x.amtTo ?? x.amt); };
-  const ev = [], have = new Set();
-  for (const x of allTx()) { have.add(x.id); if (x.date <= t) apply(x); else if (x.date <= hz) ev.push({date: x.date, x}); }
+  const ev = [], paid = [], have = new Set();
+  /* déjà payée mais datée plus tard : elle est dans le solde de départ ; gardée à part (paid) pour que l'IA ne la prévoie pas une seconde fois */
+  for (const x of allTx()) { have.add(x.id); apply(x); if (x.date > t && x.date <= hz) paid.push({date: x.date, x}); }
   for (const x of planTx()) if (x.date <= hz) ev.push({date: x.date < t ? t : x.date, x, plan: true, late: x.date < t});
   /* récurrentes : chaque échéance encore à régler, y compris une échéance passée remise en « impayée » (r.open) ; jamais une échéance ignorée */
   for (const r of S.meta.recurring) {
@@ -33,7 +34,7 @@ function forecast(hz) {
   const start = {...bal}, neg = {};
   for (const e of ev) { apply(e.x); for (const id in bal) if (bal[id] < 0 && start[id] >= 0 && !neg[id]) neg[id] = {date: e.date, v: bal[id]}; }
   for (const id in start) if (start[id] < 0) neg[id] = {date: t, v: start[id], now: true};
-  return {start, end: bal, ev, neg};
+  return {start, end: bal, ev, neg, paid};
 }
 /* Prévision complète : ce qui est déjà prévu (forecast), plus ce que l'IA apprend des habitudes (habitudes.js).
    Réservée à Premium : sans lui, l'IA ne s'exécute pas. P.fcIA === false : l'utilisateur n'a voulu garder que ce qui est déjà prévu. */
@@ -43,7 +44,7 @@ const fcIA = () => P.fcIA !== false;
 const fcHz = () => fcH === "eom" ? lastDay(today().slice(0, 7)) : addDays(today(), 30);
 function smartForecast(hz) {
   const f = forecast(hz), t = today(); if (!isPro() || !fcIA() || hz <= t) return {...f, ia: null};
-  const ia = habits(hz, f.ev), ev = [...f.ev, ...ia.regs].sort((a, b) => a.date.localeCompare(b.date)); if (!ia.regs.length && !Object.keys(ia.cur).length) return {...f, ia};
+  const ia = habits(hz, [...f.ev, ...f.paid]), ev = [...f.ev, ...ia.regs].sort((a, b) => a.date.localeCompare(b.date)); if (!ia.regs.length && !Object.keys(ia.cur).length) return {...f, ia};
   const bal = {...f.start}, neg = {...f.neg}, add = (id, v) => { if (bal[id] != null) bal[id] += v; };
   /* jour par jour : les dépenses du quotidien sont réparties sur les comptes habituels */
   for (let d = t, i = 0, k = -1; d <= hz; d = addDays(d, 1), k++) {
@@ -73,7 +74,7 @@ function fcBlock() {
   return `<div class="fc-h"><div class="seg" role="group" aria-label="${esc(L("Horizon de la prévision"))}"><button type="button" data-act="fc" data-v="eom" aria-pressed="${fcH === "eom"}">${L("Fin du mois")}</button><button type="button" data-act="fc" data-v="30" aria-pressed="${fcH === "30"}">${L("30 jours")}</button></div></div>
     <div class="card fc">${rows}${negs}${fcIaHtml(ia, curs)}
       ${up ? `<details class="fold in" data-fold="upcoming" ${P.fold && P.fold.upcoming ? "open" : ""}><summary><span class="ft">${L("À venir")}</span><span class="fx">${plur(f.ev.length, L("opération"), L("opérations"))}</span><span class="chev" aria-hidden="true">›</span></summary><ul class="rows">${up}</ul></details>` : `<p class="hint">${L("Aucune opération prévue d'ici là.")}</p>`}
-      <p class="hint">${ia && Object.keys(ia.cur).length ? L("Estimation à partir de vos soldes, de ce qui est déjà prévu et de vos habitudes. Les achats exceptionnels et les revenus irréguliers ne peuvent pas être devinés.") : L("Calculé à partir de vos soldes, des opérations datées dans le futur, des dépenses prévisionnelles, des opérations récurrentes, des tours de daret et des prêts arrivant à échéance.")}</p></div>`;
+      <p class="hint">${ia && Object.keys(ia.cur).length ? L("Estimation à partir de vos soldes, de ce qui est déjà prévu et de vos habitudes. Les achats exceptionnels et les revenus irréguliers ne peuvent pas être devinés.") : L("Calculé à partir de vos soldes, des dépenses prévisionnelles, des opérations récurrentes, des tours de daret et des prêts arrivant à échéance.")}</p></div>`;
 }
 /* ce que l'IA a appris, dit simplement : montant attendu, catégories, périodes particulières, précision mesurée sur le passé */
 const FC_SEASON = {ramadan: L("Ramadan"), fitr: L("Aïd al-Fitr"), adha: L("Aïd al-Adha"), rentree: L("Rentrée"), finan: L("Fin d'année")};

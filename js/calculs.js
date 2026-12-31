@@ -54,11 +54,13 @@ function catOpts(kind, sel) {
 }
 /* liste d'une saisie : pour une dépense, une ligne vide (jamais proposée dans le panneau) tant que rien n'est choisi */
 const catOptsTx = (kind, sel) => (kind === "dep" ? `<option value="" hidden ${needCat(kind, sel) ? "selected" : ""}>${L("Choisir")}</option>` : "") + catOpts(kind, sel);
-/* solde à une date : une opération datée dans le futur ne compte que le jour venu (d'ici là, elle est dans le solde prévisionnel) */
+/* solde à une date. Une opération enregistrée est payée, même datée dans le futur : l'argent est déjà parti (ou arrivé), elle entre donc dans le solde
+   dès aujourd'hui (soldDate). Ce qui n'est pas encore payé (prévisionnelle, échéance d'une récurrence) n'est pas dans allTx et ne compte pas. */
+const soldDate = (t, t0 = today()) => t.date > t0 ? t0 : t.date;
 function balAt(a, date) {
-  let b = a.initial;
+  let b = a.initial; const t0 = today();
   for (const t of allTx()) {
-    if (t.date > date) continue;
+    if (soldDate(t, t0) > date) continue;
     if (t.acc === a.id) b += isIn(t) ? t.amt : -t.amt;
     if (t.t === "vir" && t.to === a.id) b += (t.amtTo ?? t.amt);
   }
