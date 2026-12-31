@@ -69,7 +69,7 @@ test("appli installée sans abonnement : outils avancés verrouillés, la saisie
   await page.click("#fab");
   await page.fill("#f-amt", "42"); await page.fill("#f-note", "Restaurant");
   await page.locator("#f-more summary").click();
-  await expect(page.locator("#sheet .pro-lock")).toHaveCount(3); // répartition, étiquettes, photo
+  await expect(page.locator("#sheet .pro-lock")).toHaveCount(4); // ticket à lire, répartition, étiquettes, photo
   await expect(page.locator("#f-split")).toHaveCount(0);
   await page.click('#sheet [data-why="split"]');
   await expect(page.locator("#sheet-title")).toHaveText(/CozyMoney Premium/);

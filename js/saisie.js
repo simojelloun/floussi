@@ -95,7 +95,7 @@ function renderTx(focusId) {
   const tplRow = !d.id && !isRec && TPL().length ? `<div class="filters scroll tpls" role="group" aria-label="${esc(L("Modèles"))}">${tplChips("tpl-use")}</div>` : "";
   const known = allTags().filter(g => !parseTags(d.tagsS).includes(g)).slice(0, 8);
   const rd = !isRec && recDateOf(d), rr = rd && recOf(d.rec);
-  const moreOpen = !isRec && (SPL || PLN || (showRep && repOn) || !!parseTags(d.tagsS).length || !!d.photo || d.moreOpen);
+  const moreOpen = !isRec && (SPL || PLN || (showRep && repOn) || !!parseTags(d.tagsS).length || (!!d.photo && !d.tk) || d.moreOpen);
   const repDetail = showRep && repOn ? `<div class="fgrp sub">
       ${radios("mode", L("Enregistrement des échéances"), [["manual", L("Je la marque payée")], ["auto", L("Prélèvement automatique")]], d.mode, true)}
       <small class="hint" style="margin:0">${d.mode === "auto" ? L("Chaque échéance est enregistrée d'elle-même le jour venu, comme un prélèvement.") : L("Chaque échéance apparaît dans le calendrier et sur l'Accueil ; elle n'est comptée qu'une fois marquée « Payée ».")}</small>
@@ -114,7 +114,7 @@ function renderTx(focusId) {
       ${d.t === "vir" ? `<p class="amt-cap">${L("Montant envoyé")}</p>` : ""}
       <div class="amt-tools"><button type="button" class="signb calc-tg" id="f-calc" data-act="calc" aria-expanded="${d.calc ? "true" : "false"}" aria-controls="f-calc-pad" aria-label="${esc(L("Calculette"))}">${CALC_ICON}</button>${!isRec && d.t !== "vir" ? `${signBtn("f-amt")}<small id="f-neg" ${/^[-−]/.test(d.amtS) ? "" : "hidden"}>${L("Montant négatif : un remboursement")}</small>` : ""}${DIT ? ditBtn(d) : ""}</div>
       ${DIT ? ditBox(d) : ""}
-      ${d.calc ? calcPad() : ""}`}
+      ${d.calc ? calcPad() : ""}${tkBox(d)}`}
     <div class="fgrp">
       ${SPL ? "" : d.t !== "vir" ? `<div class="frow"><span class="fl" id="f-cat-lab">${L("Catégorie")}</span>${catBtn(d)}<select id="f-cat" hidden data-nopk aria-hidden="true" tabindex="-1">${catOptsTx(d.t, d.cat)}</select></div>
       <label class="frow"><span class="fl">${L("Compte")}</span><select id="f-acc">${accOpts(d.acc)}</select></label>`
