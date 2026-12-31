@@ -110,6 +110,7 @@ PERMISSIONS
 - Camera / Photos: only to read a receipt (new expense > "Remplir avec un ticket"; text recognition runs on the device with Apple Vision, nothing is sent) and to attach its photo to the transaction.
 - Face ID: optional app lock (Settings > Verrouillage).
 - Microphone / Speech recognition: Premium feature, only while the user dictates a transaction (new transaction > "Dire ou écrire" > microphone button). On-device recognition is required (requiresOnDeviceRecognition or SpeechAnalyzer): no audio is recorded or sent. If the device does not support it for the language, the button is not shown.
+- Siri / Shortcuts (App Intents, iOS 16+): "Add an expense in CozyMoney". Siri asks "Which expense?", then the app opens with the new transaction form filled in from the answer (Premium; the free version shows the Premium screen). Nothing is saved until the user taps Save. The app receives only the text from Siri, and no SiriKit entitlement is used.
 ```
 
 ## 5. Textes de la fiche — français
@@ -141,6 +142,7 @@ SUIVEZ TOUT, SIMPLEMENT
 • Dépenses prévisionnelles : notez-les à l'avance, marquez-les payées le moment venu
 • Rappels en notification avant les échéances
 • Widgets : solde, budget du mois et prochaines échéances sur l'écran d'accueil et l'écran verrouillé
+• Siri : « Ajoute une dépense dans CozyMoney », dictez-la, vérifiez, enregistrez (Premium)
 • Import et export CSV, avec reprise de vos comptes depuis une autre appli
 
 COMPRENEZ OÙ PART VOTRE ARGENT
@@ -165,7 +167,7 @@ Conditions d'utilisation : https://www.apple.com/legal/internet-services/itunes/
 Confidentialité : https://simojelloun.github.io/floussi/confidentialite.html
 ```
 
-Sur Google Play, remplacez la ligne « Conditions d'utilisation » par : `https://simojelloun.github.io/floussi/conditions.html`, et retirez « et l'écran verrouillé » / « and Lock Screen » de la ligne des widgets (iPhone seulement).
+Sur Google Play, remplacez la ligne « Conditions d'utilisation » par : `https://simojelloun.github.io/floussi/conditions.html`, et retirez la ligne « Siri » ainsi que « et l'écran verrouillé » / « and Lock Screen » de la ligne des widgets (iPhone seulement).
 
 ## 6. Textes de la fiche — anglais
 
@@ -196,6 +198,7 @@ TRACK EVERYTHING, SIMPLY
 • Planned expenses: note them ahead, mark them paid when the time comes
 • Reminder notifications before due dates
 • Widgets: balance, monthly budget and upcoming due dates on your Home Screen and Lock Screen
+• Siri: “Add an expense in CozyMoney”, dictate it, check, save (Premium)
 • CSV import and export, including moving your accounts from another app
 
 UNDERSTAND WHERE YOUR MONEY GOES
@@ -227,6 +230,7 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 ```
 • Synchronisation entre vos appareils (CozyMoney Premium) : retrouvez les mêmes comptes sur vos appareils Apple connectés au même compte iCloud. Désactivée par défaut : Réglages › Synchronisation.
 • Saisie en une phrase, écrite ou dictée, et lecture des tickets : le montant, la date et le commerçant se remplissent depuis la photo (CozyMoney Premium).
+• Siri : dites « Ajoute une dépense dans CozyMoney », dictez-la, vérifiez, enregistrez (CozyMoney Premium, iOS 16 et plus).
 • Résumé du mois et réponses à vos questions sur vos dépenses (CozyMoney Premium).
 • Un budget pour toutes les dépenses du mois.
 • Prévisions plus justes (CozyMoney Premium) : une IA intégrée à l'appli apprend vos habitudes de dépenses et estime votre solde à venir. Tout se passe sur votre appareil, rien n'est envoyé.
@@ -243,6 +247,7 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 ```
 • Sync across your devices (CozyMoney Premium): find the same accounts on your Apple devices signed in to the same iCloud account. Off by default: Settings › Sync.
 • One-sentence entry, typed or dictated, and receipt reading: amount, date and shop are filled in from the photo (CozyMoney Premium).
+• Siri: say “Add an expense in CozyMoney”, dictate it, check, save (CozyMoney Premium, iOS 16 and later).
 • Monthly summary and answers to your questions about your spending (CozyMoney Premium).
 • One budget for all of the month's spending.
 • Smarter forecasts (CozyMoney Premium): AI built into the app learns your spending habits and estimates your upcoming balance. Everything happens on your device, nothing is sent.
@@ -258,7 +263,7 @@ Complétez la dernière ligne avec les corrections réellement incluses.
 
 **Ordre à suivre**
 
-0. Sur le Mac, avant de construire : `npm run widget-ios` une fois (la cible du widget passe en iOS 16), puis `npm run avec-ipad` et `npm run avec-synchro`.
+0. Sur le Mac, avant de construire : `npm run widget-ios` une fois (la cible du widget passe en iOS 16, et la commande Siri est ajoutée), puis `npm run avec-ipad` et `npm run avec-synchro`.
 1. Essai réussi entre deux appareils avec une version TestFlight (`NOTICE.md`, section 7 ter, C), corrections retenues intégrées, version 1.0 validée par Apple.
 2. Envoi de la build 1.1, puis de la fiche (descriptions, nouveautés, notes de vérification). Choisir la **publication manuelle**.
 3. Quand Apple a accepté la 1.1, et juste avant de la publier : mettre en ligne la politique de confidentialité, les conditions, la page d'aide et les textes de cette branche, avec leur date du jour, et changer `VERSION` dans `sw.js`. Ces pages ne doivent pas annoncer la synchronisation plus tôt.

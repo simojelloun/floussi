@@ -317,6 +317,14 @@ function ditApply() {
   renderTx(!r.amt ? "f-amt" : t !== "vir" && needCat(t, d.cat) ? "f-cat-btn" : '[type="submit"]'); announce(d.ditH);
 }
 
+/* phrase reçue de Siri (js/widget.js) : la saisie vient de s'ouvrir, on la remplit. Version gratuite : Premium est présenté,
+   et la phrase attend dans « Dire ou écrire » si on l'active. */
+function ditFrom(s) {
+  if (!draft) return; draft.ditS = s;
+  if (!isPro()) { draft.ditOn = false; renderTx("f-dit-b"); openPro("phrase"); return; }
+  draft.ditOn = true; renderTx("f-dit"); ditApply();
+}
+
 /* ---------- micro (appli installée) ----------
    Module SpeechRecognition. On exige la reconnaissance faite par le téléphone (useOnDeviceRecognition) : si elle n'existe pas pour la langue,
    le micro n'est pas proposé et il reste celui du clavier. Le module refuse alors de démarrer plutôt que d'envoyer le son. */

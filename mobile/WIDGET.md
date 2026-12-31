@@ -62,3 +62,12 @@ Pour l'App Store, rien de plus : le widget part avec l'appli, et la déclaration
 - **Le widget iPhone affiche « •••• » alors qu'il n'y a pas de code** : le groupe d'applis manque sur une des deux cibles (étape 3), ou l'appli n'a pas encore été quittée une fois depuis l'installation.
 - **« + Dépense » ouvre l'appli sans la saisie** : relancez `npm run mettre-a-jour` (il ajoute l'adresse `floussi://` dans `Info.plist`).
 - **Message « MainActivity.java a été modifié à la main »** : ajoutez `FloussiWidget.refresh(this);` dans `onPause()` de votre MainActivity (modèle : `natif/android/java/MainActivity.java`).
+
+## Commande Siri (iPhone et iPad, iOS 16 et plus)
+
+« Dis Siri, ajoute une dépense dans CozyMoney » : Siri demande « Quelle dépense ? », puis l'appli s'ouvre avec la saisie remplie (Premium), à vérifier et à enregistrer. L'action « Ajouter une dépense » apparaît aussi dans l'app Raccourcis et dans la recherche de l'iPhone.
+
+- Une seule fois sur le Mac, depuis `mobile/` : `npm run siri-ios` (ou `npm run widget-ios`, qui le fait aussi). Ensuite, `npm run mettre-a-jour` recopie le code. Aucune autorisation à activer dans Xcode ni dans le compte Apple.
+- Le code et les textes en quatre langues sont dans `natif/ios/Siri/`. Une phrase à dire doit toujours contenir le nom de l'appli (règle d'Apple). Siri écoute dans **sa** langue, celle de Réglages › Siri, pas celle de CozyMoney.
+- C'est Siri qui écoute, avec les règles d'Apple ; l'appli ne reçoit que le texte. Le micro de « Dire ou écrire », lui, reste limité à la reconnaissance sur l'appareil.
+- Essai automatique dans un simulateur : `.github/workflows/essai-siri-ios.yml` (`scripts/essai-siri-ios.rb`, `natif/ios/EssaiSiri/`).
