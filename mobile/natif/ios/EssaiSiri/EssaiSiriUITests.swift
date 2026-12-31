@@ -28,15 +28,11 @@ final class EssaiSiriUITests: XCTestCase {
     private func essayer(_ dans: XCUIApplication, _ nom: String) {
         print("ARBRE \(nom)\n" + dans.debugDescription)
         guard element(dans).waitForExistence(timeout: 5) else { XCTFail("\(nom) : action introuvable"); return }
-        element(dans).tap(); sleep(6); photo(nom + "-question")
-        print("ARBRE \(nom) question\n" + springboard.debugDescription + dans.debugDescription)
-        for a in [springboard, dans] {
-            let champ = a.textFields.firstMatch.exists ? a.textFields.firstMatch : a.textViews.firstMatch
-            guard champ.exists else { continue }
-            champ.tap(); champ.typeText("45 dirhams de taxi hier"); sleep(1); photo(nom + "-reponse")
-            a.buttons.matching(NSPredicate(format: "label IN {'Done', 'OK', 'Terminé'}")).firstMatch.tap()  // celui de la question, pas la touche du clavier
-            break
-        }
+        element(dans).tap()
+        let champ = springboard.textFields.firstMatch  // la question arrive après le réveil de l'appli : parfois plus de 6 secondes
+        XCTAssertTrue(champ.waitForExistence(timeout: 40), "\(nom) : la question n'est pas posée"); photo(nom + "-question")
+        champ.tap(); champ.typeText("45 dirhams de taxi hier"); sleep(1); photo(nom + "-reponse")
+        springboard.buttons.matching(NSPredicate(format: "label IN {'Done', 'OK', 'Terminé'}")).firstMatch.tap()  // celui de la question, pas la touche du clavier
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20), "\(nom) : CozyMoney ne s'est pas ouvert")
         let ouverte = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Saisie en une phrase'")).firstMatch.waitForExistence(timeout: 25)
         photo(nom + "-appli"); XCTAssertTrue(ouverte, "\(nom) : la phrase n'est pas arrivée dans l'appli")
