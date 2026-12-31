@@ -21,7 +21,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Nom d'une plateforme concurrente dans l'appli (Apple 2.3.10) | Aucun « Android » ni « Google Play » affiché sur iPhone ; aucun lien Apple sur Android |
 | Renvoi vers un moyen de payer ou d'avoir Premium ailleurs (Apple 3.1.1) | L'appli ne dit nulle part que le site web est gratuit |
 | Autorisations sans explication | Appareil photo, photos, Face ID : texte d'explication en anglais et en français |
-| Plantage ou mauvais affichage sur iPad | Appli limitée à l'iPhone, en portrait (donc pas de captures iPad à fournir) |
+| Plantage ou mauvais affichage sur iPad | Par défaut, appli limitée à l'iPhone, en portrait (donc pas de captures iPad à fournir). Avec `npm run avec-ipad` : affichage prévu pour l'iPad, dans tous les sens |
 | Niveau d'API Android trop ancien | Le script porte la cible à Android 16 (API 36) |
 | Déclaration de confidentialité Apple | `PrivacyInfo.xcprivacy` fourni : aucune donnée collectée, aucun suivi |
 | Compte obligatoire sans suppression possible | Pas de compte ; Réglages › Sauvegarde › « Tout effacer » |
@@ -35,7 +35,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
    - https://simojelloun.github.io/floussi/support.html
    - https://simojelloun.github.io/floussi/conditions.html
 3. **Fabriquer l'appli** (`NOTICE.md`), puis **la tester sur un vrai téléphone** : saisir une opération, fermer et rouvrir, Face ID, photo d'un ticket, sauvegarde, achat de test, « Restaurer mes achats ». Un plantage au premier lancement est le premier motif de refus.
-4. **iPhone, une seule fois dans Xcode** : glisser `ios/App/App/PrivacyInfo.xcprivacy` sur le dossier « App » (cocher la cible App) ; ajouter la capacité **In-App Purchase** ; vérifier que « iPad » est décoché dans General › Supported Destinations.
+4. **iPhone, une seule fois dans Xcode** : glisser `ios/App/App/PrivacyInfo.xcprivacy` sur le dossier « App » (cocher la cible App) ; ajouter la capacité **In-App Purchase** ; vérifier que « iPad » est décoché dans General › Supported Destinations (coché si la version est faite avec `npm run avec-ipad`, `NOTICE.md`, section 6).
 5. **Synchronisation** (version 1.1) : l'essai entre deux appareils (`NOTICE.md`, section 7 ter, C) doit être réussi avant l'envoi. Chez Apple, l'espace iCloud et son schéma sont en production. Chez Google, l'étape E reste à faire avant toute publication sur Google Play.
 6. Créer les produits CozyMoney Premium (`NOTICE.md`, section 7) et **les joindre à la première version** : chez Apple, un achat intégré n'est examiné que s'il est envoyé avec une version de l'appli.
 7. Remplir les fiches (sections 3 à 6 ci-dessous), puis envoyer.
@@ -77,7 +77,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Chiffrement (conformité à l'exportation) | Aucun chiffrement propre (déjà déclaré dans l'appli) |
 | Connexion requise pour la vérification | Décocher : aucun compte |
 | Contrat de licence | Laisser le contrat standard d'Apple |
-| Captures d'écran | iPhone 6,3 pouces, **obligatoire** : 1206 × 2622 pixels (dossier `captures-stores/app-store-6-3`) ; iPhone 6,9 pouces, facultatif : 1320 × 2868 pixels (dossier `captures-stores/app-store`). 3 à 6 images par langue : `node outils/captures-stores.mjs` les crée |
+| Captures d'écran | iPhone 6,3 pouces, **obligatoire** : 1206 × 2622 pixels (dossier `captures-stores/app-store-6-3`) ; iPhone 6,9 pouces, facultatif : 1320 × 2868 pixels (dossier `captures-stores/app-store`). 3 à 6 images par langue : `node outils/captures-stores.mjs` les crée. Version iPad : **obligatoires aussi**, iPad 13 pouces, 2752 × 2064 pixels (dossier `captures-stores/app-store-ipad-13`) |
 | Capture pour chaque achat intégré | Une capture de l'écran CozyMoney Premium |
 
 **Notes pour l'équipe de vérification (à coller en anglais dans « App Review Information › Notes »)**
@@ -86,7 +86,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 CozyMoney is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. Two exceptions: Premium users can turn on sync, off by default, through their own private iCloud database (CloudKit), to which we have no access; and the app downloads exchange rates once a day from frankfurter.dev, limited to two official sources that allow reuse with attribution, both credited in Settings › Currencies and rates: ECB statistics and nbp.pl, shown with the date of the data and a note that they are converted by the app (the request contains no user data).
 
 HOW TO TEST
-- On first launch the app opens in "Exemple" (demo) mode with sample data, so every screen has content. Tap "Commencer avec mes comptes" on the Home banner, then enter a currency and two balances (they can be left empty) to start with your own data.
+- On first launch the app opens in "Exemple" (demo) mode with sample data, so every screen has content, and a short tutorial starts: tap "Passer" (Skip) to close it (it can be replayed from Settings). Tap "Commencer avec mes comptes" on the Home banner, then enter a currency and two balances (they can be left empty) to start with your own data.
 - Language: gear icon (top right) > Apparence > Langue: French, English, Spanish, Arabic.
 
 WHAT THE APP DOES NOT DO
@@ -131,6 +131,7 @@ Pas de compte à créer, pas de publicité, pas de connexion à votre banque. Co
 
 SUIVEZ TOUT, SIMPLEMENT
 • Prêt en un instant : votre devise, ce que vous avez aujourd'hui, et c'est parti
+• Un court tutoriel pour découvrir l'appli, à passer si vous préférez
 • Dépenses, revenus et virements en quelques secondes, avec calculette
 • Catégorie proposée d'après vos opérations passées
 • Plusieurs comptes et plusieurs devises, cours mis à jour automatiquement
@@ -185,6 +186,7 @@ No account to create, no ads, no bank connection. CozyMoney works offline: only 
 
 TRACK EVERYTHING, SIMPLY
 • Ready in moments: your currency, what you have today, and off you go
+• A short tutorial to discover the app, which you can skip
 • Expenses, income and transfers in seconds, with a calculator
 • Category suggested from your past transactions
 • Several accounts and currencies, with rates updated automatically
@@ -224,7 +226,9 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 ```
 • Synchronisation entre vos appareils (CozyMoney Premium) : retrouvez les mêmes comptes sur vos appareils Apple connectés au même compte iCloud. Désactivée par défaut : Réglages › Synchronisation.
 • Prévisions plus justes (CozyMoney Premium) : une IA intégrée à l'appli apprend vos habitudes de dépenses et estime votre solde à venir. Tout se passe sur votre appareil, rien n'est envoyé.
+• Sur iPad : une vraie version plein écran, avec les onglets sur le côté et deux colonnes en paysage.
 • Nouveaux widgets : budget du mois, prochaines échéances et objectif d'épargne sur l'écran d'accueil, et widgets pour l'écran verrouillé (iOS 16 et plus).
+• Un guide au premier lancement, à revoir quand vous voulez depuis les Réglages.
 • Rappels : au premier lancement, l'appli propose de vous prévenir avant vos échéances.
 • Import : reprenez vos comptes, soldes et catégories depuis une autre appli (fichier CSV).
 • Corrections et améliorations, grâce à vos retours.
@@ -235,7 +239,9 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 ```
 • Sync across your devices (CozyMoney Premium): find the same accounts on your Apple devices signed in to the same iCloud account. Off by default: Settings › Sync.
 • Smarter forecasts (CozyMoney Premium): AI built into the app learns your spending habits and estimates your upcoming balance. Everything happens on your device, nothing is sent.
+• On iPad: a true full-screen version, with tabs on the side and two columns in landscape.
 • New widgets: monthly budget, upcoming due dates and savings goal on the Home Screen, plus Lock Screen widgets (iOS 16 and later).
+• A guided tour on first launch, which you can replay from Settings.
 • Reminders: on first launch, the app offers to notify you before due dates.
 • Import: bring your accounts, balances and categories from another app (CSV file).
 • Fixes and improvements, thanks to your feedback.
@@ -245,7 +251,7 @@ Complétez la dernière ligne avec les corrections réellement incluses.
 
 **Ordre à suivre**
 
-0. Sur le Mac, avant de construire : `npm run widget-ios` une fois (la cible du widget passe en iOS 16), puis `npm run avec-synchro`.
+0. Sur le Mac, avant de construire : `npm run widget-ios` une fois (la cible du widget passe en iOS 16), puis `npm run avec-ipad` et `npm run avec-synchro`.
 1. Essai réussi entre deux appareils avec une version TestFlight (`NOTICE.md`, section 7 ter, C), corrections retenues intégrées, version 1.0 validée par Apple.
 2. Envoi de la build 1.1, puis de la fiche (descriptions, nouveautés, notes de vérification). Choisir la **publication manuelle**.
 3. Quand Apple a accepté la 1.1, et juste avant de la publier : mettre en ligne la politique de confidentialité, les conditions, la page d'aide et les textes de cette branche, avec leur date du jour, et changer `VERSION` dans `sw.js`. Ces pages ne doivent pas annoncer la synchronisation plus tôt.

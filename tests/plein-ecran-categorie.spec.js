@@ -1,6 +1,6 @@
 // Création d'une catégorie pendant la saisie, et graphiques en plein écran.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, commencer, toast, sansErreur } = require("./aide");
+const { ouvrir, commencer, toast, sansErreur, menuStats } = require("./aide");
 
 async function ouvrirSaisie(page) {
   await page.click("#fab");
@@ -104,7 +104,7 @@ test("une recherche sans résultat propose de créer la catégorie", async ({ pa
 test("graphique des catégories en plein écran, puis retour", async ({ page }) => {
   await ouvrir(page);
   await page.evaluate(() => { location.hash = "stats"; });
-  await page.click('[data-act="fs"][data-k="cat"]');
+  await menuStats(page, '[data-act="fs"]');
   await expect(page.locator("#fs")).toBeVisible();
   await expect(page.locator("#fs-t")).toHaveText("Dépenses par catégorie");
   await expect(page.locator("#fs-close")).toBeFocused();
@@ -117,7 +117,7 @@ test("graphique des catégories en plein écran, puis retour", async ({ page }) 
   await expect(page.locator("#fs-t")).toHaveText("Revenus par catégorie");
   await page.keyboard.press("Escape");
   await expect(page.locator("#fs")).toBeHidden();
-  await expect(page.locator('[data-act="fs"][data-k="cat"]')).toBeFocused();
+  await expect(page.locator("#stat-more")).toBeFocused();
   expect(await page.evaluate(() => document.querySelector("nav.tabs").inert)).toBe(false);
   sansErreur(page);
 });

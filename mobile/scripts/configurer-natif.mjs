@@ -105,15 +105,17 @@ if (existsSync(plist)) {
   // Projet créé quand l'appli s'appelait Floussi ou MoneyOasis : nouveau nom sous l'icône et dans les demandes d'autorisation.
   x = x.replace(/(<key>CFBundleDisplayName<\/key>\s*<string>)(?:Floussi|MoneyOasis)(<\/string>)/, "$1CozyMoney$2").replace(/(<key>NS\w+UsageDescription<\/key>\s*<string>)([^<]*)/g, (m, a, t) => a + t.replace(/\b(?:Floussi|MoneyOasis)\b/g, "CozyMoney"));
   // iPhone tenu droit uniquement : l'appli est pensée pour le portrait (un écran couché mal rendu est un motif de refus).
+  // L'iPad a sa propre liste (UISupportedInterfaceOrientations~ipad), avec les quatre sens : Apple les demande tous.
   x = x.replace(/(<key>UISupportedInterfaceOrientations<\/key>\s*<array>)[\s\S]*?(<\/array>)/, "$1\n\t\t<string>UIInterfaceOrientationPortrait</string>\n\t$2");
   writeFileSync(plist, x); done++;
   console.log("iOS : réglages ajoutés dans", plist);
-  // iPhone seulement : sans cela Apple teste aussi l'appli sur iPad et exige des captures d'écran iPad.
+  // iPhone seulement, sauf après « npm run avec-ipad » (scripts/ipad-ios.mjs) : pour l'iPad, Apple teste aussi l'appli dessus et exige des captures d'écran iPad.
+  const ipad = x.includes("<key>FloussiIPad</key>"), famille = ipad ? "1,2" : "1";
   const pbx = "ios/App/App.xcodeproj/project.pbxproj";
   if (existsSync(pbx)) {
-    const y = readFileSync(pbx, "utf8"), nom = y.replace(/(INFOPLIST_KEY_CFBundleDisplayName = )(?:Floussi|MoneyOasis);/g, "$1CozyMoney;"), z = nom.replace(/TARGETED_DEVICE_FAMILY = "1,2";/g, 'TARGETED_DEVICE_FAMILY = "1";');
+    const y = readFileSync(pbx, "utf8"), nom = y.replace(/(INFOPLIST_KEY_CFBundleDisplayName = )(?:Floussi|MoneyOasis);/g, "$1CozyMoney;"), z = nom.replace(/TARGETED_DEVICE_FAMILY = (?:"1,2"|"1"|1);/g, `TARGETED_DEVICE_FAMILY = "${famille}";`);
     if (nom !== y) console.log("iOS : le widget s'appelle maintenant CozyMoney.");
-    if (z !== nom) console.log("iOS : appli limitée à l'iPhone (pas d'iPad).");
+    if (z !== nom) console.log(ipad ? "iOS : appli pour iPhone et iPad." : "iOS : appli limitée à l'iPhone (pas d'iPad).");
     if (z !== y) writeFileSync(pbx, z);
   }
   // Widget : l'appli recopie son résumé dans le groupe d'applis partagé en passant en arrière-plan.

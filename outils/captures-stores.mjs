@@ -1,7 +1,7 @@
 // CozyMoney : captures d'écran pour l'App Store et Google Play, prises dans la vraie appli avec les données d'exemple.
 // À relancer après chaque changement visible :  node outils/captures-stores.mjs [dossier] [langues]
 //   ex. : node outils/captures-stores.mjs captures-stores fr,en
-// Tailles : App Store iPhone 6,3 pouces (1206 × 2622, exigé par Apple) et 6,9 pouces (1320 × 2868) ; Google Play téléphone (1080 × 1920).
+// Tailles : App Store iPhone 6,3 pouces (1206 × 2622, exigé par Apple) et 6,9 pouces (1320 × 2868), iPad 13 pouces en paysage (2752 × 2064, exigé si l'appli est déclarée pour iPad) ; Google Play téléphone (1080 × 1920).
 // Version gratuite, sans prix ni nom d'un autre magasin (voir mobile/PUBLICATION.md, section 7).
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -13,6 +13,7 @@ const PORT = 8182, URL_APP = `http://localhost:${PORT}/index.html`;
 const MAGASINS = [
   { nom: "app-store", platform: "ios", viewport: { width: 440, height: 956 }, deviceScaleFactor: 3 },
   { nom: "app-store-6-3", platform: "ios", viewport: { width: 402, height: 874 }, deviceScaleFactor: 3 },
+  { nom: "app-store-ipad-13", platform: "ios", viewport: { width: 1376, height: 1032 }, deviceScaleFactor: 2 },
   { nom: "google-play", platform: "android", viewport: { width: 432, height: 768 }, deviceScaleFactor: 2.5 }
 ];
 // le 24 du mois en cours : le mois est presque complet et les graphiques sont remplis
@@ -52,7 +53,7 @@ try {
     // l'appli se croit installée : pas de texte propre au site web
     await ctx.addInitScript(([lang, platform]) => {
       window.Capacitor = { isNativePlatform: () => true, getPlatform: () => platform, Plugins: {} };
-      if (!localStorage.getItem("carnet-prefs")) localStorage.setItem("carnet-prefs", JSON.stringify({ lang, mode: "light" }));
+      if (!localStorage.getItem("carnet-prefs")) localStorage.setItem("carnet-prefs", JSON.stringify({ lang, mode: "light", tuto: 1 }));
     }, [lang, m.platform]);
     const page = await ctx.newPage(); await page.clock.install({ time: QUAND });
     await page.goto(URL_APP); await page.waitForFunction(() => typeof S !== "undefined" && !!S);

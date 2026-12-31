@@ -64,13 +64,38 @@ test("Opérations : loupe, bascule calendrier et filtre de compte en pastille", 
   sansErreur(page);
 });
 
-test("Statistiques : les commandes du graphique tiennent sur une ligne", async ({ page }) => {
+test("Statistiques : vues et menu ⋯ sur une ligne, barres ou camembert dans le menu", async ({ page }) => {
   await ouvrir(page);
   await page.evaluate(() => { location.hash = "stats"; });
-  const tops = await page.evaluate(() => [...document.querySelectorAll(".stat-bar > *")].map(e => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)));
-  expect(tops.length).toBe(3); expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(4);
-  await page.click('[data-act="catview"][data-v="pie"]');
+  await expect(page.locator("#view .stat-bar")).toHaveCount(0);
+  const mil = await page.evaluate(() => [...document.querySelectorAll(".stat-v > *")].map(e => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
+  expect(mil.length).toBe(2); expect(Math.abs(mil[0] - mil[1])).toBeLessThan(4);
+  await page.click("#stat-more");
+  await expect(page.locator('#stat-mm [data-v="bars"]')).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#stat-mm")).toBeHidden(); await expect(page.locator("#stat-more")).toBeFocused();
+  await page.click("#stat-more"); await page.click("#title");
+  await expect(page.locator("#stat-mm")).toBeHidden();
+  await page.click("#stat-more"); await page.click('#stat-mm [data-v="pie"]');
   await expect(page.locator("#view .donut")).toBeVisible();
-  await expect(page.locator('[data-act="catview"][data-v="pie"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#stat-mm")).toBeHidden(); await expect(page.locator("#stat-more")).toBeFocused();
+  await expect(page.locator('#stat-mm [data-v="pie"]')).toHaveAttribute("aria-pressed", "true");
+  sansErreur(page);
+});
+
+for (const style of ["classic", "fissa"]) test(`Statistiques : toucher Revenus ou Dépenses change le graphique (${style})`, async ({ page }) => {
+  await ouvrir(page, "fr", { style });
+  await page.evaluate(() => { location.hash = "stats"; });
+  const rev = page.locator('#view .car .tb[data-v="rev"]'), dep = page.locator('#view .car .tb[data-v="dep"]');
+  await expect(dep).toHaveAttribute("aria-pressed", "true");
+  await rev.click();
+  await expect(rev).toHaveAttribute("aria-pressed", "true"); await expect(dep).toHaveAttribute("aria-pressed", "false");
+  expect(await page.evaluate(() => [statKind, statView])).toEqual(["rev", "cat"]);
+  // depuis une autre vue, le montant ouvre ses catégories
+  await page.click('[data-act="statview"][data-v="months"]');
+  await expect(page.locator("#stat-more")).toHaveCount(0); await expect(rev).toHaveAttribute("aria-pressed", "false");
+  await dep.click();
+  expect(await page.evaluate(() => [statKind, statView])).toEqual(["dep", "cat"]);
+  await expect(page.locator("#view .rank").first()).toBeVisible();
   sansErreur(page);
 });

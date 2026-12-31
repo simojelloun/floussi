@@ -41,8 +41,8 @@ const TPL = () => S.meta.templates || (S.meta.templates = []);
 const tplLabel = tp => tp.name || tp.note || (tp.t === "vir" ? L("Virement") : catName(tp.cat));
 function tplAmt(tp) { const a = acc(tp.acc); return tp.amt ? (tp.t === "rev" ? "+" : tp.t === "dep" ? "−" : "") + fmt(tp.amt, a ? a.cur : base()) : ""; }
 function tplApply(tp) {
-  const d = draft; d.t = tp.t; if (acc(tp.acc)) d.acc = tp.acc; d.cat = tp.cat || d.cat; d.note = tp.note || ""; d.amtS = tp.amt ? plain(tp.amt) : "";
-  d.tagsS = (tp.tags || []).join(", "); d.catTouched = true; if (tp.t === "vir" && acc(tp.to)) d.to = tp.to; d.autoTo = undefined; d.split = false;
+  const d = draft; d.t = tp.t; if (acc(tp.acc)) d.acc = tp.acc; d.cat = cat(tp.cat) ? tp.cat : startCat(tp.t); d.note = tp.note || ""; d.amtS = tp.amt ? plain(tp.amt) : "";
+  d.tagsS = (tp.tags || []).join(", "); d.catTouched = !!d.cat; if (tp.t === "vir" && acc(tp.to)) d.to = tp.to; d.autoTo = undefined; d.split = false;
 }
 function tplChips(act) {
   return TPL().map(tp => { const c = cat(tp.cat), am = tplAmt(tp);
@@ -55,6 +55,7 @@ function quickBlock() {
 function saveTemplate() {
   readTx(); const d = draft;
   if (d.split) return err(L("Une opération répartie ne peut pas devenir un modèle."), "f-split");
+  if (needCat(d.t, d.cat)) return err(L("Choisissez une catégorie."), "f-cat");
   const amt = parseAmt(d.amtS) || 0, tp = {id: "tp-" + uid(), name: "", t: d.t, amt: Math.abs(amt), acc: d.acc, cat: d.t === "vir" ? "" : d.cat, note: (d.note || "").trim(), tags: parseTags(d.tagsS)};
   if (d.t === "vir") tp.to = d.to;
   const same = TPL().findIndex(x => x.t === tp.t && norm(tplLabel(x)) === norm(tplLabel(tp)));
@@ -76,6 +77,7 @@ function noteSugs(q, kind) {
 function markTiles() {
   const b = $("#f-cat-btn"); if (!b || !draft) return;
   const sel = $("#f-cat"); if (sel && sel.value !== draft.cat) sel.value = draft.cat;
+  if (b.hasAttribute("aria-invalid")) $("#f-err").textContent = "";
   b.outerHTML = catBtn(draft);
 }
 function syncPk(sel) { const b = sel && sel._pk, o = sel && sel.selectedOptions[0]; if (b && o) { b.firstChild.textContent = o.textContent; b.setAttribute("aria-label", (sel._lab ? sel._lab + " : " : "") + o.textContent); } }
@@ -544,7 +546,7 @@ function fisSave(F, f, dc, rate) {
   const data = ms.map(m => monthFlows(m, F)), max = Math.max(1, ...data.map(d => Math.max(d.rev, d.dep))), h = v => Math.round(v / max * 100);
   return `<section class="card fis-save" aria-labelledby="fis-save-t"><div class="fis-sh"><div><small id="fis-save-t">${L("Épargné sur la période")}</small><b class="num ${net < 0 ? "neg" : ""}">${net < 0 ? "−" : "+"}${fmt(Math.abs(net), dc)}</b></div>${rate !== null ? `<span class="fis-rate">${rate} %${L(" des revenus")}</span>` : ""}</div>
     <div class="fis-bars" aria-hidden="true">${data.map((d, i) => `<div><span><i class="r" style="height:${h(d.rev)}%"></i><i class="d" style="height:${h(d.dep)}%"></i></span><small>${esc(monthName(ms[i], true).replace(".", ""))}</small></div>`).join("")}</div>
-    <div class="fis-tot"><span><i class="r" aria-hidden="true"></i>${L("Revenus")} <b class="num">${fmt(f.rev, dc)}</b></span><span><i class="d" aria-hidden="true"></i>${L("Dépenses")} <b class="num">${fmt(f.dep, dc)}</b></span></div></section>`;
+    <div class="fis-tot"><button type="button" class="tb" ${kindAt("rev")}><i class="r" aria-hidden="true"></i>${L("Revenus")} <b class="num">${fmt(f.rev, dc)}</b></button><button type="button" class="tb" ${kindAt("dep")}><i class="d" aria-hidden="true"></i>${L("Dépenses")} <b class="num">${fmt(f.dep, dc)}</b></button></div></section>`;
 }
 
 /* ---------- carrousel du premier graphe des statistiques : on fait défiler d'autres graphes ---------- */
@@ -806,7 +808,7 @@ function vOperations() {
 /* ---------- comptes en évidence sur l'accueil ---------- */
 function accSpark(a, bal) {
   const t = today(), from = ymd(new Date(Date.now() - 29 * 864e5)), per = {};
-  for (const x of allTx()) { if (x.date < from) continue; let dl = 0; if (x.acc === a.id) dl += isIn(x) ? x.amt : -x.amt; if (x.t === "vir" && x.to === a.id) dl += (x.amtTo ?? x.amt); if (dl) per[x.date] = (per[x.date] || 0) + dl; }
+  for (const x of allTx()) { if (x.date < from) continue; let dl = 0; if (x.acc === a.id) dl += isIn(x) ? x.amt : -x.amt; if (x.t === "vir" && x.to === a.id) dl += (x.amtTo ?? x.amt); if (dl) { const k = soldDate(x, t); per[k] = (per[k] || 0) + dl; } }
   let v = bal; const now = v, vals = []; let d = new Date();
   for (let i = 0; i < 30; i++) { vals.unshift(v); v -= per[ymd(d)] || 0; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1); }
   const lo = Math.min(...vals), hi = Math.max(...vals), sp = hi - lo || 1;
@@ -852,7 +854,7 @@ function splitHtml(d) {
   return `<fieldset class="boxed"><legend>${L("Répartition")}</legend>
     ${d.parts.map((pt, i) => `<div class="part" role="group" aria-label="${esc(L("Ligne") + " " + (i + 1))}">
       <div class="f"><label for="p-amt-${i}">${L("Montant")} ${i + 1}${acc(pt.acc) ? " (" + esc(sym(acc(pt.acc).cur)) + ")" : ""}</label><div class="amtrow"><input type="text" inputmode="decimal" id="p-amt-${i}" placeholder="0,00" value="${esc(pt.amtS)}" autocomplete="off">${signBtn("p-amt-" + i)}</div></div>
-      <label class="f"><span>${L("Catégorie")}</span><select id="p-cat-${i}">${catOpts(d.t, pt.cat)}</select></label>
+      <label class="f"><span>${L("Catégorie")}</span><select id="p-cat-${i}">${catOptsTx(d.t, pt.cat)}</select></label>
       <label class="f"><span>${L("Compte")}</span><select id="p-acc-${i}">${accOpts(pt.acc)}</select></label>
       ${d.parts.length > 1 ? `<label class="f pnote"><span class="sr">${L("Note de la ligne (facultatif)")}</span><input type="text" id="p-note-${i}" maxlength="40" placeholder="${esc(L("Note de la ligne (facultatif)"))}" value="${esc(pt.pn || "")}"></label>` : ""}
       ${d.parts.length > 1 ? `<button type="button" class="pdel" data-act="part-del" data-i="${i}" aria-label="${esc(L("Supprimer la ligne") + " " + (i + 1))}">×</button>` : ""}</div>`).join("")}
@@ -863,7 +865,7 @@ function splitHtml(d) {
 function saveSplit(d) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return err(L("Choisissez une date."), "f-date-btn");
   const parts = [];
-  for (let i = 0; i < d.parts.length; i++) { const pt = d.parts[i]; if (!pt.amtS.trim()) continue; const v = parseAmt(pt.amtS); if (!v) return err(L("Saisissez un montant différent de zéro."), "p-amt-" + i); if (!acc(pt.acc)) return err(L("Choisissez un compte."), "p-acc-" + i); parts.push({amt: v, cat: pt.cat, acc: pt.acc, pn: (pt.pn || "").trim()}); }
+  for (let i = 0; i < d.parts.length; i++) { const pt = d.parts[i]; if (!pt.amtS.trim()) continue; const v = parseAmt(pt.amtS); if (!v) return err(L("Saisissez un montant différent de zéro."), "p-amt-" + i); if (needCat(d.t, pt.cat)) return err(L("Choisissez une catégorie."), "p-cat-" + i); if (!acc(pt.acc)) return err(L("Choisissez un compte."), "p-acc-" + i); parts.push({amt: v, cat: pt.cat, acc: pt.acc, pn: (pt.pn || "").trim()}); }
   if (!parts.length) return err(L("Saisissez un montant différent de zéro."), "p-amt-0");
   const ch = new Set(), grp = parts.length > 1 ? (d.grp || "g-" + uid()) : "", tg = parseTags(d.tagsS), bud0 = budSnap(d.date.slice(0, 7)); let key = "";
   (d.grp ? keptTx().filter(t => t.grp === d.grp).map(t => t.id) : d.id ? [d.id] : []).forEach(id => { const m = removeTx(id); if (m) ch.add("tx-" + m); });
@@ -1071,11 +1073,27 @@ const hideKindL = (one, n) => statKind === "dep" ? (one ? L("dépense masquée")
 const statOps = F => allTx().filter(t => t.t === statKind && t.date >= range.from && t.date <= range.to && F.has(acc(t.acc))).sort((a, b) => conv(b.amt, acc(b.acc).cur, F.out) - conv(a.amt, acc(a.acc).cur, F.out));
 /* opérations retirées de « Par catégorie » : celles cochées une à une, plus toutes celles des catégories masquées */
 const statHidden = F => statOps(F).filter(t => statHide.has(t.id) || statHideCat.has(topOf(t.cat)));
+/* Revenus ou dépenses : on touche le montant du résumé (tuiles, ou légende du style Majorelle) ; depuis une autre vue, il ouvre les catégories */
+const kindAt = k => `data-act="statkind" data-v="${k}" aria-pressed="${statView === "cat" && statKind === k}"`;
+/* menu ⋯ du graphique par catégorie : type de graphique, plein écran, masquer */
+let statMenu = false;
+function statMore(title, any, hideable) {
+  const it = (at, t, on) => `<button type="button" ${at}${on == null ? "" : ` aria-pressed="${on}"`}><span>${t}</span>${on ? '<span class="mm-ok" aria-hidden="true">✓</span>' : ""}</button>`;
+  return `<div class="more-m"><button type="button" class="icb" id="stat-more" data-act="stat-more" aria-expanded="${statMenu}" aria-controls="stat-mm" aria-label="${esc(L("Options du graphique"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg></button>
+    <div class="mm" id="stat-mm" role="group" aria-label="${esc(L("Options du graphique"))}"${statMenu ? "" : " hidden"}>${it('data-act="catview" data-v="bars"', L("Barres"), catView === "bars")}${it('data-act="catview" data-v="pie"', L("Camembert"), catView === "pie")}${any ? it(`data-act="fs" data-k="cat" aria-label="${esc(L("Plein écran") + " : " + title)}"`, L("Plein écran")) : ""}${hideable ? it('data-act="stat-hide"', statKind === "dep" ? L("Masquer une dépense ou une catégorie") : L("Masquer un revenu ou une catégorie")) : ""}</div></div>`;
+}
+function statMenuSet(on, focus) {
+  statMenu = on; const b = $("#stat-more"), m = $("#stat-mm"); if (!b || !m) return;
+  b.setAttribute("aria-expanded", on); m.hidden = !on; if (focus) (on ? m.querySelector("button") : b).focus();
+}
+/* un choix ou un appui ailleurs referme le menu ; le focus revient au bouton ⋯ avant que l'écran soit redessiné */
+document.addEventListener("click", e => { if (statMenu && !e.target.closest("#stat-more")) statMenuSet(false, !!e.target.closest("#stat-mm button")); }, true);
+document.addEventListener("keydown", e => { if (statMenu && e.key === "Escape") { e.preventDefault(); statMenuSet(false, true); } });
 function hideBar(F, dc) {
   if (fsKey) return "";
   const ops = statOps(F), hid = ops.filter(t => statHide.has(t.id) || statHideCat.has(topOf(t.cat)));
   const nc = [...new Set(ops.map(t => topOf(t.cat)))].filter(c => statHideCat.has(c)).length, n = ops.filter(t => statHide.has(t.id) && !statHideCat.has(topOf(t.cat))).length;
-  if (!hid.length) return `<button type="button" class="btn ghost more-b" data-act="stat-hide">${statKind === "dep" ? L("Masquer une dépense ou une catégorie") : L("Masquer un revenu ou une catégorie")}</button>`;
+  if (!hid.length) return ""; /* rien de masqué : la commande est dans le menu ⋯ (statMore) */
   const v = hid.reduce((s, t) => s + conv(t.amt, acc(t.acc).cur, dc), 0);
   const what = [nc ? nc + " " + (nc === 1 ? L("catégorie masquée") : L("catégories masquées")) : "", n ? n + " " + hideKindL(n === 1) : ""].filter(Boolean).join(L(" et "));
   return `<div class="hide-bar" role="status"><span><b>${what}</b> · ${fmt(v, dc)} ${L("mis de côté")}</span><span class="hide-acts"><button type="button" class="pill-btn" data-act="stat-hide">${L("Modifier")}</button><button type="button" class="pill-btn" data-act="stat-unhide">${L("Tout réafficher")}</button></span></div>`;
@@ -1118,8 +1136,8 @@ function balanceSeries(F, nw, rg = range) {
   const range = rg, txs = nw ? allTx().filter(t => !(t.t === "pret" && t.loan)) : allTx(), last = allTx().reduce((m, t) => t.date > m ? t.date : m, today());
   const end = range.to < last ? range.to : last;
   if (range.from > end) return [];
-  let v = S.meta.accounts.reduce((s, a) => F.has(a) ? s + conv(a.initial, a.cur, F.out) : s, 0); const per = {};
-  for (const t of txs) { const d = delta(t, F); if (!d) continue; if (t.date < range.from) v += d; else if (t.date <= end) per[t.date] = (per[t.date] || 0) + d; }
+  let v = S.meta.accounts.reduce((s, a) => F.has(a) ? s + conv(a.initial, a.cur, F.out) : s, 0); const per = {}, t0 = today();
+  for (const t of txs) { const d = delta(t, F); if (!d) continue; const k = soldDate(t, t0); if (k < range.from) v += d; else if (k <= end) per[k] = (per[k] || 0) + d; }
   const out = []; out.start = v;
   for (let d = range.from, n = 0; d <= end && n < 3700; d = nextDay(d), n++) { v += per[d] || 0; out.push({d, v}); }
   return out;
@@ -1137,7 +1155,7 @@ function balanceChart(F, o = {}) {
   const pts = ser.map((p, i) => x(i).toFixed(1) + "," + y(p.v).toFixed(1)).join(" ");
   const e = ser[n - 1], diff = e.v - ser.start;
   bal = {ser, X0, W, Y0, H, lo, hi, cur: dc, at: atL};
-  const lentM = {}, borM = {}; if (nw) for (const l of S.meta.loans) { let r = 0; for (const t of allTx()) if (t.t === "pret" && t.loan === l.id && t.date <= e.d && F.has(acc(t.acc))) r += t.mv === "base" ? t.amt : -t.amt; if (r > 0) { const m = l.kind === "lent" ? lentM : borM; m[l.cur] = (m[l.cur] || 0) + r; } }
+  const lentM = {}, borM = {}; if (nw) for (const l of S.meta.loans) { let r = 0; for (const t of allTx()) if (t.t === "pret" && t.loan === l.id && soldDate(t) <= e.d && F.has(acc(t.acc))) r += t.mv === "base" ? t.amt : -t.amt; if (r > 0) { const m = l.kind === "lent" ? lentM : borM; m[l.cur] = (m[l.cur] || 0) + r; } }
   return modeSeg + `<h2 class="sr">${T}</h2>
   <p class="sr">${L("Du ")}${longDate(ser[0].d)}${L(" au ")}${longDate(e.d)}${L(" : solde de départ ")}${say(ser.start, dc)}${L(", solde final ")}${say(e.v, dc)}${L(", soit une variation de ")}${diff < 0 ? L("moins") : L("plus")} ${say(Math.abs(diff), dc)}${L(". Le plus bas : ")}${say(minP.v, dc)}${L(" le ")}${longDate(minP.d)}${L(". Le plus haut : ")}${say(maxP.v, dc)}${L(" le ")}${longDate(maxP.d)}.</p>
   <div id="bal-cap" class="cap" aria-live="polite"><span>${atL}${dm(e.d)}</span><b class="num">${fmt(e.v, dc)}</b></div>
@@ -1242,13 +1260,13 @@ function vStats() {
   const evo = (now, before, goodUp) => { if (!before) return ""; const p = Math.round((now - before) / before * 100); if (!p) return `<span class="evo">= ${L("comme avant")}</span>`;
     const good = goodUp ? p > 0 : p < 0; return `<span class="evo ${good ? "pos" : "neg"}" title="${esc(L("Par rapport à la période précédente"))}">${p > 0 ? "▲" : "▼"} ${Math.abs(p)} %<span class="sr"> ${L("par rapport à la période précédente")}</span></span>`; };
   const rate = f.rev > 0 ? Math.round(net / f.rev * 100) : null;
-  const tiles = `<div class="tiles"><div class="tile"><small>${L("Revenus")}</small><b data-count="${f.rev}" data-f="int">${fmtInt(f.rev)}<span>${esc(sym(dc))}</span></b>${evo(f.rev, pf.rev, true)}</div><div class="tile"><small>${L("Dépenses")}</small><b data-count="${f.dep}" data-f="int">${fmtInt(f.dep)}<span>${esc(sym(dc))}</span></b>${evo(f.dep, pf.dep, false)}</div><div class="tile"><small>${L("Solde")}</small><b data-count="${net}" data-sign="1" data-f="int">${net < 0 ? "−" : "+"}${fmtInt(Math.abs(net))}<span>${esc(sym(dc))}</span></b>${rate !== null ? `<span class="evo ${rate >= 0 ? "pos" : "neg"}">${L("Épargne")} ${rate} %</span>` : ""}</div></div>`;
+  const tiles = `<div class="tiles"><button type="button" class="tile tb" ${kindAt("rev")}><small>${L("Revenus")}</small><b data-count="${f.rev}" data-f="int">${fmtInt(f.rev)}<span>${esc(sym(dc))}</span></b>${evo(f.rev, pf.rev, true)}</button><button type="button" class="tile tb" ${kindAt("dep")}><small>${L("Dépenses")}</small><b data-count="${f.dep}" data-f="int">${fmtInt(f.dep)}<span>${esc(sym(dc))}</span></b>${evo(f.dep, pf.dep, false)}</button><div class="tile"><small>${L("Solde")}</small><b data-count="${net}" data-sign="1" data-f="int">${net < 0 ? "−" : "+"}${fmtInt(Math.abs(net))}<span>${esc(sym(dc))}</span></b>${rate !== null ? `<span class="evo ${rate >= 0 ? "pos" : "neg"}">${L("Épargne")} ${rate} %</span>` : ""}</div></div>`;
   const V = [["cat", L("Catégories")], ["bal", L("Solde")], ["months", L("Par mois")], ["more", L("Analyse")]];
   let body;
   const fsS = presetLabel() + " · " + dm(range.from) + " – " + dm(range.to) + " · " + statAccLabel(F), fsA = (k, t) => `data-fs="${k}" data-fs-t="${esc(t)}" data-fs-s="${esc(fsS)}"`;
   const catT = statKind === "dep" ? L("Dépenses par catégorie") : L("Revenus par catégorie");
-  if (statView === "cat") body = `<div class="fsw" ${fsA("cat", catT)}><h2 class="sr">${L("Par catégorie")}</h2><div class="stat-bar"><div class="seg" role="group" aria-label="${L("Dépenses ou revenus")}"><button type="button" data-act="statkind" data-v="dep" aria-pressed="${statKind === "dep"}">${L("Dépenses")}</button><button type="button" data-act="statkind" data-v="rev" aria-pressed="${statKind === "rev"}">${L("Revenus")}</button></div>
-      <div class="seg icseg" role="group" aria-label="${L("Type de graphique")}"><button type="button" data-act="catview" data-v="bars" aria-pressed="${catView === "bars"}" aria-label="${esc(L("Barres"))}">${IC_BARS}</button><button type="button" data-act="catview" data-v="pie" aria-pressed="${catView === "pie"}" aria-label="${esc(L("Camembert"))}">${IC_PIE}</button></div>${sp.length ? fsBtn("cat", catT, true) : ""}</div>
+  if (statView === "cat") body = `<div class="fsw" ${fsA("cat", catT)}><h2 class="sr">${catT}</h2>${fsKey !== "cat" ? "" : `<div class="stat-bar"><div class="seg" role="group" aria-label="${L("Dépenses ou revenus")}"><button type="button" data-act="statkind" data-v="dep" aria-pressed="${statKind === "dep"}">${L("Dépenses")}</button><button type="button" data-act="statkind" data-v="rev" aria-pressed="${statKind === "rev"}">${L("Revenus")}</button></div>
+      <div class="seg icseg" role="group" aria-label="${L("Type de graphique")}"><button type="button" data-act="catview" data-v="bars" aria-pressed="${catView === "bars"}" aria-label="${esc(L("Barres"))}">${IC_BARS}</button><button type="button" data-act="catview" data-v="pie" aria-pressed="${catView === "pie"}" aria-label="${esc(L("Camembert"))}">${IC_PIE}</button></div></div>`}
     <div class="card">${!sp.length ? `<p class="empty">${statKind === "dep" ? L("Aucune dépense") : L("Aucun revenu")}${L(" sur cette période pour ces comptes.")}</p>` : (catView === "pie" ? pieChart(sp.filter(x => x[1] > 0), sp.reduce((z, x) => z + Math.max(0, x[1]), 0) || 1, dc) : "") + rankList(sp, tot, dc, fsKey === "cat" || catAll ? 0 : 6) + `<small class="hint" aria-hidden="true">${L("Touchez une catégorie pour voir ses sous-catégories et ses opérations.")}</small>`}${f.byTop[statKind] && Object.keys(f.byTop[statKind]).length ? hideBar(F, dc) : ""}</div></div>`;
   else if (statView === "bal") body = `<div class="card fsw" ${fsA("bal", balMode === "nw" && S.meta.loans.length ? L("Patrimoine net") : L("Évolution du solde"))}>${balanceChart(F)}</div>`;
   else if (statView === "more") body = anaView(F, f, dc);
@@ -1260,7 +1278,7 @@ function vStats() {
   return cols(`<div class="bar-line"><button type="button" class="period" data-act="period" aria-label="${esc(presetLabel() + L(", du ") + longDate(range.from) + L(" au ") + longDate(range.to) + L(". Changer"))}"><b>${esc(presetLabel())}</b><small>${esc(rangeShort(range.from, range.to))}</small><span aria-hidden="true">${CHEV}</span></button>
       <button type="button" class="period" data-act="stat-accs" aria-label="${esc(al + L(". Changer"))}"><b>${esc(al)}</b><small>${plur(F.ids.length, L("compte"), L("comptes"))} · ${esc(sym(dc))}</small><span aria-hidden="true">${CHEV}</span></button></div>
     <h2 class="sr">${L("Résumé de la période, en ")}${esc(word)}</h2>${statCarousel(F, f, dc, isFissa() ? fisSave(F, f, dc, rate) : tiles)}`,
-    `<div class="seg wide" role="group" aria-label="${L("Vue")}">${V.map(([k, l]) => `<button type="button" data-act="statview" data-v="${k}" aria-pressed="${statView === k}">${l}</button>`).join("")}</div>
+    `<div class="stat-v"><div class="seg wide" role="group" aria-label="${L("Vue")}">${V.map(([k, l]) => `<button type="button" data-act="statview" data-v="${k}" aria-pressed="${statView === k}">${l}</button>`).join("")}</div>${statView === "cat" ? statMore(catT, sp.length, Object.keys(f.byTop[statKind]).length && !statHide.size && !statHideCat.size) : ""}</div>
     ${body}
     ${conv1 ? `<p class="hint">${L("Montants convertis en")} ${esc(word)} ${L("au cours enregistré dans les Réglages.")}</p>` : ""}`);
 }
@@ -1323,7 +1341,7 @@ function vComptes() {
 }
 function vReglages() {
   const nc = S.meta.categories.length, nr = S.meta.recurring.length, ncur = S.meta.currencies.length;
-  const SC = {"s:pro": "#b8860b", "s:cur": "#1c8a6a", "s:cat": "#c2571a", "s:rec": "#2a78d6", "s:zak": "#6a4fc4", "s:tpl": "#c79100", "s:app": "#c0398a", "s:lock": "#44566c", "s:bell": "#d4572a", "s:data": "#1b7fa3", "s:move": "#3d7a2e", "s:sync": "#0e7c86"};
+  const SC = {"s:pro": "#b8860b", "s:cur": "#1c8a6a", "s:cat": "#c2571a", "s:rec": "#2a78d6", "s:zak": "#6a4fc4", "s:tpl": "#c79100", "s:app": "#c0398a", "s:lock": "#44566c", "s:bell": "#d4572a", "s:data": "#1b7fa3", "s:move": "#3d7a2e", "s:sync": "#0e7c86", "s:tuto": "#6250d6"};
   const ico = k => `<span class="chip ic set-ic" style="--cc:${SC[k]}" aria-hidden="true">${svgIcon(k)}</span>`;
   const item = (h, e, t, d) => `<li><a href="#${h}">${ico(e)}<span><b>${t}</b><small>${d}</small></span><span class="chev" aria-hidden="true">›</span></a></li>`;
   const proBan = `<button type="button" class="pro-ban" data-act="pro" data-why="menu"><span class="pb-i" aria-hidden="true">${svgIcon("s:pro")}</span><span><b>${isPro() ? "CozyMoney Premium" : L("Passer à CozyMoney Premium")}</b><small>${isPro() ? L("Actif") : L("Prévisions, aucune limite, personnalisation")}</small></span><span class="chev" aria-hidden="true">›</span></button>`;
@@ -1341,7 +1359,8 @@ function vReglages() {
   ]) + group(L("L'appli"), [
     item("apparence", "s:app", L("Apparence"), `${L("Thème ")}${P.mode === "auto" ? L("automatique") : P.mode === "dark" ? L("sombre") : L("clair")}${L(", couleurs ")}${esc(curTheme().name)}`),
     item("verrouillage", "s:lock", L("Verrouillage"), LOCK() ? L("Code activé") + (P.lock.bio ? " · Face ID" : "") : L("Désactivé")),
-    item("rappels", "s:bell", L("Rappels"), notifSummary())
+    item("rappels", "s:bell", L("Rappels"), notifSummary()),
+    `<li><button type="button" class="menu-b" data-act="tuto">${ico("s:tuto")}<span><b>${L("Revoir le tutoriel")}</b><small>${L("Les bases en quelques étapes")}</small></span><span class="chev" aria-hidden="true">›</span></button></li>`
   ])) + SJL;
 }
 function setBase(code) {
@@ -1435,26 +1454,36 @@ function vDonnees() {
   return backLink("reglages") + `<div class="card"><p style="margin:0;font-size:14px;color:var(--ink-2)">${where}</p></div>
     <h2 class="sec-h">${L("Sauvegarde sur l'appareil")}</h2>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
-      <p class="hint">${L("Un fichier de sauvegarde contient tout : comptes, opérations, catégories, budgets, prêts et récurrences. Gardez-le en lieu sûr pour restaurer vos données sur un autre appareil ou après une erreur.")} <a class="link" href="#transfert">${L("Vous changez de téléphone ?")}</a></p>
       <p style="margin:0;font-size:13px">${L("Dernière sauvegarde : ")}<b>${P.lastBackup ? longDate(P.lastBackup) : L("jamais")}</b></p>
-      ${canCloud() ? `<button type="button" class="btn" data-act="cloud-backup">${L("Enregistrer dans")} ${cloudName()}…</button>
-      <p class="hint">${IS_APPLE ? L("La première fois, choisissez « Enregistrer dans Fichiers », puis iCloud Drive, et créez un dossier CozyMoney. Les fois suivantes, l'iPhone repropose ce dossier.") : L("Choisissez l'application de stockage où garder le fichier.")}</p>` : ""}
+      ${canCloud() ? `<button type="button" class="btn" data-act="cloud-backup">${L("Enregistrer dans")} ${cloudName()}…</button>` : ""}
       <button type="button" class="btn${canCloud() ? " ghost" : ""}" data-act="backup">${L("Enregistrer une sauvegarde sur l'appareil")}</button>
-      <label class="check"><input type="checkbox" id="pdaily" ${P.daily ? "checked" : ""} aria-describedby="daily-hint"><span><b>${L("Rappel de sauvegarde quotidienne")}</b></span></label>
-      <small class="hint" id="daily-hint" style="margin-top:-4px">${L("Chaque jour où vous ouvrez CozyMoney, l'Accueil propose d'enregistrer la sauvegarde en un geste.") + (NATIVE ? "" : " " + L("Une appli web ne peut pas l'enregistrer toute seule : votre confirmation reste nécessaire."))}</small>
+      <label class="check"><input type="checkbox" id="pdaily" ${P.daily ? "checked" : ""}><span><b>${L("Rappel de sauvegarde quotidienne")}</b></span></label>
       <label class="filebtn"><input type="file" id="backup-file" accept=".json,application/json"><span class="btn ghost">${L("Restaurer une sauvegarde (fichier .json)…")}</span></label>
+      <a class="link" href="#transfert">${L("Vous changez de téléphone ?")}</a>
     </div>
     <h2 class="sec-h">${L("Sauvegardes automatiques")}</h2>
     <div class="card" style="display:flex;flex-direction:column;gap:8px">
-      ${NATIVE ? `<label class="check"><input type="checkbox" id="pautocopy" ${P.autoCopy !== false ? "checked" : ""}><span><b>${L("Copie quotidienne dans Fichiers")}</b></span></label><p class="hint">${L("Cette copie n'est pas protégée par le code de CozyMoney : toute personne qui ouvre les fichiers du téléphone peut la lire.")}</p><p class="hint">${IS_APPLE ? L("Chaque jour, CozyMoney range une sauvegarde complète dans l'app Fichiers › Sur mon iPhone › CozyMoney (14 derniers jours). Elle est aussi incluse dans la sauvegarde iCloud de l'iPhone.") : L("Chaque jour, CozyMoney range une sauvegarde complète dans le dossier Documents › CozyMoney du téléphone (14 derniers jours). Copiez-la de temps en temps sur Drive ou un ordinateur.")}${P.autoDoc ? " " + L("Dernière copie : ") + longDate(P.autoDoc) + "." : ""}</p>` : ""}
-      <p class="hint">${L("CozyMoney garde une copie de vos données par jour sur cet appareil, pendant 10 jours, en plus de la copie principale. Une mise à jour de l'appli n'efface pas vos données.")}</p>
+      ${NATIVE ? `<label class="check"><input type="checkbox" id="pautocopy" ${P.autoCopy !== false ? "checked" : ""}><span><b>${L("Copie quotidienne dans Fichiers")}</b></span></label><p class="hint">${L("Cette copie n'est pas protégée par le code de CozyMoney : toute personne qui ouvre les fichiers du téléphone peut la lire.")}</p>${P.autoDoc ? `<p class="hint">${L("Dernière copie : ")}${longDate(P.autoDoc)}.</p>` : ""}` : ""}
       ${snaps.length ? `<ul class="rows">${snaps.slice().reverse().map(d => `<li class="row">${icChip("⏳")}<span class="t"><b>${esc(cap1(longDate(d)))}</b></span><button type="button" class="btn ghost sm" data-act="snap-restore" data-d="${d}" aria-label="${esc(L("Restaurer la copie du") + " " + longDate(d))}">${L("Restaurer")}</button></li>`).join("")}</ul>` : `<p class="empty" style="padding:8px">${L("Aucune copie pour l'instant.")}</p>`}
     </div>
     <h2 class="sec-h">${L("Importer et exporter")}</h2>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
-      <label class="filebtn"><input type="file" id="csv-file" accept=".csv,text/csv,text/plain"><span class="btn">${L("Importer un fichier CSV…")}</span></label><p class="hint">${L("Relevé bancaire, export Excel ou d'une autre appli : vous indiquerez ensuite à quoi correspond chaque colonne.")}</p>
-      <label class="filebtn"><input type="file" id="mp-file" multiple aria-describedby="mp-hint"><span class="btn ghost">${L("Importer depuis Money Pro…")}</span></label><p class="hint" id="mp-hint">${L("Dans Money Pro : Rapports › Transactions, choisissez toute la période, touchez l'entonnoir puis CSV. Si l'export contient plusieurs fichiers, sélectionnez-les tous ensemble.")}</p>
+      <label class="filebtn"><input type="file" id="csv-file" accept=".csv,text/csv,text/plain"><span class="btn">${L("Importer un fichier CSV…")}</span></label>
+      <label class="filebtn"><input type="file" id="mp-file" multiple><span class="btn ghost">${L("Importer depuis Money Pro…")}</span></label>
       <button type="button" class="btn ghost" data-act="export">${L("Exporter les opérations (CSV pour Excel)")}</button>
     </div>
-    ${demo ? "" : `<h2 class="sec-h">${L("Zone sensible")}</h2><button type="button" class="btn danger" data-act="reset">${L("Tout effacer")}</button>`}`;
+    ${demo ? "" : `<h2 class="sec-h">${L("Zone sensible")}</h2><button type="button" class="btn danger" data-act="reset">${L("Tout effacer")}</button>`}${backupHow()}`;
+}
+/* explications de « Sauvegarde et import », réunies sous « Comment ça marche ». L'avertissement sur la copie non protégée par le code reste, lui, toujours visible. */
+function backupHow() {
+  const p = (t, ...x) => `<b>${t}</b><br>${x.filter(Boolean).join(" ")}`;
+  return how([
+    p(L("Sauvegarde sur l'appareil"), L("Un fichier de sauvegarde contient tout : comptes, opérations, catégories, budgets, prêts et récurrences. Gardez-le en lieu sûr pour restaurer vos données sur un autre appareil ou après une erreur."),
+      canCloud() && (IS_APPLE ? L("La première fois, choisissez « Enregistrer dans Fichiers », puis iCloud Drive, et créez un dossier CozyMoney. Les fois suivantes, l'iPhone repropose ce dossier.") : L("Choisissez l'application de stockage où garder le fichier."))),
+    p(L("Rappel de sauvegarde quotidienne"), L("Chaque jour où vous ouvrez CozyMoney, l'Accueil propose d'enregistrer la sauvegarde en un geste."), !NATIVE && L("Une appli web ne peut pas l'enregistrer toute seule : votre confirmation reste nécessaire.")),
+    p(L("Sauvegardes automatiques"), L("CozyMoney garde une copie de vos données par jour sur cet appareil, pendant 10 jours, en plus de la copie principale. Une mise à jour de l'appli n'efface pas vos données."),
+      NATIVE && (IS_APPLE ? L("Chaque jour, CozyMoney range une sauvegarde complète dans l'app Fichiers › Sur mon iPhone › CozyMoney (14 derniers jours). Elle est aussi incluse dans la sauvegarde iCloud de l'iPhone.") : L("Chaque jour, CozyMoney range une sauvegarde complète dans le dossier Documents › CozyMoney du téléphone (14 derniers jours). Copiez-la de temps en temps sur Drive ou un ordinateur."))),
+    p(L("Importer un fichier CSV…").replace("…", ""), L("Relevé bancaire, export Excel ou d'une autre appli : vous indiquerez ensuite à quoi correspond chaque colonne.")),
+    p(L("Importer depuis Money Pro…").replace("…", ""), L("Dans Money Pro : Rapports › Transactions, choisissez toute la période, touchez l'entonnoir puis CSV. Si l'export contient plusieurs fichiers, sélectionnez-les tous ensemble."))
+  ].join('</p><p class="hint">'));
 }

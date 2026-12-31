@@ -1,6 +1,6 @@
 // iPad, tablette, ordinateur : barre d'onglets sur le côté, deux colonnes en paysage, fenêtres au centre ; téléphone inchangé.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, sansErreur } = require("./aide");
+const { ouvrir, sansErreur, categorie } = require("./aide");
 const boite = (page, s) => page.locator(s).first().boundingBox();
 const PAYSAGE = { width: 1180, height: 820 }, PORTRAIT = { width: 820, height: 1180 };
 
@@ -43,7 +43,7 @@ test("iPad : les graphiques du carrousel sont tous visibles en paysage", async (
 test("iPad : la saisie s'ouvre au centre et enregistre", async ({ page }) => {
   await page.setViewportSize(PORTRAIT); await ouvrir(page); await page.click("#fab"); await page.waitForTimeout(400);
   const b = await boite(page, "#sheet"); expect(b.y).toBeGreaterThan(20); expect(b.y + b.height).toBeLessThan(PORTRAIT.height - 20); expect(b.width).toBeLessThanOrEqual(560);
-  await page.fill("#f-amt", "12"); await page.locator('#sheet button[type="submit"]').click(); await expect(page.locator("#wrap")).toBeHidden();
+  await page.fill("#f-amt", "12"); await categorie(page); await page.locator('#sheet button[type="submit"]').click(); await expect(page.locator("#wrap")).toBeHidden();
   sansErreur(page);
 });
 
@@ -52,4 +52,16 @@ test("téléphone, droit ou couché : la barre d'onglets reste en bas", async ({
   for (const t of [{ width: 390, height: 844 }, { width: 932, height: 430 }]) {
     await page.setViewportSize(t); const n = await boite(page, "nav.tabs"); expect(n.y + n.height).toBeGreaterThan(t.height - 2); expect(n.y).toBeGreaterThan(t.height / 2);
   }
+});
+
+test("iPad : rien ne passe sous la barre d'état de l'appli installée", async ({ page }) => {
+  await page.setViewportSize(PORTRAIT); await ouvrir(page);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 32, bottom: 20 } });
+  for (const st of ["classic", "glass", "fissa", "ramadan"]) {
+    await page.evaluate((s) => { document.documentElement.dataset.style = s; }, st);
+    for (const sel of ["header.top button:visible", "nav.tabs a"]) expect((await page.locator(sel).first().boundingBox()).y, st + " " + sel).toBeGreaterThanOrEqual(32);
+    if (st === "glass" || st === "fissa") expect((await boite(page, "nav.tabs")).y, st).toBeGreaterThanOrEqual(32);
+  }
+  await cdp.detach(); sansErreur(page);
 });

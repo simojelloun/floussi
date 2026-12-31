@@ -28,7 +28,7 @@ async function appareil(browser, cloud, nom, { pro = true, commence = true, plat
         readdir: async o => ({ files: (await __fs("l", o.directory + "/" + o.path)).map(name => ({ name })) }),
         deleteFile: async o => { await __fs("d", o.directory + "/" + o.path); } }
     } };
-    if (!localStorage.getItem("carnet-prefs")) localStorage.setItem("carnet-prefs", JSON.stringify({ lang: "fr", autoCopy: false, pro: pro ? { on: 1, life: 1, until: "" } : { on: 0 } }));
+    if (!localStorage.getItem("carnet-prefs")) localStorage.setItem("carnet-prefs", JSON.stringify({ lang: "fr", tuto: 1, autoCopy: false, pro: pro ? { on: 1, life: 1, until: "" } : { on: 0 } }));
   }, [nom, pro, plateforme]);
   await jourFixe(page);
   await page.goto("/index.html");

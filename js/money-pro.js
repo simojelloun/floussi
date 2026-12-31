@@ -224,10 +224,10 @@ function mpPlan() {
   out.over = isPro() ? "" : out.accs.length && S.meta.accounts.length + out.accs.length > FREE.acc ? "acc" : out.curs.length && S.meta.currencies.length + out.curs.length > FREE.cur ? "cur" : "";
   return out;
 }
-/* Ce que les opérations importées changent au solde d'aujourd'hui de chaque compte déjà présent (une opération datée dans le futur ne compte pas encore). */
+/* Ce que les opérations importées changent au solde d'aujourd'hui de chaque compte déjà présent (une opération datée dans le futur compte déjà, comme dans balAt). */
 function mpDelta(r) {
-  const made = new Set(r.accs.map(a => a.id)), t0 = today(), d = {}, add = (id, v) => { if (!made.has(id)) d[id] = (d[id] || 0) + v; };
-  for (const t of r.txs) { if (t.date > t0) continue; add(t.acc, isIn(t) ? t.amt : -t.amt); if (t.t === "vir") add(t.to, t.amtTo ?? t.amt); }
+  const made = new Set(r.accs.map(a => a.id)), d = {}, add = (id, v) => { if (!made.has(id)) d[id] = (d[id] || 0) + v; };
+  for (const t of r.txs) { add(t.acc, isIn(t) ? t.amt : -t.amt); if (t.t === "vir") add(t.to, t.amtTo ?? t.amt); }
   return d;
 }
 /* calcule avec le carnet neuf si l'appli montre encore l'exemple, puis remet tout en place */

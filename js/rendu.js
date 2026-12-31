@@ -32,6 +32,7 @@ function render() {
   drawing = true; try { v.innerHTML = VIEWS[tab](); } finally { drawing = false; }
   headBack(); enhanceSelects(v); animNumbers(v); fsSync(); carRestore(v);
   v.scrollTop = top; if (fsKey) fb.scrollTop = ftop;
+  if (tutoI >= 0) { tutoPlace(); tutoWatch(); } /* la page a été redessinée sous le tutoriel */
   if (k) { const el = (fsKey && $("#fs").querySelector(k)) || v.querySelector(k); if (el) el.focus({preventScroll: true}); else (fsKey ? $("#fs-close") : $("#title")).focus({preventScroll: true}); }
 }
 /* en-tête : sur une sous-page, la flèche de retour remplace le logo ; le titre tient toujours sur une ligne

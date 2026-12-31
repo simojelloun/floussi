@@ -3,6 +3,7 @@
 let onSubmit = null, draft = null, opener = null, moveCtx = null, catDraft = null, impCtx = null;
 function openSheet(html, submit, focusSel) {
   const w = $("#wrap");
+  if (tutoI >= 0) tutoClose(); /* saisie demandée par le widget pendant le tutoriel : la saisie passe devant */
   if (w.hidden) opener = focusKey(document.activeElement);
   $("#sheet").innerHTML = html; enhanceSelects($("#sheet")); w.hidden = false; $("#app").inert = true; onSubmit = submit; $("#sheet").scrollTop = 0;
   const t0 = (focusSel && $("#sheet").querySelector(focusSel)) || $("#sheet").querySelector("input:not([type=radio]):not([type=checkbox]):not([type=file]),select") || $("#sheet-title");
@@ -78,7 +79,7 @@ function setDateField(id, v) {
 /* ---------- opérations (et modèles de récurrence) ---------- */
 function catBtn(d) {
   const c = cat(d.cat), p = c && c.parent && cat(c.parent), auto = d.catAuto && !d.catTouched;
-  return `<button type="button" class="fv" id="f-cat-btn" data-act="cat-open" aria-haspopup="listbox" aria-label="${esc(L("Catégorie") + " : " + catLabel(d.cat) + (auto ? ", " + L("proposée d'après vos opérations passées") : "") + ". " + L("Changer"))}">${c ? chipHtml(c) : ""}<span class="fvt">${p ? `<small>${esc(p.name)}</small>` : ""}${esc(c ? c.name : L("Choisir"))}</span>${auto ? `<span class="cauto" aria-hidden="true">${L("Proposée")}</span>` : ""}<span class="chev" aria-hidden="true">›</span></button>`;
+  return `<button type="button" class="fv" id="f-cat-btn" data-act="cat-open" aria-haspopup="listbox" aria-label="${esc(L("Catégorie") + " : " + (c ? catLabel(d.cat) : L("Choisir")) + (auto ? ", " + L("proposée d'après vos opérations passées") : "") + (c ? ". " + L("Changer") : ""))}">${c ? chipHtml(c) : ""}<span class="fvt">${p ? `<small>${esc(p.name)}</small>` : ""}${esc(c ? c.name : L("Choisir"))}</span>${auto ? `<span class="cauto" aria-hidden="true">${L("Proposée")}</span>` : ""}<span class="chev" aria-hidden="true">›</span></button>`;
 }
 /* prévisionnelle : une dépense simple, pas une récurrence (ses échéances se marquent déjà payées une à une) */
 const canPlan = d => d.kind !== "rec" && d.t === "dep" && !d.rec && d.rep === "none";
@@ -94,7 +95,7 @@ function renderTx(focusId) {
   const tplRow = !d.id && !isRec && TPL().length ? `<div class="filters scroll tpls" role="group" aria-label="${esc(L("Modèles"))}">${tplChips("tpl-use")}</div>` : "";
   const known = allTags().filter(g => !parseTags(d.tagsS).includes(g)).slice(0, 8);
   const rd = !isRec && recDateOf(d), rr = rd && recOf(d.rec);
-  const moreOpen = !isRec && (SPL || !!parseTags(d.tagsS).length || !!d.photo || d.moreOpen);
+  const moreOpen = !isRec && (SPL || PLN || (showRep && repOn) || !!parseTags(d.tagsS).length || !!d.photo || d.moreOpen);
   const repDetail = showRep && repOn ? `<div class="fgrp sub">
       ${radios("mode", L("Enregistrement des échéances"), [["manual", L("Je la marque payée")], ["auto", L("Prélèvement automatique")]], d.mode, true)}
       <small class="hint" style="margin:0">${d.mode === "auto" ? L("Chaque échéance est enregistrée d'elle-même le jour venu, comme un prélèvement.") : L("Chaque échéance apparaît dans le calendrier et sur l'Accueil ; elle n'est comptée qu'une fois marquée « Payée ».")}</small>
@@ -102,6 +103,8 @@ function renderTx(focusId) {
       <div class="frow"><span class="fl" id="f-end-lab">${L("Jusqu'au")}</span>${dateInput("f-end", esc(d.end), {opt: true, placeholder: L("Sans fin")})}</div>
       ${isRec && d.id ? `<label class="check switch"><input type="checkbox" id="f-pause" ${d.paused ? "checked" : ""}><span>${L("Mettre en pause")}</span></label>` : ""}
     </div>` : "";
+  const repRow = `<label class="frow"><span class="fl"><span class="ricon" aria-hidden="true">↻</span>${isRec ? L("Fréquence") : L("Répéter")}</span>${freqSelect(d.rep, !isRec)}</label>`;
+  const moreSub = !showRep ? L("Étiquettes, photo du ticket, répartition, modèle") : d.t === "dep" ? L("Répéter, prévisionnelle, étiquettes, photo, répartition") : L("Répéter, étiquettes, photo, modèle");
   openSheet(head(title) + `<form novalidate class="txf">${tplRow}
     ${rr ? `<div class="paid-box"><span><b>✓ ${paidW(rr)}</b> · ${L("échéance du ")}${esc(dm(rd))} (${esc(freqLabel(rr).toLowerCase())})</span><button type="button" class="btn sm ghost" data-act="rec-unpay" data-id="${esc(rr.id)}" data-d="${rd}" data-tx="${esc(d.id)}">${rr.t === "rev" ? L("Marquer non reçue") : L("Marquer impayée")}</button></div>` : ""}
     ${d.id && PLN ? `<div class="paid-box plan"><span><b>${L("Dépense prévisionnelle")}</b> · ${L("pas encore payée")}</span><button type="button" class="btn sm" data-act="plan-pay-form">${L("Marquer payée")}</button></div>` : ""}
@@ -112,21 +115,22 @@ function renderTx(focusId) {
       <div class="amt-tools"><button type="button" class="signb calc-tg" id="f-calc" data-act="calc" aria-expanded="${d.calc ? "true" : "false"}" aria-controls="f-calc-pad" aria-label="${esc(L("Calculette"))}">${CALC_ICON}</button>${!isRec && d.t !== "vir" ? `${signBtn("f-amt")}<small id="f-neg" ${/^[-−]/.test(d.amtS) ? "" : "hidden"}>${L("Montant négatif : un remboursement")}</small>` : ""}</div>
       ${d.calc ? calcPad() : ""}`}
     <div class="fgrp">
-      ${SPL ? "" : d.t !== "vir" ? `<div class="frow"><span class="fl" id="f-cat-lab">${L("Catégorie")}</span>${catBtn(d)}<select id="f-cat" hidden data-nopk aria-hidden="true" tabindex="-1">${catOpts(d.t, d.cat)}</select></div>
+      ${SPL ? "" : d.t !== "vir" ? `<div class="frow"><span class="fl" id="f-cat-lab">${L("Catégorie")}</span>${catBtn(d)}<select id="f-cat" hidden data-nopk aria-hidden="true" tabindex="-1">${catOptsTx(d.t, d.cat)}</select></div>
       <label class="frow"><span class="fl">${L("Compte")}</span><select id="f-acc">${accOpts(d.acc)}</select></label>`
       : `<label class="frow"><span class="fl">${L("Depuis")}</span><select id="f-acc" aria-label="${esc(L("Depuis le compte"))}">${accOpts(d.acc)}</select></label><label class="frow"><span class="fl">${L("Vers")}</span><select id="f-to" aria-label="${esc(L("Vers le compte"))}">${accOpts(d.to)}</select></label>
       ${vir2 ? `<label class="frow"><span class="fl">${L("Montant reçu")} (${esc(sym(b.cur))})</span><input class="fin" type="text" inputmode="decimal" id="f-amt-to" placeholder="0,00" value="${esc(d.amtToS)}" autocomplete="off" aria-describedby="rate-hint"></label>` : ""}`}
       <div class="frow"><span class="fl" id="f-date-lab">${isRec ? (d.id ? L("Prochaine échéance") : L("Première échéance")) : L("Date")}</span>${dateInput("f-date", esc(d.date), isRec ? {} : {time: d.time || ""})}</div>
       <label class="frow"><span class="fl">${L("Note")}</span><input class="fin" type="text" id="f-note" maxlength="80" placeholder="${esc(L("Ajouter une note"))}" value="${esc(d.note)}" autocomplete="off" enterkeyhint="done" aria-describedby="${isRec ? "" : "f-sug"}"></label>
-      ${showRep ? `<label class="frow"><span class="fl"><span class="ricon" aria-hidden="true">↻</span>${isRec ? L("Fréquence") : L("Répéter")}</span>${freqSelect(d.rep, !isRec)}</label>` : rr || (d.rec && recOf(d.rec)) ? `<div class="frow"><span class="fl"><span class="ricon" aria-hidden="true">↻</span>${L("Répéter")}</span><button type="button" class="fv" data-act="edit-rec" data-id="${esc(d.rec)}"><span class="fvt">${esc(freqLabel(recOf(d.rec)))}</span><span class="chev" aria-hidden="true">›</span></button></div>` : ""}
+      ${isRec ? repRow : rr || (d.rec && recOf(d.rec)) ? `<div class="frow"><span class="fl"><span class="ricon" aria-hidden="true">↻</span>${L("Répéter")}</span><button type="button" class="fv" data-act="edit-rec" data-id="${esc(d.rec)}"><span class="fvt">${esc(freqLabel(recOf(d.rec)))}</span><span class="chev" aria-hidden="true">›</span></button></div>` : ""}
     </div>
-    ${canPlan(d) ? `<label class="check switch"><input type="checkbox" id="f-plan" ${PLN ? "checked" : ""}${PLN ? ' aria-describedby="plan-hint"' : ""}><span>${L("Dépense prévisionnelle")}</span></label>
-    ${PLN ? `<small class="hint" id="plan-hint" style="margin:-6px 4px 0">${L("Elle ne compte ni dans les soldes, ni dans les budgets, ni dans les statistiques tant que vous ne l'avez pas marquée « Payée ».")}</small>` : ""}` : ""}
     ${vir2 && !cross ? `<small class="hint" id="rate-hint" style="margin:-6px 4px 0">${L("Égal au montant envoyé. Modifiez-le si la banque a prélevé des frais.")}</small>` : ""}
     ${cross ? `<small class="hint" id="rate-hint" style="margin:-6px 4px 0">${L("Calculé au cours 1 ")}${esc(sym(a.cur))} = ${NF4.format(curOf(a.cur).rate / curOf(b.cur).rate)} ${esc(sym(b.cur))}${L(". Modifiez-le si votre banque a appliqué un autre cours.")}</small>` : ""}
     ${!isRec && d.t !== "vir" ? `<div class="sugs" id="f-sug" role="group" aria-label="${esc(L("Libellés déjà utilisés"))}" hidden></div>` : ""}
-    ${repDetail}
-    ${!isRec ? `<details class="more" id="f-more" ${moreOpen ? "open" : ""}><summary>${L("Plus d'options")}<small>${L("Étiquettes, photo du ticket, répartition, modèle")}</small></summary><div class="more-b">
+    ${isRec ? repDetail : ""}
+    ${!isRec ? `<details class="more" id="f-more" ${moreOpen ? "open" : ""}><summary>${L("Plus d'options")}<small>${moreSub}</small></summary><div class="more-b">
+      ${showRep ? `<div class="fgrp">${repRow}</div>${repDetail}` : ""}
+    ${canPlan(d) ? `<label class="check switch"><input type="checkbox" id="f-plan" ${PLN ? "checked" : ""}${PLN ? ' aria-describedby="plan-hint"' : ""}><span>${L("Dépense prévisionnelle")}</span></label>
+    ${PLN ? `<small class="hint" id="plan-hint" style="margin:-6px 4px 0">${L("Elle ne compte ni dans les soldes, ni dans les budgets, ni dans les statistiques tant que vous ne l'avez pas marquée « Payée ».")}</small>` : ""}` : ""}
       ${d.t !== "vir" ? (r => d.split ? r : proLock(r, L("Répartir sur plusieurs catégories ou comptes"), "split"))(`<label class="check switch"><input type="checkbox" id="f-split" ${d.split ? "checked" : ""}><span>${L("Répartir sur plusieurs catégories ou comptes")}</span></label>`) : ""}
       ${(r => (d.tagsS || "").trim() ? r : proLock(r, L("Étiquettes"), "tags"))(`<div class="f"><label for="f-tags">${L("Étiquettes")}</label><input type="text" id="f-tags" maxlength="120" placeholder="${esc(L("Facultatif, par ex. Vacances, Travaux"))}" value="${esc(d.tagsS || "")}" autocomplete="off" aria-describedby="tags-hint">
         <small class="hint" id="tags-hint" style="margin:0">${L("Séparez les étiquettes par des virgules. Elles regroupent des dépenses de catégories différentes, par exemple tout un voyage.")}</small>
@@ -173,19 +177,19 @@ function readTx() {
   const pn = document.getElementById("f-plan"); if (pn) d.plan = pn.checked;
   const mo = document.getElementById("f-more"); if (mo) d.moreOpen = mo.open;
   if (d.t === "vir" && (!d.to || d.to === d.acc)) d.to = (S.meta.accounts.find(a => a.id !== d.acc) || {}).id || "";
-  if (d.t !== "vir" && !cats(d.t).some(c => c.id === d.cat)) d.cat = firstCat(d.t);
+  if (d.t !== "vir" && !cats(d.t).some(c => c.id === d.cat)) { d.cat = startCat(d.t); d.catAuto = d.catTouched = false; }
   if (d.parts && document.getElementById("p-amt-0")) d.parts.forEach((pt, i) => { pt.amtS = g("p-amt-" + i) ?? pt.amtS; pt.cat = g("p-cat-" + i) ?? pt.cat; pt.acc = g("p-acc-" + i) ?? pt.acc; pt.pn = g("p-note-" + i) ?? pt.pn; });
   const sp = document.getElementById("f-split");
   if (sp && sp.checked && !d.split) { d.split = true; if (!d.parts || !d.parts.length) d.parts = [{amtS: d.amtS, cat: d.cat, acc: d.acc}]; }
   else if (sp && !sp.checked && d.split) { d.split = false; const p0 = d.parts[0]; d.amtS = p0.amtS; d.cat = p0.cat; d.acc = p0.acc; }
-  if (d.parts && d.t !== "vir") d.parts.forEach(pt => { if (!cats(d.t).some(c => c.id === pt.cat)) pt.cat = firstCat(d.t); });
+  if (d.parts && d.t !== "vir") d.parts.forEach(pt => { if (!cats(d.t).some(c => c.id === pt.cat)) pt.cat = startCat(d.t); });
 }
 function openTx(t, kind) {
   if (t && t.t === "pret" && t.dar) { darSel = t.dar; location.hash = "daret"; return; }
   if (t && t.t === "pret") { const l = loan(t.loan); if (l) return openMove(l, t.mv, t); }
   if (!S.meta.accounts.length) { toast(L("Créez d'abord un compte dans l'onglet Comptes.")); return; }
   draft = t ? {...t, kind: "tx", amtS: plain(t.amt), amtToS: t.amtTo != null ? plain(t.amtTo) : "", autoTo: t.amtTo != null ? false : undefined, rep: "none", mode: "manual", end: "", tagsS: tagsOf(t).join(", "), catTouched: true}
-    : {kind: "tx", t: kind || "dep", amtS: "", acc: accSorted()[0].id, to: "", cat: firstCat(kind || "dep"), date: today(), time: "", note: "", amtToS: "", rep: "none", mode: "manual", end: "", tagsS: ""};
+    : {kind: "tx", t: kind || "dep", amtS: "", acc: accSorted()[0].id, to: "", cat: startCat(kind || "dep"), date: today(), time: "", note: "", amtToS: "", rep: "none", mode: "manual", end: "", tagsS: ""};
   draft.photo = null; draft.photoOld = null; draft.phKey = "";
   if (t && t.ph) { const k = phKeyOf(t); draft.phKey = k; if (PHOTOS[k]) draft.photo = draft.photoOld = PHOTOS[k];
     else IDB.get("ph-" + k).then(v => { if (v && draft && draft.phKey === k && !draft.photo) { PHOTOS[k] = v; draft.photo = draft.photoOld = v; const b = $("#ph-box"); if (b) b.innerHTML = phBox(draft); } }); }
@@ -195,7 +199,7 @@ function openTx(t, kind) {
 function openRec(r) {
   if (!S.meta.accounts.length) { toast(L("Créez d'abord un compte dans l'onglet Comptes.")); return; }
   draft = r ? {kind: "rec", id: r.id, t: r.t, amtS: plain(r.amt), acc: r.acc, to: r.to || "", cat: r.cat, date: nextOcc(r) || occ(r, r.k), note: r.note, amtToS: r.amtTo != null ? plain(r.amtTo) : "", autoTo: r.amtTo != null ? false : undefined, rep: freqKey(r), mode: r.mode, end: r.end || "", paused: !!r.paused, tagsS: tagsOf(r).join(", "), catTouched: true}
-    : {kind: "rec", t: "dep", amtS: "", acc: accSorted()[0].id, to: "", cat: firstCat("dep"), date: today(), note: "", amtToS: "", rep: "m1", mode: "manual", end: "", tagsS: ""};
+    : {kind: "rec", t: "dep", amtS: "", acc: accSorted()[0].id, to: "", cat: startCat("dep"), date: today(), note: "", amtToS: "", rep: "m1", mode: "manual", end: "", tagsS: ""};
   draft.calc = !!P.calc; renderTx();
 }
 function removeTx(id) { flowsDirty(); for (const m of Object.keys(S.months)) { const i = S.months[m].items.findIndex(x => x.id === id); if (i >= 0) { S.months[m].items.splice(i, 1); return m; } } return null; }
@@ -208,6 +212,7 @@ function saveTx() {
   readTx(); if (draft.kind !== "rec" && draft.split && draft.t !== "vir") return saveSplit(draft);
   const d = draft, isRec = d.kind === "rec", a = acc(d.acc), b = acc(d.to), amt = parseAmt(d.amtS);
   if (!(amt > 0) && !(amt < 0 && !isRec && d.t !== "vir")) return err(L("Saisissez un montant supérieur à zéro, par exemple 125,50."), "f-amt");
+  if (needCat(d.t, d.cat)) return err(L("Choisissez une catégorie."), "f-cat");
   if (!a) return err(L("Choisissez un compte."), "f-acc");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return err(L("Choisissez une date."), "f-date");
   const base0 = {t: d.t, amt, acc: d.acc, cat: "", note: d.note.trim()}, tg = parseTags(d.tagsS); if (tg.length) base0.tags = tg;
@@ -249,8 +254,8 @@ function saveTx() {
   const ba = budAlert(bud0, d.date.slice(0, 7));
   if (repOn && !sid) return toast(Lf("Récurrence créée : l'échéance du {n} est à marquer « Payée » le moment venu.", {n: longDate(d.date)}));
   if (base0.plan && !d.id) return toast(L("Dépense prévisionnelle ajoutée : marquez-la « Payée » le moment venu."));
-  /* datée dans le futur : elle n'entre dans le solde que ce jour-là (elle est déjà dans le solde prévisionnel) */
-  const fut = d.date > today() && !base0.plan ? " " + Lf("Elle comptera dans le solde le {n}.", {n: longDate(d.date)}) : "";
+  /* datée dans le futur : elle est payée, donc déjà dans le solde ; on le dit, car une dépense pas encore payée se note « prévisionnelle » */
+  const fut = d.date > today() && !base0.plan ? " " + L("Elle compte déjà dans le solde.") : "";
   toast((d.id && !repOn ? L("Opération modifiée") : repOn ? L("Opération ajoutée et répétée ") + freqLabel({unit: d.rep[0], every: +d.rep.slice(1)}).toLowerCase() + (n ? ". " + plur(n, L("échéance passée ajoutée"), L("échéances passées ajoutées")) : "") : L("Opération ajoutée")) + fut + ba);
 }
 

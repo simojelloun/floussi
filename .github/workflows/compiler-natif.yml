@@ -1,8 +1,8 @@
 # Compile les versions iPhone et Android (sans signature, rien n'est publié) quand une pull request touche à mobile/.
 # Les projets natifs sont recréés à neuf, comme avec « npm run preparer-android » et « preparer-ios ».
-# Chaque plateforme est compilée deux fois : sans la synchronisation (« npm run sans-synchro », comme la version 1.0),
-# puis avec son module (« npm run avec-synchro », NOTICE.md section 7 ter). Les deux commandes sont lancées quel que soit
-# l'état du dépôt, que le module figure ou non dans mobile/package.json.
+# Chaque plateforme est compilée deux fois : telle que publiée (sans la synchronisation), puis avec son module
+# (« npm run avec-synchro », NOTICE.md section 7 ter), pour que ce code reste prêt pour une mise à jour.
+# Sur iPhone, la version avec synchronisation est aussi compilée pour iPad (« npm run avec-ipad ») et ouverte dans un simulateur iPad.
 name: Compiler iPhone et Android
 
 on:
@@ -43,8 +43,6 @@ jobs:
       - run: npm run copier-web && npx cap add android && npm run mettre-a-jour
       - if: matrix.synchro == 'avec'
         run: npm run avec-synchro
-      - if: matrix.synchro == 'sans'
-        run: npm run sans-synchro
       - name: Vérifier que le module de synchronisation est ${{ matrix.synchro == 'avec' && 'installé' || 'absent' }}
         run: |
           n=$(grep -c "floussi-sync" android/capacitor.settings.gradle || true)
@@ -77,8 +75,6 @@ jobs:
       # iCloud s'ajoute aux autorisations créées avec le widget : mêmes commandes que sur le Mac
       - if: matrix.synchro == 'avec'
         run: gem install --user-install xcodeproj && npm run widget-ios && npm run avec-synchro
-      - if: matrix.synchro == 'sans'
-        run: npm run sans-synchro
       - name: Vérifier que le module de synchronisation est ${{ matrix.synchro == 'avec' && 'installé, iCloud réglé' || 'absent' }}
         run: |
           n=$(grep -c "floussi-sync" ios/App/CapApp-SPM/Package.swift || true)
@@ -93,5 +89,44 @@ jobs:
             [ "$n" -eq 0 ]
             ! grep -q FloussiICloud ios/App/App/Info.plist
           fi
-      - run: xcodebuild -version && xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - if: matrix.synchro == 'avec'
+        run: npm run avec-ipad
+      - name: Vérifier que l'appli est ${{ matrix.synchro == 'avec' && 'pour iPhone et iPad' || 'pour iPhone seulement' }}
+        run: |
+          grep TARGETED_DEVICE_FAMILY ios/App/App.xcodeproj/project.pbxproj | sort | uniq -c
+          plutil -lint ios/App/App/Info.plist
+          if [ "${{ matrix.synchro }}" = avec ]; then
+            ! grep TARGETED_DEVICE_FAMILY ios/App/App.xcodeproj/project.pbxproj | grep -v '"1,2"'
+            [ "$(/usr/libexec/PlistBuddy -c 'Print :UISupportedInterfaceOrientations~ipad' ios/App/App/Info.plist | grep -c UIInterfaceOrientation)" = 4 ]
+          else
+            ! grep -q '"1,2"' ios/App/App.xcodeproj/project.pbxproj
+          fi
+      - run: xcodebuild -version && xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build
         working-directory: mobile/ios/App
+      - name: Ouvrir l'appli dans un simulateur iPad
+        if: matrix.synchro == 'avec'
+        timeout-minutes: 15
+        run: |
+          app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          /usr/libexec/PlistBuddy -c 'Print :UIDeviceFamily' "$app/Info.plist"
+          id=$(xcrun simctl list devices available -j | ruby -rjson -e 'd = JSON.parse(STDIN.read)["devices"].select { |k, _| k.include?("iOS") }.values.flatten.select { |x| x["name"].start_with?("iPad") }; puts (d.find { |x| x["name"].include?("13") } || d.last)["udid"]')
+          xcrun simctl bootstatus "$id" -b
+          photo() {
+            xcrun simctl launch "$id" io.github.simojelloun.floussi -AppleLanguages "(fr)" -AppleLocale fr_FR
+            sleep 25
+            xcrun simctl spawn "$id" launchctl list | grep -q io.github.simojelloun.floussi
+            xcrun simctl io "$id" screenshot "$RUNNER_TEMP/$1.png"
+            sips -Z 1000 -s format jpeg -s formatOptions 55 "$RUNNER_TEMP/$1.png" --out "$RUNNER_TEMP/$1.jpg" > /dev/null
+            echo "=====CAPTURE $1====="; base64 -b 76 -i "$RUNNER_TEMP/$1.jpg"; echo "=====FIN====="
+            xcrun simctl terminate "$id" io.github.simojelloun.floussi
+          }
+          xcrun simctl install "$id" "$app" && photo ipad-portrait
+          # couché : la même appli, à qui on ne laisse que le paysage (simctl ne sait pas tourner l'appareil)
+          /usr/libexec/PlistBuddy -c 'Delete :UISupportedInterfaceOrientations~ipad' -c 'Add :UISupportedInterfaceOrientations~ipad array' -c 'Add :UISupportedInterfaceOrientations~ipad:0 string UIInterfaceOrientationLandscapeRight' "$app/Info.plist"
+          xcrun simctl install "$id" "$app" && photo ipad-paysage
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.synchro == 'avec'
+        with:
+          name: simulateur-ipad
+          path: ${{ runner.temp }}/ipad-*.png
+          if-no-files-found: ignore

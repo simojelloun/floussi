@@ -1,13 +1,13 @@
 // Statistiques : masquer une dépense exceptionnelle dans « Par catégorie » (camembert et classement), sans rien supprimer.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, sansErreur } = require("./aide");
+const { ouvrir, menuStats, sansErreur } = require("./aide");
 
 test("masquer puis réafficher une dépense dans le camembert", async ({ page }) => {
   await ouvrir(page);
   await page.evaluate(() => { location.hash = "stats"; statView = "cat"; catView = "pie"; statKind = "dep"; render(); });
   const avant = await page.locator(".donut #dn-1").textContent();
   const nbOps = await page.evaluate(() => allTx().length);
-  await page.click('[data-act="stat-hide"]');
+  await menuStats(page, '[data-act="stat-hide"]');
   const premier = page.locator('#sheet input[name="sh"]').first();
   const id = await premier.getAttribute("value");
   await premier.check();
@@ -19,6 +19,7 @@ test("masquer puis réafficher une dépense dans le camembert", async ({ page })
   // rien n'est supprimé, et les tuiles du haut ne changent pas
   expect(await page.evaluate(() => allTx().length)).toBe(nbOps);
   await page.click('[data-act="stat-unhide"]');
+  await page.mouse.move(0, 0); // sinon la souris survole une part du camembert, qui affiche alors son détail
   await expect(page.locator(".hide-bar")).toHaveCount(0);
   await expect(page.locator(".donut #dn-1")).toHaveText(avant);
   sansErreur(page);
@@ -27,7 +28,7 @@ test("masquer puis réafficher une dépense dans le camembert", async ({ page })
 test("en arabe, le panneau s'ouvre sans erreur", async ({ page }) => {
   await ouvrir(page, "ar");
   await page.evaluate(() => { location.hash = "stats"; statView = "cat"; catView = "pie"; render(); });
-  await page.click('[data-act="stat-hide"]');
+  await menuStats(page, '[data-act="stat-hide"]');
   await page.locator('#sheet input[name="sh"]').first().check();
   await page.click('#sheet button[type="submit"]');
   await expect(page.locator(".hide-bar")).toBeVisible();
@@ -39,7 +40,7 @@ test("masquer une catégorie entière, le temps de la visite", async ({ page }) 
   await page.evaluate(() => { location.hash = "stats"; statView = "cat"; catView = "pie"; statKind = "dep"; render(); });
   const avant = await page.locator(".donut #dn-1").textContent();
   const nbRangs = await page.locator(".rank").count();
-  await page.click('[data-act="stat-hide"]');
+  await menuStats(page, '[data-act="stat-hide"]');
   const premiere = page.locator('#sheet input[name="shc"]').first();
   const c = await premiere.getAttribute("value");
   await premiere.check();
@@ -54,6 +55,7 @@ test("masquer une catégorie entière, le temps de la visite", async ({ page }) 
   await expect(page.locator(`#sheet input[name="shc"][value="${c}"]`)).toBeChecked();
   await page.click('#sheet button[type="submit"]');
   await page.click('[data-act="stat-unhide"]');
+  await page.mouse.move(0, 0); // sinon la souris survole une part du camembert, qui affiche alors son détail
   await expect(page.locator(".hide-bar")).toHaveCount(0);
   await expect(page.locator(".donut #dn-1")).toHaveText(avant);
   await expect(page.locator(".rank")).toHaveCount(nbRangs);

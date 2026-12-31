@@ -24,7 +24,7 @@ function fsOpen(k) {
 }
 function fsClose() {
   if (!fsKey) return; const k = fsKey; fsKey = ""; render();
-  const b = $("#view").querySelector(`[data-act="fs"][data-k="${CSS.escape(k)}"]`); if (b) b.focus({preventScroll: true});
+  const b = $("#view").querySelector(`[data-act="fs"][data-k="${CSS.escape(k)}"]`); const f = b && b.offsetParent ? b : $("#stat-more"); if (f) f.focus({preventScroll: true}); /* par catégorie : la commande est dans le menu ⋯, refermé */
 }
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape" || !fsKey || !$("#wrap").hidden || !$("#pick").hidden || !$("#cal").hidden || !$("#phv").hidden) return;

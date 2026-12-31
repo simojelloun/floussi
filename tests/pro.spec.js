@@ -26,7 +26,7 @@ async function natif(page, { actif = false, expire = false, essai = true, dejaEs
   }, [actif, expire, essai, dejaEssaye, attente]);
   await jourFixe(page);
   await page.goto("/index.html");
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({lang: "fr"})); });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({ lang: "fr", tuto: 1 })); });
   await page.reload();
   await expect(page.locator("#view")).not.toBeEmpty();
   await page.waitForTimeout(600);

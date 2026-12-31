@@ -16,7 +16,7 @@ async function ouvrir(page, lang = "fr", prefs = {}) {
   page.on("pageerror", e => erreurs.push(e.message));
   await jourFixe(page);
   await page.goto("/index.html");
-  await page.evaluate(([lang, prefs, wp]) => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({lang, wp, ...prefs})); indexedDB.deleteDatabase("flousi"); }, [lang, prefs, WP]);
+  await page.evaluate(([lang, prefs, wp]) => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({lang, wp, tuto: 1, ...prefs})); indexedDB.deleteDatabase("flousi"); }, [lang, prefs, WP]);
   await page.reload();
   await expect(page.locator("#view")).not.toBeEmpty();
   page.erreurs = erreurs;
@@ -38,10 +38,20 @@ async function choisir(page, selectId, texte) {
   await page.locator("#pick [role=option]", { hasText: texte }).first().click();
 }
 
+/** Choisit la catégorie de la dépense en cours de saisie (obligatoire), ou d'une ligne répartie (liste « p-cat-0 »…). */
+async function categorie(page, id = "c-alim", liste = "f-cat") {
+  await page.evaluate(([id, liste]) => { const s = document.getElementById(liste); s.value = id; s.dispatchEvent(new Event("change", {bubbles: true})); }, [id, liste]);
+}
+
+/** Ouvre « Plus d'options » dans la saisie d'une opération (répétition, prévisionnelle, étiquettes, photo…). */
+async function plusOptions(page) { if (await page.locator("#f-more:not([open])").count()) await page.click("#f-more > summary"); }
+/** Statistiques : choisit une commande dans le menu ⋯ du graphique par catégorie. */
+async function menuStats(page, commande) { await page.click("#stat-more"); await page.click(`#stat-mm ${commande}`); }
+
 const toast = page => page.evaluate(() => { const t = document.getElementById("toast"); return t.hidden ? "" : t.textContent; });
 const sansErreur = page => expect(page.erreurs, "erreurs JavaScript").toEqual([]);
 
 /** Petite image PNG (pour la photo de ticket). */
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAHklEQVR4nGP4z8DwnwFMMDAwMDCMGpAMRg0YDAYAAHWnD/G6NkmXAAAAAElFTkSuQmCC", "base64");
 
-module.exports = { jourFixe, ouvrir, commencer, choisir, toast, sansErreur, PNG };
+module.exports = { jourFixe, ouvrir, commencer, choisir, categorie, plusOptions, menuStats, toast, sansErreur, PNG };
