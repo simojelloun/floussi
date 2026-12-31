@@ -446,16 +446,18 @@ function openAcc(a) {
     touch("meta"); closeSheet(); render(); toast(a ? L("Compte modifié") : L("Compte ajouté"));
   });
 }
-function openBudget(b) {
+/* `tout` : nouveau budget pour toutes les dépenses du mois, sans choix de catégorie ni de type */
+function openBudget(b, tout) {
   const bc = b ? b.cur : cur, per = b && b.per, k0 = per ? "p" : "m", t0 = today();
-  openSheet(head(b ? L("Modifier le budget") : L("Nouveau budget")) + `<form novalidate>
-    ${radios("bk", L("Type de budget"), [["m", L("Chaque mois")], ["p", L("Sur une période")]], k0, false)}
+  openSheet(head(b ? L("Modifier le budget") : tout ? L("Budget pour toutes les dépenses") : L("Nouveau budget")) + `<form novalidate>
+    <div ${tout ? "hidden" : ""}>${radios("bk", L("Type de budget"), [["m", L("Chaque mois")], ["p", L("Sur une période")]], k0, false)}</div>
+    ${tout ? `<p class="hint">${L("Un seul plafond pour tout ce que vous dépensez dans le mois, toutes catégories confondues.")}</p>` : ""}
     <div id="bk-p" ${per ? "" : "hidden"}>
       <label class="f"><span>${L("Nom (facultatif)")}</span><input type="text" id="f-bname" maxlength="30" value="${esc(per ? per.name : "")}" placeholder="${esc(L("Ex. : Ramadan, vacances, rentrée"))}"></label>
       <div class="f2"><div class="f"><span id="f-from-lab">${L("Du")}</span>${dateInput("f-from", per ? per.from : t0)}</div>
       <div class="f"><span id="f-to-lab">${L("Au")}</span>${dateInput("f-to", per ? per.to : addDays(t0, 29))}</div></div>
     </div>
-    <label class="f"><span>${L("Catégorie")}</span><select id="f-cat"><option value="" ${b && !b.cat ? "selected" : ""}>${L("Toutes les dépenses")}</option>${catOpts("dep", b ? b.cat : (cats("dep")[0] || {}).id)}</select></label>
+    <div ${tout ? "hidden" : ""}><label class="f"><span>${L("Catégorie")}</span><select id="f-cat"><option value="" ${tout || b && !b.cat ? "selected" : ""}>${L("Toutes les dépenses")}</option>${catOpts("dep", tout ? "" : b ? b.cat : (cats("dep")[0] || {}).id)}</select></label></div>
     <div class="f2"><label class="f"><span id="f-lim-lab">${per ? L("Plafond pour la période") : L("Plafond par mois")}</span><input type="text" inputmode="decimal" id="f-lim" value="${b ? plain(b.limit) : ""}" placeholder="0,00"></label>
     <label class="f"><span>${L("Devise")}</span><select id="f-cur">${curOpts(bc)}</select></label></div>
     <div id="bk-m" ${per ? "hidden" : ""}><label class="check switch"><input type="checkbox" id="f-carry" ${b && b.carry ? "checked" : ""}><span>${L("Reporter le reste au mois suivant")}</span></label>
@@ -472,7 +474,7 @@ function openBudget(b) {
       p = {name: $("#f-bname").value.trim(), from, to};
     }
     if (!(lim > 0)) return err(L("Saisissez un plafond supérieur à zéro."), "f-lim");
-    if (!isP && S.meta.budgets.some(x => x !== b && !x.per && x.cat === c && x.cur === k)) return err(L("Un budget existe déjà pour cette catégorie dans cette devise. Modifiez-le plutôt."), "f-cat");
+    if (!isP && S.meta.budgets.some(x => x !== b && !x.per && x.cat === c && x.cur === k)) return err(tout ? L("Un budget pour toutes les dépenses existe déjà dans cette devise.") : L("Un budget existe déjà pour cette catégorie dans cette devise. Modifiez-le plutôt."), tout ? "f-cur" : "f-cat");
     const carry = !isP && $("#f-carry").checked, o = b || {id: "b-" + uid()};
     Object.assign(o, {cat: c, cur: k, limit: lim});
     if (p) o.per = p; else delete o.per;

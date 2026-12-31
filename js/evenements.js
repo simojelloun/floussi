@@ -202,6 +202,7 @@ document.addEventListener("click", e => {
   else if (a === "merge-cat") openCatMerge(el.dataset.k, id);
   else if (a === "del-cat") { const c = cat(id); if (c) openCatDelete(c); }
   else if (a === "new-budget") { if (overLimit("bud", S.meta.budgets.length)) return; if (!cats("dep").length) return toast(L("Créez d'abord une catégorie de dépense.")); openBudget(); }
+  else if (a === "new-budget-all") { if (!overLimit("bud", S.meta.budgets.length)) openBudget(null, true); }
   else if (a === "edit-budget") openBudget(S.meta.budgets.find(b => b.id === id));
   else if (a === "del-budget") confirmSheet(L("Supprimer ce budget ?"), L("Supprimer"), () => { S.meta.budgets = S.meta.budgets.filter(b => b.id !== id); touch("meta"); render(); toastDel(L("Budget supprimé")); });
   else if (a === "new-cur") { if (!overLimit("cur", S.meta.currencies.length)) openCur(); }
