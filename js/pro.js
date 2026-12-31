@@ -4,7 +4,7 @@
    - Version installée : l'abonnement est vérifié sur le téléphone par le module
      @capgo/native-purchases (StoreKit 2 / Google Play Billing), sans serveur.
      L'état est gardé dans les préférences (P.pro) pour fonctionner hors connexion.
-   - Ce qui est Premium : outils avancés (photo du ticket, répartition, étiquettes, prévisions,
+   - Ce qui est Premium : outils avancés (saisie en une phrase, lecture et photo du ticket, répartition, étiquettes, prévisions,
      analyse détaillée, bilan PDF), au-delà de 3 comptes, 2 devises, 3 budgets et 1 daret, et personnalisation (style, couleurs, images de catégories).
      Les données déjà saisies restent toujours visibles et modifiables. */
 const PRO_IOS = "floussi_pro_annuel", PRO_AND = "floussi_pro", PRO_PLAN = "annuel", PRO_LIFE = "floussi_pro_a_vie";
@@ -14,6 +14,8 @@ const PRO_TERMS = PLATFORM === "android" ? "https://simojelloun.github.io/flouss
 const PRO_GRACE = 3 * 864e5;
 /* limites de la version gratuite (appli installée) */
 const FREE = {acc: 3, cur: 2, bud: 3, dar: 1};
+/* budgets comptés dans la limite gratuite : le budget mensuel « Toutes les dépenses » est offert en plus */
+const isBudAll = b => !b.per && !b.cat, budCount = () => S.meta.budgets.filter(b => !isBudAll(b)).length;
 /* adresse affichée aux utilisateurs qui changent de marque de téléphone ; vide : renvoi vers la politique de confidentialité */
 const SUPPORT_MAIL = "simojelloun@gmail.com";
 const NPUR = () => NP("NativePurchases");
@@ -151,7 +153,10 @@ const PRO_LIST = () => [
   [L("Comptes, devises, budgets et darets illimités"), L("Version gratuite : 3 comptes, 2 devises, 3 budgets, 1 daret.")],
   [L("Statistiques avancées"), L("Évolution du solde, mois par mois, analyse et taux d'épargne.")],
   [L("Prévisions de solde"), L("Voyez venir la fin du mois.")],
+  [L("Résumé du mois et questions"), L("Le mois en quelques phrases, et des réponses sur vos dépenses.")],
   [L("Bilan du mois en PDF"), L("À imprimer ou à partager.")],
+  [L("Lecture des tickets"), L("Montant, date et commerçant remplis depuis la photo, sur l'appareil.")],
+  [L("Saisie en une phrase"), L("« 45 dirhams de taxi hier », dite ou écrite, remplit l'opération.")],
   [L("Photo du ticket"), L("Gardez la preuve de chaque achat.")],
   [L("Répartir une dépense"), L("Une addition entre catégories, comptes et amis.")],
   [L("Étiquettes"), L("Retrouvez tout un voyage ou des travaux.")],
@@ -162,6 +167,7 @@ const PRO_GO = () => [
   ...(NP("FloussiSync") ? [["sync", "synchro", L("Synchronisation entre vos appareils"), L("Réglages, Mes données")]] : []),
   ["eye", "accueil", L("Prévisions de solde"), L("En bas de l'Accueil")],
   ["bars", "stats", L("Statistiques avancées"), L("Évolution du solde, mois par mois, analyse et taux d'épargne.")],
+  ["eye", "questions", L("Résumé du mois et questions"), L("Dans les Statistiques")],
   ["doc", "bilan", L("Bilan du mois en PDF"), L("À imprimer ou à partager.")],
   ["pal", "apparence", L("Personnalisation"), L("Style et couleurs de l'appli")]
 ];
@@ -191,7 +197,7 @@ function proGo(h) {
 }
 function proHtml(why) {
   if (isPro()) return proActiveHtml();
-  const lim = {acc: L("La version gratuite est limitée à 3 comptes."), cur: L("La version gratuite est limitée à 2 devises."), bud: L("La version gratuite est limitée à 3 budgets."), dar: L("La version gratuite est limitée à 1 daret.")}[why];
+  const lim = {acc: L("La version gratuite est limitée à 3 comptes."), cur: L("La version gratuite est limitée à 2 devises."), bud: L("La version gratuite est limitée à 3 budgets, en plus du budget pour toutes les dépenses."), dar: L("La version gratuite est limitée à 1 daret.")}[why];
   const store = PLATFORM === "android" ? "Google Play" : "Apple";
   return head("CozyMoney Premium") + `<div class="pro-sheet">
     ${lim ? `<p class="pro-why">${lim}</p>` : ""}<div class="pro-hero"><p class="pro-h">${L("Voyez venir la fin du mois")}</p><p class="pro-lead">${L("CozyMoney reste gratuit. Premium ajoute les outils avancés et la personnalisation.")}</p></div>

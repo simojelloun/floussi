@@ -27,8 +27,10 @@
     "@capacitor/local-notifications": "^8.3.2",
     "@capacitor/share": "^8.0.3",
     "@capgo/capacitor-native-biometric": "^8.9.3",
+    "@capgo/capacitor-speech-recognition": "^8.6.0",
     "@capgo/native-purchases": "^8.9.17",
-    "floussi-sync": "file:plugins/floussi-sync"
+    "floussi-sync": "file:plugins/floussi-sync",
+    "floussi-ticket": "file:plugins/floussi-ticket"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",

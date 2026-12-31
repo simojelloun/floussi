@@ -41,7 +41,7 @@ const TPL = () => S.meta.templates || (S.meta.templates = []);
 const tplLabel = tp => tp.name || tp.note || (tp.t === "vir" ? L("Virement") : catName(tp.cat));
 function tplAmt(tp) { const a = acc(tp.acc); return tp.amt ? (tp.t === "rev" ? "+" : tp.t === "dep" ? "−" : "") + fmt(tp.amt, a ? a.cur : base()) : ""; }
 function tplApply(tp) {
-  const d = draft; d.t = tp.t; if (acc(tp.acc)) d.acc = tp.acc; d.cat = cat(tp.cat) ? tp.cat : startCat(tp.t); d.note = tp.note || ""; d.amtS = tp.amt ? plain(tp.amt) : "";
+  const d = draft; d.t = tp.t; if (acc(tp.acc)) d.acc = tp.acc; d.cat = cat(tp.cat) ? tp.cat : ""; d.note = tp.note || ""; d.amtS = tp.amt ? plain(tp.amt) : "";
   d.tagsS = (tp.tags || []).join(", "); d.catTouched = !!d.cat; if (tp.t === "vir" && acc(tp.to)) d.to = tp.to; d.autoTo = undefined; d.split = false;
 }
 function tplChips(act) {
@@ -467,7 +467,7 @@ const banner = () => demo ? `<div class="banner" role="note"><span><b>${L("Ce so
 
 /* Opérations récurrentes : ce qui reste à payer, avec la même ligne que sur l'Accueil */
 function pendingBlock() {
-  const pl = pendingRecs(); if (!pl.length) return "";
+  const pl = pendingRecs().filter(x => recOn(x.r)); if (!pl.length) return "";
   return `<section class="dues" aria-labelledby="pend-t"><div class="sec-h"><h2 id="pend-t">${L("À payer")}</h2></div>
     <div class="card"><ul class="rows">${pl.map(({r, ds}) => dueRow(recDue(r, ds[0].date, ds.length))).join("")}</ul></div></section>`;
 }
@@ -648,7 +648,7 @@ addEventListener("resize", () => { const tr = document.querySelector("#view .car
 
 /* Accueil : un seul bandeau à la fois. D'abord ce qui protège les données ou lance l'appli, puis ce qui se ferme d'un geste
    (fin de mois, résumé de l'année), enfin le rappel de sauvegarde qui revient chaque jour. */
-const oneBanner = () => demo || (!allTx().length && firstSteps()) ? "" : installBlock() || (firstSteps() ? "" : eomCard() || yrBanner() || dailyBlock());
+const oneBanner = () => demo || (!allTx().length && firstSteps()) ? "" : installBlock() || (firstSteps() ? "" : eomCard() || eomRead() || yrBanner() || dailyBlock());
 /* Premiers pas : trois étapes pour qui vient de commencer. La carte disparaît une fois tout fait, après une dizaine d'opérations, ou avec « Masquer ». */
 function firstSteps() {
   if (demo || P.stepsOff) return "";
@@ -961,15 +961,42 @@ function insights2(F, f, dc) {
     ${(() => { const tt = tagTotals(range.from, range.to, F); if (!tt.length) return ""; const mx = Math.max(1, ...tt.map(x => x[1].dep)); return `<!--s:tags--><h2 class="sec-h">${L("Par étiquette")}</h2><div class="card"><ul class="rows">${tt.slice(0, 8).map(([g, x]) => bar("", "#" + g, plur(x.n, L("opération"), L("opérations")), x.dep, mx, "var(--s1)")).join("")}</ul></div>`; })()}
     ${revs.length ? `<!--s:revs--><h2 class="sec-h">${L("Sources de revenus")}</h2><div class="card"><ul class="rows">${revs.map(([c, x]) => bar(chipHtml(cat(c)), catName(c), Math.round(x / Math.max(1, f.rev) * 100) + " %", x, rmax, esc(cat(c)?.color || "var(--s1)"))).join("")}</ul></div>` : ""}`;
 }
+/* Opérations récurrentes : filtre par compte. Seuls les comptes qui ont une récurrence sont proposés, et le filtre n'apparaît qu'à partir de deux ;
+   un virement récurrent se trouve sous ses deux comptes. */
+let recAcc = "";
+const recOn = r => !recAcc || r.acc === recAcc || (r.t === "vir" && r.to === recAcc);
+const recAccs = () => { const ids = new Set(S.meta.recurring.flatMap(r => r.t === "vir" ? [r.acc, r.to] : [r.acc])); return accSorted().filter(a => ids.has(a.id)); };
+const recList = () => S.meta.recurring.filter(recOn);
+/* Total des récurrences affichées, ramené au mois (une dépense annuelle compte pour un douzième), dans la devise des comptes concernés ou, s'il y en a
+   plusieurs, dans la devise de référence. Ni les virements (l'argent reste à vous), ni ce qui est en pause ou terminé. */
+const perMonth = r => ({d: 365.25 / 12, w: 365.25 / 84, m: 1, y: 1 / 12})[r.unit] / r.every;
+function recTotals(list) {
+  const on = list.filter(r => !r.paused && acc(r.acc) && nextOcc(r) && !(r.end && r.end < today())), l = on.filter(r => r.t !== "vir");
+  const curs = [...new Set(l.map(r => acc(r.acc).cur))], dc = curs.length === 1 ? curs[0] : base();
+  const sum = t => Math.round(l.filter(r => r.t === t).reduce((s, r) => s + conv(r.amt, acc(r.acc).cur, dc) * perMonth(r), 0));
+  return {n: l.length, dep: sum("dep"), rev: sum("rev"), cur: dc, mixed: curs.length > 1, scaled: l.some(r => perMonth(r) !== 1), vir: on.length > l.length, paused: list.some(r => r.paused)};
+}
+/* à droite du titre de la liste : le total ; dessous, le détail s'il mêle dépenses et revenus ; sous la liste, ce qui est compté ou non */
+function recTotalParts(list) {
+  const x = recTotals(list); if (!x.n) return {tot: "", det: "", notes: ""};
+  const net = x.rev - x.dep, amt = v => (v < 0 ? "−" : "+") + fmt(Math.abs(v), x.cur);
+  const notes = [x.scaled ? L("Les autres fréquences sont ramenées au mois : une opération annuelle compte pour un douzième.") : "", x.vir ? L("Les virements ne sont pas comptés.") : "", x.paused ? L("Les récurrences en pause ne sont pas comptées.") : "",
+    x.mixed ? L("Montants convertis en") + " " + esc(plural(x.cur)) + " " + L("au cours enregistré dans les Réglages.") : ""].filter(Boolean);
+  return {tot: `<span class="rec-tot" id="rec-tot"><small>${L("Total par mois")}</small> <b class="num ${net < 0 ? "neg" : "pos"}">${amt(net)}</b></span>`,
+    det: x.dep && x.rev ? `<p class="hint rec-det" id="rec-det"><span>${L("Dépenses")} <bdi class="num">${amt(-x.dep)}</bdi></span><span>${L("Revenus")} <bdi class="num">${amt(x.rev)}</bdi></span></p>` : "",
+    notes: notes.length ? `<p class="hint" id="rec-notes">${notes.join(" ")}</p>` : ""};
+}
 function vRecurrentes() {
-  const list = S.meta.recurring.slice().sort((a, b) => (nextOcc(a) || "9").localeCompare(nextOcc(b) || "9"));
-  return backLink("operations") + pendingBlock() +
-    `<h2 class="sec-h">${L("Toutes les récurrences")}</h2>
+  const accs = recAccs(); if (accs.length < 2 || !accs.some(a => a.id === recAcc)) recAcc = "";
+  const list = recList().sort((a, b) => (nextOcc(a) || "9").localeCompare(nextOcc(b) || "9")), T = recTotalParts(list);
+  return backLink("operations") +
+    (accs.length > 1 ? `<div class="filters opf"><label class="f accsel${recAcc ? " on" : ""}"><span class="sr">${L("Filtrer par compte")}</span><select id="rec-acc"><option value="">${L("Tous les comptes")}</option>${accOpts(recAcc, accs)}</select></label></div>` : "") + pendingBlock() +
+    `<div class="sec-h rec-h"><h2>${recAcc ? plur(list.length, L("récurrence"), L("récurrences")) : L("Toutes les récurrences")}</h2>${T.tot}</div>${T.det}
     <ul class="card rows">${list.length ? list.map(r => {
       const nx = nextOcc(r), st = r.paused ? L("En pause") : !nx ? L("Terminée") : L("Prochaine le ") + dm(nx), md = r.mode === "auto" ? L("automatique") : L("à marquer payée");
       const sr = `${recTitle(r)}, ${recSign(r).replace("−", L("moins") + " ")}, ${freqLabel(r).toLowerCase()}, ${md}. ${r.paused ? L("En pause") : !nx ? L("Terminée") : L("Prochaine échéance le ") + longDate(nx)}${L(". Modifier")}`;
       return `<li><button type="button" class="row" data-act="edit-rec" data-id="${esc(r.id)}" aria-label="${esc(sr)}">${r.t === "vir" ? chipHtml(null, "⇄") : chipHtml(cat(r.cat))}<span class="t"><b>${esc(recTitle(r))}</b><small>${esc(freqLabel(r))} · ${md} · ${esc(st)}</small></span><span class="amt ${r.t}">${esc(recSign(r))}</span></button></li>`;
-    }).join("") : `<li class="empty">${L("Aucune opération récurrente. Loyer, salaire, abonnements : créez-les ici ou cochez « Répéter » en saisissant une opération.")}</li>`}</ul>
+    }).join("") : `<li class="empty">${L("Aucune opération récurrente. Loyer, salaire, abonnements : créez-les ici ou cochez « Répéter » en saisissant une opération.")}</li>`}</ul>${T.notes}
     ${addBtn("new-rec", L("Nouvelle opération récurrente"), !list.length)}
     ${how(`${L("Une échéance n'est comptée dans vos dépenses ou revenus que lorsque vous la marquez « Payée » : depuis l'Accueil, le calendrier des opérations ou cet écran. Vous pouvez la remettre « impayée » à tout moment. Le mode automatique, à choisir exprès, sert aux prélèvements : l'échéance est alors enregistrée d'elle-même le jour venu.")}`)}`;
 }
@@ -984,19 +1011,28 @@ function budRow(b, s) {
   const sr = `${n}${p ? ", " + sub : ""}${c && !c.parent && kids(c.id).length ? L(", sous-catégories comprises") : ""} : ${say(s.spent, b.cur)}${L(" dépensés sur ")}${say(s.lim, b.cur)}, ${Math.round(s.r * 100)} %. ${label}. ${rest >= 0 ? L("Reste ") + say(rest, b.cur) : L("Dépassement de ") + say(-rest, b.cur)}${s.carry > 0 ? ". " + L("Report du mois précédent : ") + say(s.carry, b.cur) : ""}${L(". Modifier")}`;
   return `<li><button type="button" class="budget${p ? " per" : ""}" data-act="edit-budget" data-id="${esc(b.id)}" aria-label="${esc(sr)}"><span class="h"><b>${esc(n)}${b.carry && !p ? ` <span class="bud-carry" aria-hidden="true" title="${esc(L("Report du reste activé"))}">↪</span>` : ""}</b>${cls || pst ? `<span class="state ${cls}">${label}</span>` : `<span class="amt"><small class="rst">${L("Reste")}</small> ${fmtB(rest, b.cur)}</span>`}</span>${extra.length ? `<small class="bud-x">${extra.map(x => `<span>${esc(x)}</span>`).join("")}</small>` : ""}<span class="track"><i class="${cls}" style="width:${Math.min(100, s.r * 100)}%"></i></span><small><span class="phr">${fmtB(s.spent, b.cur)}${L(" sur ")}${fmtB(s.lim, b.cur)}</span><span class="phr">${cls || pst ? (rest >= 0 ? L("Reste ") + fmtB(rest, b.cur) : L("Dépassement de ") + fmtB(-rest, b.cur)) : `<bdi class="num">${Math.round(s.r * 100)} %</bdi>`}</span></small></button></li>`;
 }
+/* carte du haut : le budget « Toutes les dépenses » du mois et la part déjà répartie entre les catégories, ou l'invitation à le fixer.
+   Une sous-catégorie dont la catégorie principale a son propre budget n'est pas comptée deux fois. */
+function budAll(glob, list) {
+  if (!glob.length) return `<ul class="card rows"><li><button type="button" class="row" data-act="new-budget-all">${chipHtml(null, "＋")}<span class="t bud-all"><b>${L("Budget pour toutes les dépenses")}</b><small>${L("Un seul plafond pour tout le mois")}</small></span><span class="chev" aria-hidden="true">›</span></button></li></ul>`;
+  const has = new Set(list.map(b => b.cat)), lim = budgetState(glob[0], month).lim;
+  const part = list.reduce((s, b) => { const c = cat(b.cat); return c && c.parent && has.has(c.parent) ? s : s + budgetState(b, month).lim; }, 0);
+  return `<ul class="card rows">${glob.map(b => budRow(b, budgetState(b, month))).join("")}</ul>` +
+    (part ? `<p class="hint bud-part">${part > lim ? Lf("Vos budgets par catégorie dépassent ce plafond de {n}.", {n: fmtB(part - lim, cur)}) : Lf("Réparti entre les catégories : {n}. Reste à répartir : {r}.", {n: fmtB(part, cur), r: fmtB(lim - part, cur)})}</p>` : "");
+}
 function vBudgets() {
   const list0 = [...new Set([...usedCurs(), ...S.meta.budgets.map(b => b.cur)])];
   if (!list0.includes(cur)) cur = list0.includes(base()) ? base() : list0[0];
-  const all = S.meta.budgets.filter(b => b.cur === cur), list = all.filter(b => !b.per), now = today();
+  const all = S.meta.budgets.filter(b => b.cur === cur), glob = all.filter(b => !b.per && !b.cat), list = all.filter(b => !b.per && b.cat), now = today();
   const rank = b => now < b.per.from ? 1 : now > b.per.to ? 2 : 0;
   const pers = all.filter(b => b.per).sort((x, y) => rank(x) - rank(y) || (rank(x) === 2 ? y.per.to.localeCompare(x.per.to) : x.per.from.localeCompare(y.per.from)));
   const st = list.map(b => budgetState(b, month)), tot = st.reduce((s, x) => s + x.lim, 0), sp = st.reduce((s, x) => s + x.spent, 0);
-  return cols((S.meta.budgets.length ? `<div class="bar-line">${monthSwitch()}${curSeg(list0)}</div>` : "") +
-    (list.length ? `<div class="card"><div class="budget" style="padding:0;border:0"><div class="h"><h2 style="margin:0;font-size:15px">${L("Total des budgets")}</h2>${tot - sp >= 0 ? `<span class="amt"><small class="rst">${L("Reste")}</small> ${fmtB(tot - sp, cur)}</span>` : `<span class="state crit">${L("Dépassé")}</span>`}</div><div class="track" aria-hidden="true"><i class="${sp > tot ? "crit" : sp >= .8 * tot ? "warn" : ""}" style="width:${Math.min(100, tot ? sp / tot * 100 : 0)}%"></i></div><small><span class="phr">${fmtB(sp, cur)}${L(" sur ")}${fmtB(tot, cur)}</span><span class="phr">${tot - sp >= 0 ? `<bdi class="num">${tot ? Math.round(sp / tot * 100) : 0} %</bdi>` : L("Dépassement de ") + fmtB(sp - tot, cur)}</span></small></div></div>` : "") +
-    (list.length || !pers.length ? `<h2 class="sr">${L("Budgets par catégorie")}</h2><ul class="card rows">${list.length ? list.map((b, i) => budRow(b, st[i])).join("") : `<li class="empty">${Lf("Aucun budget en {n}. Fixez un plafond mensuel par catégorie pour être averti avant de le dépasser.", {n: esc(plural(cur))})}</li>`}</ul>` : "") +
+  return cols((S.meta.budgets.length ? `<div class="bar-line">${monthSwitch()}${curSeg(list0)}</div>` : "") + budAll(glob, list) +
+    (list.length && !glob.length ? `<div class="card"><div class="budget" style="padding:0;border:0"><div class="h"><h2 style="margin:0;font-size:15px">${L("Total des budgets")}</h2>${tot - sp >= 0 ? `<span class="amt"><small class="rst">${L("Reste")}</small> ${fmtB(tot - sp, cur)}</span>` : `<span class="state crit">${L("Dépassé")}</span>`}</div><div class="track" aria-hidden="true"><i class="${sp > tot ? "crit" : sp >= .8 * tot ? "warn" : ""}" style="width:${Math.min(100, tot ? sp / tot * 100 : 0)}%"></i></div><small><span class="phr">${fmtB(sp, cur)}${L(" sur ")}${fmtB(tot, cur)}</span><span class="phr">${tot - sp >= 0 ? `<bdi class="num">${tot ? Math.round(sp / tot * 100) : 0} %</bdi>` : L("Dépassement de ") + fmtB(sp - tot, cur)}</span></small></div></div>` : "") +
+    (list.length || !pers.length && !glob.length ? `<h2 class="${glob.length ? "sec-h" : "sr"}">${L("Budgets par catégorie")}</h2><ul class="card rows">${list.length ? list.map((b, i) => budRow(b, st[i])).join("") : `<li class="empty">${Lf("Aucun budget en {n}. Fixez un plafond mensuel par catégorie pour être averti avant de le dépasser.", {n: esc(plural(cur))})}</li>`}</ul>` : "") +
     (pers.length ? `<h2 class="sec-h">${L("Budgets sur une période")}</h2><ul class="card rows">${pers.map(b => budRow(b, budgetState(b, month))).join("")}</ul>` : "") +
-    `${proLimit(addBtn("new-budget", L("Nouveau budget"), !S.meta.budgets.length), "＋ " + L("Nouveau budget"), "bud", S.meta.budgets.length, FREE.bud, L("budget"), L("budgets"))}
-    ${how(`${L("Le budget d'une catégorie principale compte aussi les dépenses de ses sous-catégories.")} ${L("Un budget peut reporter au mois suivant ce qui n'a pas été dépensé, ou couvrir une période précise : Ramadan, vacances, rentrée.")}`)}`, goalSection());
+    `${proLimit(addBtn("new-budget", L("Nouveau budget"), !S.meta.budgets.length), "＋ " + L("Nouveau budget"), "bud", budCount(), FREE.bud, L("budget"), L("budgets"))}
+    ${how(`${L("Le budget « Toutes les dépenses » compte tout ce que vous dépensez dans le mois, même dans les catégories sans budget.")} ${L("Le budget d'une catégorie principale compte aussi les dépenses de ses sous-catégories.")} ${L("Un budget peut reporter au mois suivant ce qui n'a pas été dépensé, ou couvrir une période précise : Ramadan, vacances, rentrée.")}`)}`, goalSection());
 }
 
 /* ---------- prêts ---------- */
@@ -1277,7 +1313,7 @@ function vStats() {
   const al = statAccLabel(F);
   return cols(`<div class="bar-line"><button type="button" class="period" data-act="period" aria-label="${esc(presetLabel() + L(", du ") + longDate(range.from) + L(" au ") + longDate(range.to) + L(". Changer"))}"><b>${esc(presetLabel())}</b><small>${esc(rangeShort(range.from, range.to))}</small><span aria-hidden="true">${CHEV}</span></button>
       <button type="button" class="period" data-act="stat-accs" aria-label="${esc(al + L(". Changer"))}"><b>${esc(al)}</b><small>${plur(F.ids.length, L("compte"), L("comptes"))} · ${esc(sym(dc))}</small><span aria-hidden="true">${CHEV}</span></button></div>
-    <h2 class="sr">${L("Résumé de la période, en ")}${esc(word)}</h2>${statCarousel(F, f, dc, isFissa() ? fisSave(F, f, dc, rate) : tiles)}`,
+    <h2 class="sr">${L("Résumé de la période, en ")}${esc(word)}</h2>${statCarousel(F, f, dc, isFissa() ? fisSave(F, f, dc, rate) : tiles)}${askEntry()}`,
     `<div class="stat-v"><div class="seg wide" role="group" aria-label="${L("Vue")}">${V.map(([k, l]) => `<button type="button" data-act="statview" data-v="${k}" aria-pressed="${statView === k}">${l}</button>`).join("")}</div>${statView === "cat" ? statMore(catT, sp.length, Object.keys(f.byTop[statKind]).length && !statHide.size && !statHideCat.size) : ""}</div>
     ${body}
     ${conv1 ? `<p class="hint">${L("Montants convertis en")} ${esc(word)} ${L("au cours enregistré dans les Réglages.")}</p>` : ""}`);

@@ -59,6 +59,7 @@ document.addEventListener("click", e => {
   else if (a === "due-x") { dueOpen = dueOpen === el.dataset.k ? "" : el.dataset.k; render(); }
   else if (a === "op-search") { const on = !(opSearch || query.trim() || opTag); opSearch = on; if (!on) { query = ""; opTag = ""; } render(); const t = on ? $("#q") : $("#view").querySelector('[data-act="op-search"]'); if (t) t.focus(); if (!on) announce(plur(opsList().length, L("opération"), L("opérations"))); }
   else if (a === "op-tag") { opTag = opTag === el.dataset.v ? "" : el.dataset.v; render(); announce(opTag ? "#" + opTag + ", " + plur(opsList().length, L("opération"), L("opérations")) : L("Toutes les étiquettes")); }
+  else if (a === "tk-amt") tkAmt(+el.dataset.v);
   else if (a === "ph-view") openPhoto(draft && draft.photo);
   else if (a === "phv-close") closePhoto();
   else if (a === "ph-del") { if (!draft) return; draft.photo = null; $("#ph-box").innerHTML = phBox(draft); $("#f-photo").focus(); announce(L("Photo retirée. Elle sera supprimée à l'enregistrement.")); }
@@ -135,6 +136,9 @@ document.addEventListener("click", e => {
   else if (a === "neg") { const inp = document.getElementById(el.dataset.for); if (inp) { const x = inp.value.trim().replace(/^−/, "-"); inp.value = x.startsWith("-") ? x.slice(1) : "-" + x; inp.dispatchEvent(new Event("input", {bubbles: true})); inp.focus(); announce(inp.value.startsWith("-") ? L("Montant négatif") : L("Montant positif")); } }
   else if (a === "calc") { readTx(); draft.calc = P.calc = !draft.calc; savePrefs(); renderTx("f-calc"); announce(draft.calc ? L("Calculette ouverte") : L("Calculette fermée")); }
   else if (a === "calc-k") calcKey(el.dataset.k);
+  else if (a === "dit") ditToggle();
+  else if (a === "dit-go") ditApply();
+  else if (a === "dit-mic") ditMic();
   else if (a === "part-add") { readTx(); const l = draft.parts[draft.parts.length - 1]; draft.parts.push({amtS: "", cat: l.cat, acc: l.acc}); renderTx("p-amt-" + (draft.parts.length - 1)); }
   else if (a === "part-del") { readTx(); draft.parts.splice(+el.dataset.i, 1); renderTx("p-amt-0"); }
   else if (a === "preset") { const pp = el.dataset.p; if (periodTarget === "ops") { opPreset = pp; opRange = presetRange(pp); } else setPreset(pp); closeSheet(); render(); announce(L("Période : ") + (PRESETS.find(x => x[0] === pp) || [0, ""])[1]); }
@@ -151,6 +155,8 @@ document.addEventListener("click", e => {
   else if (a === "cat-fold") { const o = catShut(id); catFold([id], o); render(); announce(catName(id) + " : " + (o ? L("sous-catégories affichées") : L("sous-catégories masquées"))); }
   else if (a === "cat-fold-all") { const o = el.dataset.v === "open"; catFold(cats(catKind).filter(c => !c.parent && kids(c.id).length).map(c => c.id), o); render(); $("#view").querySelector('[data-act="cat-fold-all"]').focus({preventScroll: true}); announce(o ? L("sous-catégories affichées") : L("sous-catégories masquées")); }
   else if (a === "cat-fav") { const c = cat(id); if (!c) return; if (c.fav) delete c.fav; else c.fav = true; touch("meta"); render(); toast(c.fav ? Lf("{n} : ajoutée aux favorites", {n: c.name}) : Lf("{n} : retirée des favorites", {n: c.name})); }
+  else if (a.startsWith("ask-")) askAction(a, el);
+  else if (a.startsWith("sm-")) smAction(a, el);
   else if (a === "cat-ops") catOps(id);
   else if (a === "cat-ops-end") { catOpsEnd(); render(); $("#title").focus(); announce(plur(opsList().length, L("opération"), L("opérations"))); }
   else if (a === "op-more") { const n = opMax; opMax += 300; render(); const r = $("#tx-list").querySelectorAll("[data-act=edit-tx]")[n]; if (r) r.focus({preventScroll: true}); }
@@ -201,7 +207,8 @@ document.addEventListener("click", e => {
   else if (a === "sim-cat") openCatSim(el.dataset.k);
   else if (a === "merge-cat") openCatMerge(el.dataset.k, id);
   else if (a === "del-cat") { const c = cat(id); if (c) openCatDelete(c); }
-  else if (a === "new-budget") { if (overLimit("bud", S.meta.budgets.length)) return; if (!cats("dep").length) return toast(L("Créez d'abord une catégorie de dépense.")); openBudget(); }
+  else if (a === "new-budget") { if (overLimit("bud", budCount())) return; if (!cats("dep").length) return toast(L("Créez d'abord une catégorie de dépense.")); openBudget(); }
+  else if (a === "new-budget-all") openBudget(null, true);
   else if (a === "edit-budget") openBudget(S.meta.budgets.find(b => b.id === id));
   else if (a === "del-budget") confirmSheet(L("Supprimer ce budget ?"), L("Supprimer"), () => { S.meta.budgets = S.meta.budgets.filter(b => b.id !== id); touch("meta"); render(); toastDel(L("Budget supprimé")); });
   else if (a === "new-cur") { if (!overLimit("cur", S.meta.currencies.length)) openCur(); }
@@ -233,7 +240,7 @@ document.addEventListener("click", e => {
   });
 });
 document.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.fold; if (!k) return; P.fold = P.fold || {}; P.fold[k] = e.target.open; savePrefs(); }, true);
-document.addEventListener("submit", e => { e.preventDefault(); if (onSubmit) onSubmit(); });
+document.addEventListener("submit", e => { e.preventDefault(); if (e.target.id === "q-form") return askRun($("#q-in").value, true); if (onSubmit) onSubmit(); });
 document.addEventListener("change", async e => {
   const id = e.target.id, nm = e.target.name;
   if (draft && (id === "f-split" || nm === "t" || nm === "mode" || id === "f-acc" || id === "f-to" || id === "f-rep" || id === "f-plan" || id === "f-repeat")) { readTx(); renderTx(id || (nm && document.querySelector(`input[name="${nm}"]:checked`)?.id)); return; }
@@ -248,11 +255,13 @@ document.addEventListener("change", async e => {
   if (id === "yr-hide") { yrHide = e.target.checked; render(); const b = $("#yr-hide"); if (b) b.focus(); announce(yrHide ? L("Montants cachés") : L("Montants affichés")); return; }
   if (id === "cat-az") { P.catMan = !e.target.checked; savePrefs(); render(); return; }
   if (id === "q-all") { searchAll = e.target.checked; render(); announce(plur(opsList().length, L("résultat"), L("résultats"))); return; }
+  if ((id === "f-ticket" || id === "f-ticket2") && e.target.files[0] && draft) { tkFile(e.target.files[0]); return; }
   if (id === "f-photo" && e.target.files[0] && draft) {
     try { readTx(); draft.photo = await toPhoto(e.target.files[0]); $("#ph-box").innerHTML = phBox(draft); const b = $("#sheet").querySelector(".ph-thumb"); if (b) b.focus(); announce(L("Photo ajoutée")); }
     catch (x) { err(L("Cette image n'a pas pu être lue. Essayez une photo au format JPEG ou PNG.")); }
     return;
   }
+  if (id === "rec-acc") { recAcc = e.target.value; render(); announce(plur(recList().length, L("récurrence"), L("récurrences"))); return; }
   if (id === "op-acc") { opAcc = e.target.value; render(); announce(plur(opsList().length, L("opération"), L("opérations"))); return; }
   if (draft && /^p-(acc|cat)-/.test(id || "")) { readTx(); if (/^p-acc-/.test(id)) return renderTx(id); const pt = $("#p-total"); if (pt) pt.textContent = splitTotal(draft); return; }
   if (id === "ops-day") { dayFilter = e.target.value; if (dayFilter) month = dayFilter.slice(0, 7); render(); const n = opsList().length; announce(n ? plur(n, L("opération"), L("opérations")) : L("Aucune opération")); return; }

@@ -20,6 +20,9 @@ Si la mémoire de l'appli est perdue, CozyMoney relit automatiquement son fichie
 
 Face ID, Touch ID et l'empreinte digitale fonctionnent dans la version installée grâce au module `@capgo/capacitor-native-biometric` (licence MPL-2.0, utilisé sans modification). Le téléphone fait lui-même la vérification : CozyMoney ne reçoit que « reconnu » ou « non reconnu ». Les autorisations nécessaires (texte Face ID sur iPhone, permission « biométrie » sur Android) sont ajoutées automatiquement par `scripts/configurer-natif.mjs`.
 
+
+Opération dictée : module `@capgo/capacitor-speech-recognition` (licence MPL-2.0, utilisé sans modification ; version 8 pour Capacitor 8). La reconnaissance sur l'appareil est toujours exigée ; à essayer sur un vrai téléphone, y compris en mode avion.
+
 ## Avant tout : deux choix définitifs
 
 Ouvrez `capacitor.config.json` :
@@ -118,7 +121,7 @@ Par défaut, l'appli est déclarée pour iPhone : un iPad l'ouvre au format iPho
 ## 7. CozyMoney Premium (abonnement)
 
 La version web est limitée comme la version gratuite (Premium ne s'y achète pas ; seul votre code d'accès personnel l'y active). Dans les applis App Store et Google Play, le téléchargement est gratuit et **CozyMoney Premium** (abonnement annuel) débloque :
-comptes, devises, budgets et darets illimités (version gratuite : 3 comptes, 2 devises, 3 budgets, 1 daret), statistiques avancées (évolution du solde, par mois, analyse), photo du ticket, répartition d'une dépense, étiquettes, prévisions de solde, bilan PDF, styles « verre liquide », « Majorelle » et « Ramadan », couleurs et images de catégories.
+comptes, devises, budgets et darets illimités (version gratuite : 3 comptes, 2 devises, 3 budgets en plus du budget pour toutes les dépenses, 1 daret), statistiques avancées (évolution du solde, par mois, analyse), lecture et photo du ticket, répartition d'une dépense, étiquettes, prévisions de solde, bilan PDF, styles « verre liquide », « Majorelle » et « Ramadan », couleurs et images de catégories.
 Restent gratuits : opérations illimitées, catégories, statistiques par catégorie, récurrentes, prêts et dettes, une daret, zakat, import CSV, code et Face ID, sauvegardes. Une nouvelle installation gratuite démarre avec 3 comptes et 2 devises. Les données déjà saisies (par exemple après la fin d'un abonnement ou la restauration d'une sauvegarde) restent toujours visibles et utilisables ; seuls les ajouts au-delà des limites sont bloqués.
 
 L'achat passe par le module `@capgo/native-purchases` (licence MPL-2.0, utilisé sans modification) : StoreKit 2 sur iPhone, Google Play Billing sur Android. Pas de serveur : l'abonnement est vérifié sur le téléphone, et l'état est gardé pour fonctionner hors connexion (3 jours de tolérance après l'échéance).
@@ -286,6 +289,7 @@ Lisez `PUBLICATION.md` (même dossier) : liste de contrôle, réponses aux formu
 - `assets/` : icône et écran de démarrage, déclinés automatiquement dans toutes les tailles.
 - `scripts/configurer-natif.mjs` : réglages Android et iPhone ajoutés après la création des projets.
 - `scripts/copier-web.mjs` : copie de l'appli web dans `www/`.
+- `plugins/floussi-ticket/` : lecture du texte des tickets avec Vision, le moteur d'Apple (iPhone seulement ; ailleurs, `js/lecteur/`). `essai/` le vérifie sur un Mac avec les tickets fictifs de `tests/tickets/`.
 - `plugins/floussi-sync/` : module de synchronisation (Swift et Java). `scripts/synchro-ios.mjs` : autorisation iCloud. `scripts/ipad-ios.mjs` : version iPad.
 - `natif/` et `WIDGET.md` : widget de l'écran d'accueil (code Android et iPhone, mis en place par `configurer-natif.mjs`).
 - `capacitor.config.json`, `package.json` : configuration.

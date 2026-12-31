@@ -44,9 +44,13 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 | `import-csv.js` | import de relevés |
 | `money-pro.js` | import de l'export CSV de Money Pro, reconnu à la forme de ses colonnes (les titres changent avec la langue) ; sens et solde de départ déduits du type et du solde |
 | `propositions.js` | catégorie proposée d'après les libellés déjà saisis (saisie et import) |
+| `ticket.js` | remplir une dépense depuis la photo d'un ticket : lecture sur l'appareil (Vision sur iPhone par `mobile/plugins/floussi-ticket`, sinon Tesseract dans `js/lecteur/`, chargé au premier ticket), recherche du total, de la date et du commerçant (`ticketParse`), préremplissage |
+| `dictee.js` | opération saisie en une phrase, écrite ou dictée (« 45 dirhams de taxi hier ») : montant, devise, date, compte, catégorie et note, en 4 langues mélangées ; micro seulement si le téléphone reconnaît la voix lui-même (`useOnDeviceRecognition` obligatoire, ne jamais l'enlever). Une phrase mal comprise : l'ajouter à `tests/dictee.spec.js`, puis corriger les listes de mots |
 | `sauvegarde.js` | sauvegarde, restauration, export |
 | `zoom.js` | zoom des graphiques |
 | `plein-ecran.js` | graphiques en plein écran |
+| `questions.js` | questions en une phrase (« combien en restaurants depuis le Ramadan ? ») : mots, périodes, catégories, comptes et libellés reconnus par des règles en 4 langues (`qParse`), puis calcul (`qAnswer`). Un mot incompris est toujours signalé. Ajouter une tournure = compléter les listes, puis un cas dans `tests/questions.spec.js` |
+| `resume.js` | écran « Résumé et questions » : le mois en phrases et où économiser (`monthSummary`), carte de l'Accueil en début de mois (`eomRead`) ; Premium, réglé par `ASK_PRO` |
 | `routes.js` | table des écrans (`#accueil` → `vAccueil`) |
 | `evenements.js` | clics, saisies, clavier (`data-act="…"`) |
 | `gestes.js` | balayer pour supprimer, glisser pour trier |

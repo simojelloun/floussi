@@ -13,7 +13,7 @@ function openSheet(html, submit, focusSel) {
 function closeSheet() {
   if ($("#wrap").hidden) return;
   if (typeof proRestoreSheet === "function" && proRestoreSheet()) return;
-  $("#wrap").hidden = true; $("#sheet").innerHTML = ""; $("#app").inert = false; onSubmit = null; draft = null; moveCtx = null; catDraft = null; impCtx = null;
+  ditStop(); $("#wrap").hidden = true; $("#sheet").innerHTML = ""; $("#app").inert = false; onSubmit = null; draft = null; moveCtx = null; catDraft = null; impCtx = null;
   const el = opener && document.querySelector(opener); (el || $("#title")).focus(); opener = null;
 }
 const head = t => `<h2 id="sheet-title" tabindex="-1">${t}<button type="button" data-act="close" aria-label="${L("Fermer")}">×</button></h2>`;
@@ -89,13 +89,13 @@ function renderTx(focusId) {
   const d = draft, isRec = d.kind === "rec", a = acc(d.acc), b = acc(d.to), vir2 = d.t === "vir" && a && b && a.id !== b.id, cross = vir2 && a.cur !== b.cur;
   /* montant reçu : égal au montant envoyé (même devise) ou converti au cours (devises différentes), tant qu'on ne l'a pas modifié */
   if (vir2 && d.autoTo !== false) d.amtToS = autoTo(d.amtS, a, b);
-  const SPL = !isRec && d.split && d.t !== "vir";
+  const SPL = !isRec && d.split && d.t !== "vir", DIT = !isRec && !d.id;
   const PLN = isPlan(d), showRep = (isRec || !d.rec) && !SPL && !PLN, repOn = isRec || d.rep !== "none";
   const title = isRec ? (d.id ? L("Modifier la récurrence") : L("Nouvelle opération récurrente")) : d.id ? L("Modifier l'opération") : L("Nouvelle opération");
   const tplRow = !d.id && !isRec && TPL().length ? `<div class="filters scroll tpls" role="group" aria-label="${esc(L("Modèles"))}">${tplChips("tpl-use")}</div>` : "";
   const known = allTags().filter(g => !parseTags(d.tagsS).includes(g)).slice(0, 8);
   const rd = !isRec && recDateOf(d), rr = rd && recOf(d.rec);
-  const moreOpen = !isRec && (SPL || PLN || (showRep && repOn) || !!parseTags(d.tagsS).length || !!d.photo || d.moreOpen);
+  const moreOpen = !isRec && (SPL || PLN || (showRep && repOn) || !!parseTags(d.tagsS).length || (!!d.photo && !d.tk) || d.moreOpen);
   const repDetail = showRep && repOn ? `<div class="fgrp sub">
       ${radios("mode", L("Enregistrement des échéances"), [["manual", L("Je la marque payée")], ["auto", L("Prélèvement automatique")]], d.mode, true)}
       <small class="hint" style="margin:0">${d.mode === "auto" ? L("Chaque échéance est enregistrée d'elle-même le jour venu, comme un prélèvement.") : L("Chaque échéance apparaît dans le calendrier et sur l'Accueil ; elle n'est comptée qu'une fois marquée « Payée ».")}</small>
@@ -112,8 +112,9 @@ function renderTx(focusId) {
     ${SPL ? splitHtml(d) : `<div class="amt-hero t-${d.t}"><label for="f-amt" class="sr">${L("Montant")}${a ? " (" + esc(L(curOf(a.cur).name)) + ")" : ""}</label><span class="sgn" aria-hidden="true">${d.t === "rev" ? "+" : d.t === "dep" ? "−" : ""}</span><input class="amount-in" type="text" inputmode="${d.calc ? "none" : "decimal"}" id="f-amt" placeholder="0,00" value="${esc(d.amtS)}" autocomplete="off" enterkeyhint="done" aria-describedby="f-amt-res"><span class="amt-cur" aria-hidden="true">${a ? esc(sym(a.cur)) : ""}</span></div>
       <p class="calc-res num" id="f-amt-res" aria-live="polite">${calcRes(d.amtS, a)}</p>
       ${d.t === "vir" ? `<p class="amt-cap">${L("Montant envoyé")}</p>` : ""}
-      <div class="amt-tools"><button type="button" class="signb calc-tg" id="f-calc" data-act="calc" aria-expanded="${d.calc ? "true" : "false"}" aria-controls="f-calc-pad" aria-label="${esc(L("Calculette"))}">${CALC_ICON}</button>${!isRec && d.t !== "vir" ? `${signBtn("f-amt")}<small id="f-neg" ${/^[-−]/.test(d.amtS) ? "" : "hidden"}>${L("Montant négatif : un remboursement")}</small>` : ""}</div>
-      ${d.calc ? calcPad() : ""}`}
+      <div class="amt-tools"><button type="button" class="signb calc-tg" id="f-calc" data-act="calc" aria-expanded="${d.calc ? "true" : "false"}" aria-controls="f-calc-pad" aria-label="${esc(L("Calculette"))}">${CALC_ICON}</button>${!isRec && d.t !== "vir" ? `${signBtn("f-amt")}<small id="f-neg" ${/^[-−]/.test(d.amtS) ? "" : "hidden"}>${L("Montant négatif : un remboursement")}</small>` : ""}${DIT ? ditBtn(d) : ""}</div>
+      ${DIT ? ditBox(d) : ""}
+      ${d.calc ? calcPad() : ""}${tkBox(d)}`}
     <div class="fgrp">
       ${SPL ? "" : d.t !== "vir" ? `<div class="frow"><span class="fl" id="f-cat-lab">${L("Catégorie")}</span>${catBtn(d)}<select id="f-cat" hidden data-nopk aria-hidden="true" tabindex="-1">${catOptsTx(d.t, d.cat)}</select></div>
       <label class="frow"><span class="fl">${L("Compte")}</span><select id="f-acc">${accOpts(d.acc)}</select></label>`
@@ -174,32 +175,33 @@ function readTx() {
   const rp = document.getElementById("f-repeat"); if (rp) { if (!rp.checked) { if (d.rep !== "none") d.lastRep = d.rep; d.rep = "none"; } else if (d.rep === "none") d.rep = d.lastRep || "m1"; }
   const p = document.getElementById("f-pause"); if (p) d.paused = p.checked;
   const pd = document.getElementById("f-paid"); if (pd) d.paidNow = pd.checked;
+  d.ditS = g("f-dit") ?? d.ditS;
   const pn = document.getElementById("f-plan"); if (pn) d.plan = pn.checked;
   const mo = document.getElementById("f-more"); if (mo) d.moreOpen = mo.open;
   if (d.t === "vir" && (!d.to || d.to === d.acc)) d.to = (S.meta.accounts.find(a => a.id !== d.acc) || {}).id || "";
-  if (d.t !== "vir" && !cats(d.t).some(c => c.id === d.cat)) { d.cat = startCat(d.t); d.catAuto = d.catTouched = false; }
+  if (d.t !== "vir" && !cats(d.t).some(c => c.id === d.cat)) { d.cat = ""; d.catAuto = d.catTouched = false; }
   if (d.parts && document.getElementById("p-amt-0")) d.parts.forEach((pt, i) => { pt.amtS = g("p-amt-" + i) ?? pt.amtS; pt.cat = g("p-cat-" + i) ?? pt.cat; pt.acc = g("p-acc-" + i) ?? pt.acc; pt.pn = g("p-note-" + i) ?? pt.pn; });
   const sp = document.getElementById("f-split");
   if (sp && sp.checked && !d.split) { d.split = true; if (!d.parts || !d.parts.length) d.parts = [{amtS: d.amtS, cat: d.cat, acc: d.acc}]; }
   else if (sp && !sp.checked && d.split) { d.split = false; const p0 = d.parts[0]; d.amtS = p0.amtS; d.cat = p0.cat; d.acc = p0.acc; }
-  if (d.parts && d.t !== "vir") d.parts.forEach(pt => { if (!cats(d.t).some(c => c.id === pt.cat)) pt.cat = startCat(d.t); });
+  if (d.parts && d.t !== "vir") d.parts.forEach(pt => { if (!cats(d.t).some(c => c.id === pt.cat)) pt.cat = ""; });
 }
 function openTx(t, kind) {
   if (t && t.t === "pret" && t.dar) { darSel = t.dar; location.hash = "daret"; return; }
   if (t && t.t === "pret") { const l = loan(t.loan); if (l) return openMove(l, t.mv, t); }
   if (!S.meta.accounts.length) { toast(L("Créez d'abord un compte dans l'onglet Comptes.")); return; }
   draft = t ? {...t, kind: "tx", amtS: plain(t.amt), amtToS: t.amtTo != null ? plain(t.amtTo) : "", autoTo: t.amtTo != null ? false : undefined, rep: "none", mode: "manual", end: "", tagsS: tagsOf(t).join(", "), catTouched: true}
-    : {kind: "tx", t: kind || "dep", amtS: "", acc: accSorted()[0].id, to: "", cat: startCat(kind || "dep"), date: today(), time: "", note: "", amtToS: "", rep: "none", mode: "manual", end: "", tagsS: ""};
+    : {kind: "tx", t: kind || "dep", amtS: "", acc: accSorted()[0].id, to: "", cat: "", date: today(), time: "", note: "", amtToS: "", rep: "none", mode: "manual", end: "", tagsS: ""};
   draft.photo = null; draft.photoOld = null; draft.phKey = "";
   if (t && t.ph) { const k = phKeyOf(t); draft.phKey = k; if (PHOTOS[k]) draft.photo = draft.photoOld = PHOTOS[k];
     else IDB.get("ph-" + k).then(v => { if (v && draft && draft.phKey === k && !draft.photo) { PHOTOS[k] = v; draft.photo = draft.photoOld = v; const b = $("#ph-box"); if (b) b.innerHTML = phBox(draft); } }); }
   if (t && t.grp) { const g = keptTx().filter(x => x.grp === t.grp); if (g.length > 1) { draft.split = true; draft.parts = g.map(x => ({amtS: plain(x.amt), cat: x.cat, acc: x.acc, pn: x.pn || ""})); } }
-  draft.calc = !!P.calc; renderTx();
+  draft.calc = !!P.calc; draft.ditOn = !!P.dit; renderTx();
 }
 function openRec(r) {
   if (!S.meta.accounts.length) { toast(L("Créez d'abord un compte dans l'onglet Comptes.")); return; }
   draft = r ? {kind: "rec", id: r.id, t: r.t, amtS: plain(r.amt), acc: r.acc, to: r.to || "", cat: r.cat, date: nextOcc(r) || occ(r, r.k), note: r.note, amtToS: r.amtTo != null ? plain(r.amtTo) : "", autoTo: r.amtTo != null ? false : undefined, rep: freqKey(r), mode: r.mode, end: r.end || "", paused: !!r.paused, tagsS: tagsOf(r).join(", "), catTouched: true}
-    : {kind: "rec", t: "dep", amtS: "", acc: accSorted()[0].id, to: "", cat: startCat("dep"), date: today(), note: "", amtToS: "", rep: "m1", mode: "manual", end: "", tagsS: ""};
+    : {kind: "rec", t: "dep", amtS: "", acc: (tab === "recurrentes" && recAcc) || accSorted()[0].id, to: "", cat: "", date: today(), note: "", amtToS: "", rep: "m1", mode: "manual", end: "", tagsS: ""};
   draft.calc = !!P.calc; renderTx();
 }
 function removeTx(id) { flowsDirty(); for (const m of Object.keys(S.months)) { const i = S.months[m].items.findIndex(x => x.id === id); if (i >= 0) { S.months[m].items.splice(i, 1); return m; } } return null; }
@@ -209,6 +211,7 @@ function putTx(t, oldId) { flowsDirty();
   return [...ids];
 }
 function saveTx() {
+  if (ditPending()) return ditApply();
   readTx(); if (draft.kind !== "rec" && draft.split && draft.t !== "vir") return saveSplit(draft);
   const d = draft, isRec = d.kind === "rec", a = acc(d.acc), b = acc(d.to), amt = parseAmt(d.amtS);
   if (!(amt > 0) && !(amt < 0 && !isRec && d.t !== "vir")) return err(L("Saisissez un montant supérieur à zéro, par exemple 125,50."), "f-amt");
@@ -446,16 +449,20 @@ function openAcc(a) {
     touch("meta"); closeSheet(); render(); toast(a ? L("Compte modifié") : L("Compte ajouté"));
   });
 }
-function openBudget(b) {
+/* `tout` : budget pour toutes les dépenses du mois, sans choix de catégorie ni de type. Il est offert en plus des budgets gratuits :
+   en le modifiant, on ne peut donc pas en faire un budget de catégorie. */
+function openBudget(b, tout) {
+  if (b && isBudAll(b)) tout = true;
   const bc = b ? b.cur : cur, per = b && b.per, k0 = per ? "p" : "m", t0 = today();
-  openSheet(head(b ? L("Modifier le budget") : L("Nouveau budget")) + `<form novalidate>
-    ${radios("bk", L("Type de budget"), [["m", L("Chaque mois")], ["p", L("Sur une période")]], k0, false)}
+  openSheet(head(b ? L("Modifier le budget") : tout ? L("Budget pour toutes les dépenses") : L("Nouveau budget")) + `<form novalidate>
+    <div ${tout ? "hidden" : ""}>${radios("bk", L("Type de budget"), [["m", L("Chaque mois")], ["p", L("Sur une période")]], k0, false)}</div>
+    ${tout ? `<p class="hint">${L("Un seul plafond pour tout ce que vous dépensez dans le mois, toutes catégories confondues.")}</p>` : ""}
     <div id="bk-p" ${per ? "" : "hidden"}>
       <label class="f"><span>${L("Nom (facultatif)")}</span><input type="text" id="f-bname" maxlength="30" value="${esc(per ? per.name : "")}" placeholder="${esc(L("Ex. : Ramadan, vacances, rentrée"))}"></label>
       <div class="f2"><div class="f"><span id="f-from-lab">${L("Du")}</span>${dateInput("f-from", per ? per.from : t0)}</div>
       <div class="f"><span id="f-to-lab">${L("Au")}</span>${dateInput("f-to", per ? per.to : addDays(t0, 29))}</div></div>
     </div>
-    <label class="f"><span>${L("Catégorie")}</span><select id="f-cat"><option value="" ${b && !b.cat ? "selected" : ""}>${L("Toutes les dépenses")}</option>${catOpts("dep", b ? b.cat : (cats("dep")[0] || {}).id)}</select></label>
+    <div ${tout ? "hidden" : ""}><label class="f"><span>${L("Catégorie")}</span><select id="f-cat">${b || tout ? "" : `<option value="?" hidden selected>${L("Choisir")}</option>`}<option value="" ${tout || b && !b.cat ? "selected" : ""}>${L("Toutes les dépenses")}</option>${catOpts("dep", b ? b.cat : "")}</select></label></div>
     <div class="f2"><label class="f"><span id="f-lim-lab">${per ? L("Plafond pour la période") : L("Plafond par mois")}</span><input type="text" inputmode="decimal" id="f-lim" value="${b ? plain(b.limit) : ""}" placeholder="0,00"></label>
     <label class="f"><span>${L("Devise")}</span><select id="f-cur">${curOpts(bc)}</select></label></div>
     <div id="bk-m" ${per ? "hidden" : ""}><label class="check switch"><input type="checkbox" id="f-carry" ${b && b.carry ? "checked" : ""}><span>${L("Reporter le reste au mois suivant")}</span></label>
@@ -471,8 +478,9 @@ function openBudget(b) {
       if (to < from) return err(L("La date de fin doit venir après la date de début."), "f-to-btn");
       p = {name: $("#f-bname").value.trim(), from, to};
     }
+    if (c === "?") return err(L("Choisissez une catégorie."), "f-cat");
     if (!(lim > 0)) return err(L("Saisissez un plafond supérieur à zéro."), "f-lim");
-    if (!isP && S.meta.budgets.some(x => x !== b && !x.per && x.cat === c && x.cur === k)) return err(L("Un budget existe déjà pour cette catégorie dans cette devise. Modifiez-le plutôt."), "f-cat");
+    if (!isP && S.meta.budgets.some(x => x !== b && !x.per && x.cat === c && x.cur === k)) return err(tout ? L("Un budget pour toutes les dépenses existe déjà dans cette devise.") : L("Un budget existe déjà pour cette catégorie dans cette devise. Modifiez-le plutôt."), tout ? "f-cur" : "f-cat");
     const carry = !isP && $("#f-carry").checked, o = b || {id: "b-" + uid()};
     Object.assign(o, {cat: c, cur: k, limit: lim});
     if (p) o.per = p; else delete o.per;
@@ -679,10 +687,10 @@ function openCatDelete(c) {
   if (!others.length) return err(L("C'est la seule catégorie de ce type : renommez-la plutôt."));
   openSheet(head(L("Supprimer « ") + esc(c.name) + " »") + `<form novalidate>
     <p style="margin:0;color:var(--ink-2)">${Lf("Cette catégorie est utilisée par {n}. Choisissez la catégorie qui les recevra : c'est une fusion.", {n: esc(useParts(u))})}</p>
-    <label class="f"><span>${L("Déplacer vers")}</span><select id="f-target">${catOpts(c.kind, c.parent || "").replace(new RegExp(`<option value="${c.id}"[^<]*</option>`), "")}</select></label>
+    <label class="f"><span>${L("Déplacer vers")}</span><select id="f-target">${catOptsTx(c.kind, "").replace(new RegExp(`<option value="${c.id}"[^<]*</option>`), "")}</select></label>
     <div class="err" id="f-err" role="alert"></div>
     <div class="actions"><button type="button" class="btn ghost" data-act="close">${L("Annuler")}</button><button type="submit" class="btn danger">${L("Fusionner et supprimer")}</button></div></form>`, () => {
-    const to = $("#f-target").value; if (!to || to === c.id) return err(L("Choisissez une autre catégorie."), "f-target");
+    const to = $("#f-target").value; if (needCat(c.kind, to) || to === c.id) return err(L("Choisissez une autre catégorie."), "f-target");
     undoSnap = clone(S); mergeCats([c.id], to); closeSheet(); render(); toastDel(Lf("« {a} » fusionnée dans « {b} »", {a: c.name, b: catLabel(to)}));
   }, "#f-target");
 }
