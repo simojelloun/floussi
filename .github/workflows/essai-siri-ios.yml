@@ -33,6 +33,7 @@ jobs:
       - run: npm install
       - run: npm run copier-web && npx cap add ios && npm run mettre-a-jour
       - run: gem install --user-install xcodeproj && npm run siri-ios && ruby scripts/essai-siri-ios.rb
+      # Signature locale laissée active (pas de CODE_SIGNING_ALLOWED=NO) : sans elle, iOS refuse de lancer l'action.
       - name: Compiler
         working-directory: mobile/ios/App
         run: |
@@ -49,14 +50,15 @@ jobs:
           ruby -rjson -e 'puts JSON.pretty_generate(JSON.parse(File.read(ARGV[0]))["autoShortcuts"] || {})' "$m" | head -80
       - name: Essai dans le simulateur, en français
         timeout-minutes: 20
-        # Simulateur iOS 26.2 : à partir de 26.5, Raccourcis y répond « Impossible d'exécuter le raccourci de l'app » pour toutes les applis
-        # (défaut des simulateurs d'Apple, https://developer.apple.com/forums/thread/836585 ; les vrais iPhone ne sont pas concernés).
+        # Simulateur iOS 26.2 : à partir de 26.5, celui d'Apple ne sait plus lancer les raccourcis d'app (https://developer.apple.com/forums/thread/836585).
         run: |
           id=$(xcrun simctl list devices available -j | ruby -rjson -e 'd = JSON.parse(STDIN.read)["devices"].select { |k, _| k.include?("iOS-26-2") }.values.flatten; puts (d.find { |x| x["name"] == "iPhone 17" } || d.find { |x| x["name"].start_with?("iPhone") })["udid"]')
           xcrun simctl list devices | grep -B30 "$id" | grep -e "-- iOS" | tail -1
           xcrun simctl bootstatus "$id" -b
           xcrun simctl spawn "$id" defaults write -g AppleLanguages -array fr-FR
           xcrun simctl spawn "$id" defaults write -g AppleLocale fr_FR
+          # la question est posée dans la langue de Siri, réglée à part de celle de l'iPhone
+          xcrun simctl spawn "$id" defaults write com.apple.assistant.backedup "Session Language" fr-FR
           xcrun simctl shutdown "$id" && xcrun simctl bootstatus "$id" -b
           cd ios/App
           xcodebuild test-without-building -project App.xcodeproj -scheme EssaiSiri -destination "id=$id" -derivedDataPath "$RUNNER_TEMP/dd" \
