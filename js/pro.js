@@ -4,7 +4,7 @@
    - Version installée : l'abonnement est vérifié sur le téléphone par le module
      @capgo/native-purchases (StoreKit 2 / Google Play Billing), sans serveur.
      L'état est gardé dans les préférences (P.pro) pour fonctionner hors connexion.
-   - Ce qui est Premium : outils avancés (lecture et photo du ticket, répartition, étiquettes, prévisions,
+   - Ce qui est Premium : outils avancés (saisie en une phrase, lecture et photo du ticket, répartition, étiquettes, prévisions,
      analyse détaillée, bilan PDF), au-delà de 3 comptes, 2 devises, 3 budgets et 1 daret, et personnalisation (style, couleurs, images de catégories).
      Les données déjà saisies restent toujours visibles et modifiables. */
 const PRO_IOS = "floussi_pro_annuel", PRO_AND = "floussi_pro", PRO_PLAN = "annuel", PRO_LIFE = "floussi_pro_a_vie";
@@ -156,6 +156,7 @@ const PRO_LIST = () => [
   [L("Résumé du mois et questions"), L("Le mois en quelques phrases, et des réponses sur vos dépenses.")],
   [L("Bilan du mois en PDF"), L("À imprimer ou à partager.")],
   [L("Lecture des tickets"), L("Montant, date et commerçant remplis depuis la photo, sur l'appareil.")],
+  [L("Saisie en une phrase"), L("« 45 dirhams de taxi hier », dite ou écrite, remplit l'opération.")],
   [L("Photo du ticket"), L("Gardez la preuve de chaque achat.")],
   [L("Répartir une dépense"), L("Une addition entre catégories, comptes et amis.")],
   [L("Étiquettes"), L("Retrouvez tout un voyage ou des travaux.")],

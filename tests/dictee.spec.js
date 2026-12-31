@@ -101,6 +101,15 @@ test("saisie : la phrase remplit le formulaire, puis on enregistre", async ({ pa
   sansErreur(page);
 });
 
+test("version gratuite : le bouton présente Premium, rien ne se remplit", async ({ page }) => {
+  await ouvrir(page, "fr", { wp: "", dit: true });
+  await page.click("#fab"); await expect(page.locator("#f-dit-b")).toContainText("Premium"); await expect(page.locator("#f-dit")).toHaveCount(0);
+  await page.fill("#f-amt", "12"); await page.click("#f-dit-b");
+  await expect(page.locator("#sheet")).toContainText("Saisie en une phrase");
+  await page.click('#sheet [data-act="close"]'); await expect(page.locator("#f-amt")).toHaveValue("12"); // la saisie en cours est retrouvée
+  sansErreur(page);
+});
+
 /** Appli installée simulée, avec le module de reconnaissance vocale. */
 const natif = (page, o) => page.addInitScript(o => {
   window.voix = { appels: [], on: {} };
@@ -112,7 +121,7 @@ const natif = (page, o) => page.addInitScript(o => {
 }, o);
 
 test("micro : reconnaissance sur l'appareil exigée, arrêt après un silence, puis remplissage", async ({ page }) => {
-  await natif(page, { local: true, permis: true }); await ouvrir(page);
+  await natif(page, { local: true, permis: true }); await ouvrir(page, "fr", { pro: { on: 1, life: 1 } });
   await page.click("#fab"); await page.click("#f-dit-b"); await page.click("#f-dit-m");
   await expect.poll(() => page.evaluate(() => voix.appels.length)).toBe(1);
   expect(await page.evaluate(() => voix.appels[0][1])).toMatchObject({ language: "fr-FR", useOnDeviceRecognition: true, partialResults: true, popup: false });
@@ -127,9 +136,9 @@ test("micro : reconnaissance sur l'appareil exigée, arrêt après un silence, p
 });
 
 test("micro : absent si le téléphone ne reconnaît pas la voix lui-même, message si refusé", async ({ page, context }) => {
-  await natif(page, { local: false }); await ouvrir(page);
+  await natif(page, { local: false }); await ouvrir(page, "fr", { pro: { on: 1, life: 1 } });
   await page.click("#fab"); await page.click("#f-dit-b"); await expect(page.locator("#f-dit")).toBeVisible(); await expect(page.locator("#f-dit-m")).toHaveCount(0);
-  const p2 = await context.newPage(); await natif(p2, { local: true, permis: false }); await ouvrir(p2);
+  const p2 = await context.newPage(); await natif(p2, { local: true, permis: false }); await ouvrir(p2, "fr", { pro: { on: 1, life: 1 } });
   await p2.click("#fab"); await p2.click("#f-dit-b"); await p2.click("#f-dit-m");
   await expect(p2.locator("#f-dit-h")).toContainText("Le micro n'est pas autorisé"); expect(await p2.evaluate(() => voix.appels.length)).toBe(0);
   sansErreur(page); sansErreur(p2);
