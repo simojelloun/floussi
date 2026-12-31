@@ -467,7 +467,7 @@ const banner = () => demo ? `<div class="banner" role="note"><span><b>${L("Ce so
 
 /* Opérations récurrentes : ce qui reste à payer, avec la même ligne que sur l'Accueil */
 function pendingBlock() {
-  const pl = pendingRecs(); if (!pl.length) return "";
+  const pl = pendingRecs().filter(x => recOn(x.r)); if (!pl.length) return "";
   return `<section class="dues" aria-labelledby="pend-t"><div class="sec-h"><h2 id="pend-t">${L("À payer")}</h2></div>
     <div class="card"><ul class="rows">${pl.map(({r, ds}) => dueRow(recDue(r, ds[0].date, ds.length))).join("")}</ul></div></section>`;
 }
@@ -961,10 +961,18 @@ function insights2(F, f, dc) {
     ${(() => { const tt = tagTotals(range.from, range.to, F); if (!tt.length) return ""; const mx = Math.max(1, ...tt.map(x => x[1].dep)); return `<!--s:tags--><h2 class="sec-h">${L("Par étiquette")}</h2><div class="card"><ul class="rows">${tt.slice(0, 8).map(([g, x]) => bar("", "#" + g, plur(x.n, L("opération"), L("opérations")), x.dep, mx, "var(--s1)")).join("")}</ul></div>`; })()}
     ${revs.length ? `<!--s:revs--><h2 class="sec-h">${L("Sources de revenus")}</h2><div class="card"><ul class="rows">${revs.map(([c, x]) => bar(chipHtml(cat(c)), catName(c), Math.round(x / Math.max(1, f.rev) * 100) + " %", x, rmax, esc(cat(c)?.color || "var(--s1)"))).join("")}</ul></div>` : ""}`;
 }
+/* Opérations récurrentes : filtre par compte. Seuls les comptes qui ont une récurrence sont proposés, et le filtre n'apparaît qu'à partir de deux ;
+   un virement récurrent se trouve sous ses deux comptes. */
+let recAcc = "";
+const recOn = r => !recAcc || r.acc === recAcc || (r.t === "vir" && r.to === recAcc);
+const recAccs = () => { const ids = new Set(S.meta.recurring.flatMap(r => r.t === "vir" ? [r.acc, r.to] : [r.acc])); return accSorted().filter(a => ids.has(a.id)); };
+const recList = () => S.meta.recurring.filter(recOn);
 function vRecurrentes() {
-  const list = S.meta.recurring.slice().sort((a, b) => (nextOcc(a) || "9").localeCompare(nextOcc(b) || "9"));
-  return backLink("operations") + pendingBlock() +
-    `<h2 class="sec-h">${L("Toutes les récurrences")}</h2>
+  const accs = recAccs(); if (accs.length < 2 || !accs.some(a => a.id === recAcc)) recAcc = "";
+  const list = recList().sort((a, b) => (nextOcc(a) || "9").localeCompare(nextOcc(b) || "9"));
+  return backLink("operations") +
+    (accs.length > 1 ? `<div class="filters opf"><label class="f accsel${recAcc ? " on" : ""}"><span class="sr">${L("Filtrer par compte")}</span><select id="rec-acc"><option value="">${L("Tous les comptes")}</option>${accOpts(recAcc, accs)}</select></label></div>` : "") + pendingBlock() +
+    `<h2 class="sec-h">${recAcc ? plur(list.length, L("récurrence"), L("récurrences")) : L("Toutes les récurrences")}</h2>
     <ul class="card rows">${list.length ? list.map(r => {
       const nx = nextOcc(r), st = r.paused ? L("En pause") : !nx ? L("Terminée") : L("Prochaine le ") + dm(nx), md = r.mode === "auto" ? L("automatique") : L("à marquer payée");
       const sr = `${recTitle(r)}, ${recSign(r).replace("−", L("moins") + " ")}, ${freqLabel(r).toLowerCase()}, ${md}. ${r.paused ? L("En pause") : !nx ? L("Terminée") : L("Prochaine échéance le ") + longDate(nx)}${L(". Modifier")}`;
