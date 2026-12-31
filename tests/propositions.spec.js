@@ -1,6 +1,6 @@
 // Catégorie proposée d'après les libellés déjà saisis, pendant la saisie et à l'import CSV.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, sansErreur } = require("./aide");
+const { ouvrir, compte, sansErreur } = require("./aide");
 
 /** Quelques opérations passées dont l'appli peut apprendre. */
 const passe = page => page.evaluate(() => {
@@ -32,7 +32,7 @@ test("saisie : la catégorie suit la note, sauf si on l'a choisie", async ({ pag
   await page.locator("#pick [role=option]", { hasText: "Logement" }).first().click();
   await page.fill("#f-note", "Marjane");
   await expect(btn).toContainText("Logement"); await expect(btn).not.toContainText("Proposée");
-  await page.fill("#f-amt", "10"); await page.click('#sheet button[type="submit"]');
+  await page.fill("#f-amt", "10"); await compte(page); await page.click('#sheet button[type="submit"]');
   expect(await page.evaluate(() => allTx().find(t => t.note === "Marjane").cat)).toBe("c-log");
   sansErreur(page);
 });

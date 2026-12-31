@@ -1,6 +1,6 @@
 // Saisie d'opérations : catégories et sous-catégories, compte, modèles, suggestions, étiquettes, photo, alerte de budget.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, commencer, choisir, toast, sansErreur, PNG, categorie } = require("./aide");
+const { ouvrir, commencer, choisir, toast, sansErreur, PNG, categorie, compte } = require("./aide");
 
 test("ajouter une dépense dans une sous-catégorie", async ({ page }) => {
   await ouvrir(page);
@@ -12,7 +12,7 @@ test("ajouter une dépense dans une sous-catégorie", async ({ page }) => {
   await page.locator("#pick [role=option]", { hasText: "Restaurant" }).click();
   await expect(page.locator("#f-cat-btn")).toContainText("Restaurant");
   await expect(page.locator("#f-cat-btn")).toBeFocused();
-  await page.fill("#f-note", "Déjeuner");
+  await page.fill("#f-note", "Déjeuner"); await compte(page);
   await page.click('#sheet button[type="submit"]');
   await expect(page.locator("#wrap")).toBeHidden();
   const t = await page.evaluate(() => allTx().find(t => t.note === "Déjeuner"));
@@ -63,7 +63,7 @@ test("dépense récurrente ou répartie : catégorie obligatoire aussi", async (
   await page.fill("#p-amt-0", "60"); await page.click('#sheet button[type="submit"]');
   await expect(page.locator("#f-err")).toHaveText("Choisissez une catégorie."); await expect(page.locator("#p-cat-0-pk")).toBeFocused();
   await page.click("#p-cat-0-pk"); await page.locator("#pick [role=option]", { hasText: "Divers" }).first().click();
-  await expect(page.locator("#f-err")).toBeEmpty(); await page.click('#sheet button[type="submit"]');
+  await expect(page.locator("#f-err")).toBeEmpty(); await compte(page, "a-mad", "p-acc-0"); await page.click('#sheet button[type="submit"]');
   await expect(page.locator("#wrap")).toBeHidden(); expect(await page.evaluate(() => allTx().map(t => t.cat))).toEqual(["c-div"]);
   sansErreur(page);
 });
@@ -128,7 +128,7 @@ test("alerte quand un budget est dépassé", async ({ page }) => {
   const b = await page.evaluate(() => S.meta.budgets[0]);
   await page.click("#fab");
   await page.evaluate(c => { const s = document.getElementById("f-cat"); s.value = c; s.dispatchEvent(new Event("change", { bubbles: true })); }, b.cat);
-  await page.fill("#f-amt", String(b.limit / 100));
+  await page.fill("#f-amt", String(b.limit / 100)); await compte(page);
   await page.click('#sheet button[type="submit"]');
   expect(await toast(page)).toContain("⚠");
   sansErreur(page);
@@ -147,5 +147,40 @@ test("répartir une dépense sur deux lignes", async ({ page }) => {
   await expect(page.locator("#wrap")).toBeHidden();
   const g = await page.evaluate(() => allTx().filter(t => t.note === "Courses partagées").map(t => t.amt).sort());
   expect(g).toEqual([4000, 6000]);
+  sansErreur(page);
+});
+
+test("dépense : compte vide au départ et obligatoire ; revenu et virement gardent le premier compte", async ({ page }) => {
+  await ouvrir(page); await commencer(page);
+  const cpt = page.locator("#f-acc-pk"), envoyer = () => page.click('#sheet button[type="submit"]'), type = t => page.locator(`label:has(#f-t-${t})`).click();
+  const premier = await page.evaluate(() => accSorted()[0].name);
+  await page.click("#fab"); await expect(cpt).toHaveText("Choisir"); await expect(page.locator(".amt-cur")).toBeEmpty();
+  await page.fill("#f-amt", "10"); await page.evaluate(() => { const s = document.getElementById("f-cat"); s.value = "c-sante"; s.dispatchEvent(new Event("change", {bubbles: true})); });
+  await envoyer(); await expect(page.locator("#f-err")).toHaveText("Choisissez un compte."); await expect(cpt).toBeFocused();
+  expect(await page.evaluate(() => allTx().length)).toBe(0);
+  // le compte mis d'office pour un revenu ne reste pas en revenant à une dépense
+  await type("rev"); await expect(cpt).toContainText(premier); await type("dep"); await expect(cpt).toHaveText("Choisir");
+  await type("vir"); await expect(cpt).toContainText(premier); await type("dep"); await expect(cpt).toHaveText("Choisir");
+  // « Choisir » n'est pas proposé dans la liste ; un compte choisi reste quand on change de type
+  await cpt.click(); await expect(page.locator("#pick [role=option]", { hasText: "Choisir" })).toHaveCount(0);
+  await page.locator("#pick [role=option]", { hasText: "Compte courant Maroc" }).first().click(); await expect(page.locator("#f-err")).toBeEmpty();
+  await type("rev"); await type("dep"); await expect(cpt).toContainText("Compte courant Maroc");
+  await page.evaluate(() => { const s = document.getElementById("f-cat"); s.value = "c-sante"; s.dispatchEvent(new Event("change", {bubbles: true})); });
+  await envoyer(); await expect(page.locator("#wrap")).toBeHidden(); expect(await page.evaluate(() => allTx().map(t => t.acc))).toEqual(["a-mad"]);
+  sansErreur(page);
+});
+
+test("dépense récurrente, répartie, dictée ou modèle : compte obligatoire aussi", async ({ page }) => {
+  await ouvrir(page); await commencer(page);
+  const envoyer = () => page.click('#sheet button[type="submit"]'), cat = (id, l) => page.evaluate(([id, l]) => { const s = document.getElementById(l); s.value = id; s.dispatchEvent(new Event("change", {bubbles: true})); }, [id, l]);
+  await page.evaluate(() => openRec()); await page.fill("#f-amt", "10"); await cat("c-sante", "f-cat"); await envoyer();
+  await expect(page.locator("#f-err")).toHaveText("Choisissez un compte."); await page.evaluate(() => closeSheet());
+  await page.click("#fab"); await page.evaluate(() => { document.getElementById("f-more").open = true; }); await page.fill("#f-amt", "60"); await cat("c-sante", "f-cat");
+  await page.click("#f-tpl"); await expect(page.locator("#f-err")).toHaveText("Choisissez un compte.");
+  await page.check("#f-split"); await envoyer(); await expect(page.locator("#f-err")).toHaveText("Choisissez un compte."); await expect(page.locator("#p-acc-0-pk")).toBeFocused();
+  await page.evaluate(() => closeSheet());
+  await page.click("#fab"); await page.click("#f-dit-b"); await page.fill("#f-dit", "45 dirhams de taxi hier"); await page.keyboard.press("Enter");
+  await expect(page.locator("#f-dit-h")).toHaveText("Rempli. Il manque le compte."); await expect(page.locator("#f-acc-pk")).toBeFocused();
+  expect(await page.evaluate(() => [allTx().length, TPL().length, S.meta.recurring.length])).toEqual([0, 0, 0]);
   sansErreur(page);
 });
