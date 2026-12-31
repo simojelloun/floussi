@@ -94,7 +94,7 @@ test("filtrer les récurrences par compte", async ({ page }) => {
 
   await choisir(page, "rec-acc", await compte("a-esp"));
   await expect(lignes).toHaveCount(2);
-  await expect(page.locator("#view h2.sec-h")).toHaveText("2 récurrences");
+  await expect(page.locator("#view .rec-h h2")).toHaveText("2 récurrences");
   await expect(aPayer).toContainText("Facture eau");
   await expect(aPayer).not.toContainText("Vers épargne");
 
@@ -117,5 +117,44 @@ test("filtrer les récurrences par compte", async ({ page }) => {
   await page.evaluate(() => { S.meta.recurring = S.meta.recurring.filter(r => r.acc === "a-mad"); render(); });
   await expect(lignes).toHaveCount(1);
   await expect(page.locator("#rec-acc")).toHaveCount(0);
+  sansErreur(page);
+});
+
+test("total des récurrences, ramené au mois et selon le compte choisi", async ({ page }) => {
+  await ouvrir(page);
+  await page.evaluate(() => {
+    const b = {unit: "m", every: 1, start: today(), end: "", k: 0, mode: "manual", paused: false, cat: "c-lois-sport", t: "dep"};
+    // exemple : salle de sport 300 DH par mois (a-mad), cours +1 200 DH par mois (a-esp)
+    S.meta.recurring.push({...b, id: "an", amt: 120000, acc: "a-mad", unit: "y", note: "Assurance"},      // 100 par mois
+      {...b, id: "tri", amt: 30000, acc: "a-mad", every: 3, note: "Eau"},                                  // 100 par mois
+      {...b, id: "pause", amt: 999900, acc: "a-mad", paused: true, note: "En pause"},
+      {...b, id: "fini", amt: 888800, acc: "a-mad", start: addDays(today(), -90), end: addDays(today(), -30), note: "Finie"},
+      {...b, id: "vir", t: "vir", amt: 777700, acc: "a-mad", to: "a-ep", cat: "", note: "Épargne"});
+    location.hash = "recurrentes";
+  });
+  const tot = page.locator("#rec-tot"), lu = () => page.evaluate(() => { const x = recTotals(recList()); return [x.dep, x.rev, x.cur]; });
+  expect(await lu()).toEqual([50000, 120000, "MAD"]);
+  const det = page.locator("#rec-det"), notes = page.locator("#rec-notes");
+  await expect(det).toContainText("−500,00");
+  await expect(det).toContainText("+1 200,00".replace(" ", await page.evaluate(() => fmtN(120000, "MAD")[1])));
+  await expect(tot).toContainText("+700,00");
+  await expect(notes).toContainText("Les virements ne sont pas comptés.");
+
+  await choisir(page, "rec-acc", await page.evaluate(() => acc("a-esp").name));
+  expect(await lu()).toEqual([0, 120000, "MAD"]);
+  await expect(tot).toContainText("+1");
+  await expect(det).toHaveCount(0);
+  await expect(notes).toHaveCount(0);
+
+  // que des virements sur ce compte : pas de total
+  await choisir(page, "rec-acc", await page.evaluate(() => acc("a-ep").name));
+  await expect(tot).toHaveCount(0);
+
+  // chaque semaine : 52,18 semaines par an ; compte en euros seul : total en euros ; avec les autres : converti
+  await page.evaluate(() => { S.meta.recurring.push({id: "eur", t: "dep", amt: 1200, acc: "a-eur", cat: "c-lois-sport", note: "Marché", unit: "w", every: 1, start: today(), end: "", k: 0, mode: "manual", paused: false}); recAcc = "a-eur"; render(); });
+  expect(await lu()).toEqual([5218, 0, "EUR"]);
+  await page.evaluate(() => { recAcc = ""; render(); });
+  expect((await lu())[0]).toBe(await page.evaluate(() => Math.round(50000 + conv(1200, "EUR", "MAD") * 365.25 / 84)));
+  await expect(notes).toContainText("Montants convertis en");
   sansErreur(page);
 });
