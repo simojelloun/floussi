@@ -23,6 +23,10 @@ if (existsSync(manifest)) {
   // (Google Play la réserve aux réveils et agendas). On retire celle que le module de notifications ajoute.
   if (!x.includes("xmlns:tools=")) x = x.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ');
   if (!x.includes('android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove"')) x = x.replace(/(\s*)<\/manifest>/, '$1    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />$1</manifest>');
+  // Opération dictée (js/dictee.js) : l'appli doit voir le service de reconnaissance vocale du téléphone (Android 11 et plus),
+  // et rester installable sur un appareil sans micro.
+  if (!x.includes("android.speech.RecognitionService")) x = x.replace(/(\s*)<\/manifest>/, '$1    <queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries>$1</manifest>');
+  if (!x.includes("android.hardware.microphone")) x = x.replace(/(\s*)<\/manifest>/, '$1    <uses-feature android:name="android.hardware.microphone" android:required="false" />$1</manifest>');
   // Petite icône blanche de la barre d'état pour les notifications (portefeuille de l'icône CozyMoney).
   const ic = "android/app/src/main/res/drawable/ic_stat_floussi.xml";
   if (!existsSync(ic)) {
@@ -95,6 +99,9 @@ if (existsSync(plist)) {
     ["NSPhotoLibraryUsageDescription", "<string>CozyMoney accesses your photos only to attach a receipt image to a transaction. / CozyMoney accède à vos photos uniquement pour joindre l'image d'un ticket à une opération.</string>"],
     // Déverrouillage par Face ID (sans ce texte, l'appli se fermerait à la première demande).
     ["NSFaceIDUsageDescription", "<string>CozyMoney uses Face ID only to unlock the app instead of your passcode. / CozyMoney utilise Face ID uniquement pour déverrouiller l'appli à la place de votre code.</string>"],
+    // Opération dictée (js/dictee.js) : la voix est reconnue par le téléphone, jamais envoyée.
+    ["NSMicrophoneUsageDescription", "<string>CozyMoney uses the microphone only while you dictate a transaction. The sound is neither recorded nor sent. / CozyMoney utilise le micro uniquement pendant que vous dictez une opération. Le son n'est ni enregistré ni envoyé.</string>"],
+    ["NSSpeechRecognitionUsageDescription", "<string>Your speech is turned into text on this device only: CozyMoney requires on-device recognition and sends nothing. / Votre voix est transformée en texte sur cet appareil uniquement : CozyMoney exige la reconnaissance sur l'appareil et n'envoie rien.</string>"],
     ["ITSAppUsesNonExemptEncryption", "<false/>"],
     // Adresse floussi://… ouverte par le widget (« + Dépense »).
     ["CFBundleURLTypes", "<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLName</key>\n\t\t\t<string>io.github.simojelloun.floussi</string>\n\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>floussi</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>"],
