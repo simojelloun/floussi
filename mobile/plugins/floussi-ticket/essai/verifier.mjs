@@ -21,6 +21,5 @@ for (const l of readFileSync(0, "utf8").split("\n").filter(Boolean)) {
   })()`, ctx));
   const ok = r.amt === ATTENDU[k]; if (!ok) faux++;
   console.log((ok ? "✓ " : "✗ ") + k, JSON.stringify(r)); if (!ok || process.env.DETAIL) console.log(rows.map(x => "    " + x.s + "  #" + Math.round(x.c)).join("\n"));
-  if (process.env.DETAIL) console.log("BRUT " + l);
 }
 if (faux) { console.error(faux + " ticket(s) mal lu(s)."); process.exitCode = 1; }

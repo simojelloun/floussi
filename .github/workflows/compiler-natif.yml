@@ -78,7 +78,7 @@ jobs:
         run: |
           swiftc plugins/floussi-ticket/ios/Sources/FloussiTicketPlugin/TicketReader.swift plugins/floussi-ticket/essai/main.swift -o "$RUNNER_TEMP/essai-ticket"
           "$RUNNER_TEMP/essai-ticket" ../tests/tickets/*.jpg > "$RUNNER_TEMP/tickets.jsonl"
-          DETAIL=1 node plugins/floussi-ticket/essai/verifier.mjs < "$RUNNER_TEMP/tickets.jsonl"
+          node plugins/floussi-ticket/essai/verifier.mjs < "$RUNNER_TEMP/tickets.jsonl"
       - run: npm run copier-web && npx cap add ios && npm run mettre-a-jour
       # iCloud s'ajoute aux autorisations créées avec le widget : mêmes commandes que sur le Mac
       - if: matrix.synchro == 'avec'
