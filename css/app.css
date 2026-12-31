@@ -1397,3 +1397,25 @@ svg.chart text,.donut text,.ring text{pointer-events:none}
 .tuto-c .actions{margin-top:8px}
 @media (prefers-reduced-motion:no-preference){.tuto-hole{transition:left .22s ease,top .22s ease,width .22s ease,height .22s ease}}
 @media print{.tuto{display:none!important}}
+
+/* ===== résumé du mois et questions ===== */
+.sm,.ask,.ask-a{display:flex;flex-direction:column;gap:12px}
+.sm-l{display:flex;flex-direction:column;gap:4px}
+.sm-l li{display:grid;grid-template-columns:32px 1fr;gap:10px;align-items:start;padding:6px 0;line-height:1.45}
+.sm-i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent)}.sm-i svg{width:18px;height:18px}
+.sm-l .good .sm-i{background:color-mix(in srgb,var(--pos,#1a7f4b) 14%,var(--surface));color:var(--pos,#1a7f4b)}
+.sm-l .bad .sm-i{background:color-mix(in srgb,var(--crit,#c0392b) 12%,var(--surface));color:var(--crit,#c0392b)}
+.sm-t{padding-top:4px;min-width:0;overflow-wrap:anywhere}
+.sm-b{display:flex;gap:8px;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin:-6px 0;padding:6px 0;border:0;background:none;color:inherit;font:inherit;line-height:inherit;text-align:start}.sm-b .sm-t{padding-top:0}
+.sm-h{margin:4px 0 -4px;padding-top:14px;border-top:1px solid var(--line);font-size:16px;font-weight:600}
+h2.period{margin:0;font:inherit}
+.ask-t{font-weight:600}
+.ask-in{display:flex;gap:8px}.ask-in input{flex:1;min-width:0;font-size:16px}.ask-in .btn{flex:none;width:48px;min-height:44px;padding:0;display:grid;place-items:center}.ask-in .btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.ask p,.ask-a p{margin:0}
+.ask-w{display:flex;flex-direction:column;gap:2px}.ask-w span{color:var(--muted);font-size:13px}.ask-w:empty{display:none}
+.ask-a .ask-big{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.15;letter-spacing:-.01em;overflow-wrap:anywhere}
+.ask-big:focus{outline:none}
+.ask-l{color:var(--ink-2)}.ask-l.warn{font-size:13px;padding:8px 10px;border-radius:10px;background:var(--track)}
+.ask-r li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}.ask-r li:last-child{border-bottom:0}.ask-r li>span{min-width:0;overflow-wrap:anywhere}.ask-r bdi{font-weight:600;flex:none}
+.ask-a .link{min-height:44px;display:inline-flex;align-items:center;align-self:flex-start}.ask-a>.pill-btn{align-self:flex-start;min-height:44px;text-align:start}
+.ask .pill-btn,.ask-p .pill-btn{min-height:44px}

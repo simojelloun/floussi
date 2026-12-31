@@ -648,7 +648,7 @@ addEventListener("resize", () => { const tr = document.querySelector("#view .car
 
 /* Accueil : un seul bandeau à la fois. D'abord ce qui protège les données ou lance l'appli, puis ce qui se ferme d'un geste
    (fin de mois, résumé de l'année), enfin le rappel de sauvegarde qui revient chaque jour. */
-const oneBanner = () => demo || (!allTx().length && firstSteps()) ? "" : installBlock() || (firstSteps() ? "" : eomCard() || yrBanner() || dailyBlock());
+const oneBanner = () => demo || (!allTx().length && firstSteps()) ? "" : installBlock() || (firstSteps() ? "" : eomCard() || eomRead() || yrBanner() || dailyBlock());
 /* Premiers pas : trois étapes pour qui vient de commencer. La carte disparaît une fois tout fait, après une dizaine d'opérations, ou avec « Masquer ». */
 function firstSteps() {
   if (demo || P.stepsOff) return "";
@@ -1277,7 +1277,7 @@ function vStats() {
   const al = statAccLabel(F);
   return cols(`<div class="bar-line"><button type="button" class="period" data-act="period" aria-label="${esc(presetLabel() + L(", du ") + longDate(range.from) + L(" au ") + longDate(range.to) + L(". Changer"))}"><b>${esc(presetLabel())}</b><small>${esc(rangeShort(range.from, range.to))}</small><span aria-hidden="true">${CHEV}</span></button>
       <button type="button" class="period" data-act="stat-accs" aria-label="${esc(al + L(". Changer"))}"><b>${esc(al)}</b><small>${plur(F.ids.length, L("compte"), L("comptes"))} · ${esc(sym(dc))}</small><span aria-hidden="true">${CHEV}</span></button></div>
-    <h2 class="sr">${L("Résumé de la période, en ")}${esc(word)}</h2>${statCarousel(F, f, dc, isFissa() ? fisSave(F, f, dc, rate) : tiles)}`,
+    <h2 class="sr">${L("Résumé de la période, en ")}${esc(word)}</h2>${statCarousel(F, f, dc, isFissa() ? fisSave(F, f, dc, rate) : tiles)}${askEntry()}`,
     `<div class="stat-v"><div class="seg wide" role="group" aria-label="${L("Vue")}">${V.map(([k, l]) => `<button type="button" data-act="statview" data-v="${k}" aria-pressed="${statView === k}">${l}</button>`).join("")}</div>${statView === "cat" ? statMore(catT, sp.length, Object.keys(f.byTop[statKind]).length && !statHide.size && !statHideCat.size) : ""}</div>
     ${body}
     ${conv1 ? `<p class="hint">${L("Montants convertis en")} ${esc(word)} ${L("au cours enregistré dans les Réglages.")}</p>` : ""}`);
