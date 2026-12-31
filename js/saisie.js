@@ -252,8 +252,8 @@ function saveTx() {
   const ba = budAlert(bud0, d.date.slice(0, 7));
   if (repOn && !sid) return toast(Lf("Récurrence créée : l'échéance du {n} est à marquer « Payée » le moment venu.", {n: longDate(d.date)}));
   if (base0.plan && !d.id) return toast(L("Dépense prévisionnelle ajoutée : marquez-la « Payée » le moment venu."));
-  /* datée dans le futur : elle n'entre dans le solde que ce jour-là (elle est déjà dans le solde prévisionnel) */
-  const fut = d.date > today() && !base0.plan ? " " + Lf("Elle comptera dans le solde le {n}.", {n: longDate(d.date)}) : "";
+  /* datée dans le futur : elle est payée, donc déjà dans le solde ; on le dit, car une dépense pas encore payée se note « prévisionnelle » */
+  const fut = d.date > today() && !base0.plan ? " " + L("Elle compte déjà dans le solde.") : "";
   toast((d.id && !repOn ? L("Opération modifiée") : repOn ? L("Opération ajoutée et répétée ") + freqLabel({unit: d.rep[0], every: +d.rep.slice(1)}).toLowerCase() + (n ? ". " + plur(n, L("échéance passée ajoutée"), L("échéances passées ajoutées")) : "") : L("Opération ajoutée")) + fut + ba);
 }
 

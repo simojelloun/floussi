@@ -140,7 +140,7 @@ function hbNext(n, day) {
 }
 
 /* ---------- tout ensemble ----------
-   hz : date de fin ; ev : ce qui est déjà prévu ([{date, x}]).
+   hz : date de fin ; ev : ce qui est déjà prévu, ou déjà payé avec une date à venir ([{date, x}]).
    Renvoie {regs: [{date, x}] opérations régulières reconnues, cur: {devise: prévision du quotidien}, wait: jours de recul manquants} */
 let hbMemo = null;
 function habits(hz, ev) {
