@@ -20,7 +20,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Achat intégré incomplet (Apple 3.1.2) | Prix et durée affichés, renouvellement expliqué, « Restaurer mes achats », liens Conditions et Confidentialité |
 | Nom d'une plateforme concurrente dans l'appli (Apple 2.3.10) | Aucun « Android » ni « Google Play » affiché sur iPhone ; aucun lien Apple sur Android |
 | Renvoi vers un moyen de payer ou d'avoir Premium ailleurs (Apple 3.1.1) | L'appli ne dit nulle part que le site web est gratuit |
-| Autorisations sans explication | Appareil photo, photos, Face ID : texte d'explication en anglais et en français |
+| Autorisations sans explication | Appareil photo, photos, Face ID, micro et reconnaissance vocale : texte d'explication en anglais et en français |
 | Plantage ou mauvais affichage sur iPad | Par défaut, appli limitée à l'iPhone, en portrait (donc pas de captures iPad à fournir). Avec `npm run avec-ipad` : affichage prévu pour l'iPad, dans tous les sens |
 | Niveau d'API Android trop ancien | Le script porte la cible à Android 16 (API 36) |
 | Déclaration de confidentialité Apple | `PrivacyInfo.xcprivacy` fourni : aucune donnée collectée, aucun suivi |
@@ -103,6 +103,7 @@ IN-APP PURCHASES
 PERMISSIONS
 - Camera / Photos: only to attach a receipt photo to a transaction (new transaction > "Plus d'options").
 - Face ID: optional app lock (Settings > Verrouillage).
+- Microphone / Speech recognition: only while the user dictates a transaction (new transaction > "Dire ou écrire" > microphone button). On-device recognition is required (requiresOnDeviceRecognition or SpeechAnalyzer): no audio is recorded or sent. If the device does not support it for the language, the button is not shown.
 ```
 
 ## 5. Textes de la fiche — français
@@ -127,6 +128,7 @@ SUIVEZ TOUT, SIMPLEMENT
 • Prêt en un instant : votre devise, ce que vous avez aujourd'hui, et c'est parti
 • Un court tutoriel pour découvrir l'appli, à passer si vous préférez
 • Dépenses, revenus et virements en quelques secondes, avec calculette
+• Une phrase suffit : « 45 dirhams de taxi hier », dite ou écrite, remplit la dépense
 • Catégorie proposée d'après vos opérations passées
 • Plusieurs comptes et plusieurs devises, cours mis à jour automatiquement
 • Catégories et sous-catégories à votre façon, vos favorites en haut de la liste
@@ -182,6 +184,7 @@ TRACK EVERYTHING, SIMPLY
 • Ready in moments: your currency, what you have today, and off you go
 • A short tutorial to discover the app, which you can skip
 • Expenses, income and transfers in seconds, with a calculator
+• One sentence is enough: “45 dirhams taxi yesterday”, spoken or typed, fills in the expense
 • Category suggested from your past transactions
 • Several accounts and currencies, with rates updated automatically
 • Categories and subcategories your way, with your favorites at the top
