@@ -717,6 +717,7 @@ li.with-pay{display:flex;align-items:center;gap:6px}li.with-pay > .row{flex:1;mi
 .frow .fl{flex:none;width:96px;font-size:14px;font-weight:600;color:var(--ink-2);display:flex;align-items:center;gap:6px}
 .frow .ricon{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent);font-size:13px;font-weight:700}
 .frow .fv,.frow .selbtn,.frow .datebtn{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:10px;border:0!important;background:transparent!important;box-shadow:none!important;padding:6px 0!important;min-height:44px;font-weight:600;font-size:15px;color:var(--ink);text-align:end}
+.frow .fv[aria-invalid="true"],.frow .fv[aria-invalid="true"] .chev{color:var(--crit)}
 .frow .fv .chip{width:30px;height:30px;border-radius:9px;flex:none}
 .frow .fvt{display:flex;flex-direction:column;align-items:flex-end;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .frow .fvt small{font-size:11px;color:var(--muted);font-weight:600}
@@ -1382,3 +1383,17 @@ svg.chart text,.donut text,.ring text{pointer-events:none}
   .car-s + .car-s{margin:0}
   .car-dots{display:none}
 }
+
+/* ===== tutoriel : la page assombrie, l'élément expliqué éclairé, une carte à côté ===== */
+.tuto{position:fixed;inset:0;z-index:30;touch-action:none;overscroll-behavior:contain}
+.tuto[hidden]{display:none}
+.tuto-hole{position:absolute;border-radius:20px;box-shadow:0 0 0 200vmax rgba(6,14,24,.66);outline:2px solid #fff}
+.tuto-hole.none{left:50%;top:50%;width:0;height:0;outline:0}
+.tuto-c{position:absolute;width:min(360px,calc(100% - 24px));max-height:calc(100% - 24px);overflow-y:auto;background:var(--surface);color:var(--ink);border-radius:22px;padding:12px 18px 18px;box-shadow:0 18px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:8px}
+.tuto-h{display:flex;align-items:center;justify-content:space-between;min-height:44px}.tuto-h small{color:var(--muted);font-weight:600}
+.tuto-h .link{min-height:44px;padding-inline:12px;margin-inline-end:-12px}
+.tuto-c h2{margin:0;font-size:20px;line-height:1.25}.tuto-c h2:focus{outline:none}
+.tuto-c p{margin:0;color:var(--ink-2);font-size:15px;line-height:1.5}
+.tuto-c .actions{margin-top:8px}
+@media (prefers-reduced-motion:no-preference){.tuto-hole{transition:left .22s ease,top .22s ease,width .22s ease,height .22s ease}}
+@media print{.tuto{display:none!important}}

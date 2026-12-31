@@ -1,6 +1,6 @@
 // Appli plus simple pour débuter : premier lancement guidé, Accueil allégé, écrans vides sans filtres inutiles.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, choisir, sansErreur } = require("./aide");
+const { ouvrir, choisir, sansErreur, categorie } = require("./aide");
 const GRATUIT = { wp: "" };
 
 test("premier lancement : la devise et deux montants suffisent, rien n'est créé avant « Commencer »", async ({ page }) => {
@@ -30,7 +30,7 @@ test("premiers pas : la carte suit l'avancement, puis disparaît", async ({ page
   await expect(carte.locator(".ok")).toHaveCount(1);
   await expect(page.locator('#view [data-fold], #view .banner')).toHaveCount(0); // rien d'autre à déplier ni à lire
   await carte.locator('[data-act="new-tx"]').click();
-  await page.fill("#f-amt", "20"); await page.click('#sheet button[type="submit"]');
+  await page.fill("#f-amt", "20"); await categorie(page); await page.click('#sheet button[type="submit"]');
   await expect(carte.locator(".ok")).toHaveCount(2);
   await page.evaluate(() => { S.meta.budgets.push({ id: "b1", cat: "c-alim", cur: base(), limit: 10000 }); touch("meta"); render(); });
   await expect(carte).toHaveCount(0);

@@ -65,7 +65,7 @@ test("bandeau de l'Accueil en décembre, qu'on peut fermer", async ({ page }) =>
   const y = new Date().getFullYear();
   await page.clock.install({ time: new Date(y, 11, 15, 10, 0, 0) });
   await page.goto("/index.html");
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({ lang: "fr" })); indexedDB.deleteDatabase("flousi"); });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({ lang: "fr", tuto: 1 })); indexedDB.deleteDatabase("flousi"); });
   await page.reload();
   // un seul bandeau à la fois sur l'Accueil : tant que ce sont les données d'exemple, c'est « Commencer » qui est montré
   await expect(page.locator("#view .banner")).toHaveCount(1); await expect(page.locator(".yr-ban")).toHaveCount(0);

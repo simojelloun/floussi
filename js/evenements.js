@@ -54,7 +54,7 @@ document.addEventListener("click", e => {
       () => { const v = $("#tp-name").value.trim(); if (!v) return err(L("Donnez un nom au modèle."), "tp-name"); tp.name = v; touch("meta"); closeSheet(); render(); toast(L("Modèle renommé")); }, "#tp-name"); }
   else if (a === "tpl-del") { const i = TPL().findIndex(x => x.id === id); if (i < 0) return; const tp = TPL().splice(i, 1)[0]; touch("meta"); render();
     toastUndo(L("Modèle supprimé"), () => { TPL().splice(i, 0, tp); touch("meta"); render(); announce(L("Modification annulée")); }); }
-  else if (a === "sug") { const t = allTx().find(x => x.id === id); if (!t || !draft) return; readTx(); draft.note = t.note; if (cats(draft.t).some(c => c.id === t.cat)) draft.cat = t.cat; if (acc(t.acc)) draft.acc = t.acc; if (!parseAmt(draft.amtS)) draft.amtS = plain(Math.abs(t.amt)); draft.catTouched = true; if (!draft.tagsS && tagsOf(t).length) draft.tagsS = tagsOf(t).join(", "); renderTx("f-amt"); announce(L("Repris : ") + t.note + ", " + catLabel(draft.cat)); }
+  else if (a === "sug") { const t = allTx().find(x => x.id === id); if (!t || !draft) return; readTx(); draft.note = t.note; if (cats(draft.t).some(c => c.id === t.cat)) draft.cat = t.cat; if (acc(t.acc)) draft.acc = t.acc; if (!parseAmt(draft.amtS)) draft.amtS = plain(Math.abs(t.amt)); draft.catTouched = !!draft.cat; if (!draft.tagsS && tagsOf(t).length) draft.tagsS = tagsOf(t).join(", "); renderTx("f-amt"); announce(L("Repris : ") + t.note + ", " + catLabel(draft.cat)); }
   else if (a === "tag-add") { readTx(); const cur0 = parseTags(draft.tagsS); cur0.push(el.dataset.v); draft.tagsS = parseTags(cur0.join(",")).join(", "); renderTx("f-tags"); announce(L("Étiquette ajoutée : ") + el.dataset.v); }
   else if (a === "due-x") { dueOpen = dueOpen === el.dataset.k ? "" : el.dataset.k; render(); }
   else if (a === "op-search") { const on = !(opSearch || query.trim() || opTag); opSearch = on; if (!on) { query = ""; opTag = ""; } render(); const t = on ? $("#q") : $("#view").querySelector('[data-act="op-search"]'); if (t) t.focus(); if (!on) announce(plur(opsList().length, L("opération"), L("opérations"))); }
@@ -220,6 +220,9 @@ document.addEventListener("click", e => {
   else if (a === "daily-skip") { P.skipDay = today(); savePrefs(); render(); $("#title").focus(); }
   else if (a === "snap-restore") { const d = el.dataset.d; IDB.get("snap-" + d).then(data => { if (data) restoreBackup({data, exportedAt: d + "T12:00:00"}); else toast(L("Cette copie est introuvable.")); }); }
   else if (a === "start") openStart();
+  else if (a === "tuto") tutoOpen();
+  else if (a === "tuto-go") tutoGo(+el.dataset.n);
+  else if (a === "tuto-end") tutoClose();
   else if (a === "steps-off") { P.stepsOff = 1; savePrefs(); render(); $("#title").focus(); }
   else if (a === "reset") confirmSheet(L("Effacer tous les comptes, opérations, prêts, récurrences et budgets, ainsi que les copies de sécurité et les photos de tickets ? Cette action est définitive. Pensez à enregistrer une sauvegarde avant.") + (NATIVE ? " " + L("Les sauvegardes rangées dans Fichiers ne sont pas effacées.") : "") + (syOn() ? " " + L("La synchronisation s'arrête sur cet appareil ; vos autres appareils gardent leurs données.") : ""), L("Tout effacer"), () => {
     syForget();

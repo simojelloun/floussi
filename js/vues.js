@@ -41,8 +41,8 @@ const TPL = () => S.meta.templates || (S.meta.templates = []);
 const tplLabel = tp => tp.name || tp.note || (tp.t === "vir" ? L("Virement") : catName(tp.cat));
 function tplAmt(tp) { const a = acc(tp.acc); return tp.amt ? (tp.t === "rev" ? "+" : tp.t === "dep" ? "−" : "") + fmt(tp.amt, a ? a.cur : base()) : ""; }
 function tplApply(tp) {
-  const d = draft; d.t = tp.t; if (acc(tp.acc)) d.acc = tp.acc; d.cat = tp.cat || d.cat; d.note = tp.note || ""; d.amtS = tp.amt ? plain(tp.amt) : "";
-  d.tagsS = (tp.tags || []).join(", "); d.catTouched = true; if (tp.t === "vir" && acc(tp.to)) d.to = tp.to; d.autoTo = undefined; d.split = false;
+  const d = draft; d.t = tp.t; if (acc(tp.acc)) d.acc = tp.acc; d.cat = cat(tp.cat) ? tp.cat : startCat(tp.t); d.note = tp.note || ""; d.amtS = tp.amt ? plain(tp.amt) : "";
+  d.tagsS = (tp.tags || []).join(", "); d.catTouched = !!d.cat; if (tp.t === "vir" && acc(tp.to)) d.to = tp.to; d.autoTo = undefined; d.split = false;
 }
 function tplChips(act) {
   return TPL().map(tp => { const c = cat(tp.cat), am = tplAmt(tp);
@@ -55,6 +55,7 @@ function quickBlock() {
 function saveTemplate() {
   readTx(); const d = draft;
   if (d.split) return err(L("Une opération répartie ne peut pas devenir un modèle."), "f-split");
+  if (needCat(d.t, d.cat)) return err(L("Choisissez une catégorie."), "f-cat");
   const amt = parseAmt(d.amtS) || 0, tp = {id: "tp-" + uid(), name: "", t: d.t, amt: Math.abs(amt), acc: d.acc, cat: d.t === "vir" ? "" : d.cat, note: (d.note || "").trim(), tags: parseTags(d.tagsS)};
   if (d.t === "vir") tp.to = d.to;
   const same = TPL().findIndex(x => x.t === tp.t && norm(tplLabel(x)) === norm(tplLabel(tp)));
@@ -76,6 +77,7 @@ function noteSugs(q, kind) {
 function markTiles() {
   const b = $("#f-cat-btn"); if (!b || !draft) return;
   const sel = $("#f-cat"); if (sel && sel.value !== draft.cat) sel.value = draft.cat;
+  if (b.hasAttribute("aria-invalid")) $("#f-err").textContent = "";
   b.outerHTML = catBtn(draft);
 }
 function syncPk(sel) { const b = sel && sel._pk, o = sel && sel.selectedOptions[0]; if (b && o) { b.firstChild.textContent = o.textContent; b.setAttribute("aria-label", (sel._lab ? sel._lab + " : " : "") + o.textContent); } }
@@ -806,7 +808,7 @@ function vOperations() {
 /* ---------- comptes en évidence sur l'accueil ---------- */
 function accSpark(a, bal) {
   const t = today(), from = ymd(new Date(Date.now() - 29 * 864e5)), per = {};
-  for (const x of allTx()) { if (x.date < from) continue; let dl = 0; if (x.acc === a.id) dl += isIn(x) ? x.amt : -x.amt; if (x.t === "vir" && x.to === a.id) dl += (x.amtTo ?? x.amt); if (dl) per[x.date] = (per[x.date] || 0) + dl; }
+  for (const x of allTx()) { if (x.date < from) continue; let dl = 0; if (x.acc === a.id) dl += isIn(x) ? x.amt : -x.amt; if (x.t === "vir" && x.to === a.id) dl += (x.amtTo ?? x.amt); if (dl) { const k = soldDate(x, t); per[k] = (per[k] || 0) + dl; } }
   let v = bal; const now = v, vals = []; let d = new Date();
   for (let i = 0; i < 30; i++) { vals.unshift(v); v -= per[ymd(d)] || 0; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1); }
   const lo = Math.min(...vals), hi = Math.max(...vals), sp = hi - lo || 1;
@@ -852,7 +854,7 @@ function splitHtml(d) {
   return `<fieldset class="boxed"><legend>${L("Répartition")}</legend>
     ${d.parts.map((pt, i) => `<div class="part" role="group" aria-label="${esc(L("Ligne") + " " + (i + 1))}">
       <div class="f"><label for="p-amt-${i}">${L("Montant")} ${i + 1}${acc(pt.acc) ? " (" + esc(sym(acc(pt.acc).cur)) + ")" : ""}</label><div class="amtrow"><input type="text" inputmode="decimal" id="p-amt-${i}" placeholder="0,00" value="${esc(pt.amtS)}" autocomplete="off">${signBtn("p-amt-" + i)}</div></div>
-      <label class="f"><span>${L("Catégorie")}</span><select id="p-cat-${i}">${catOpts(d.t, pt.cat)}</select></label>
+      <label class="f"><span>${L("Catégorie")}</span><select id="p-cat-${i}">${catOptsTx(d.t, pt.cat)}</select></label>
       <label class="f"><span>${L("Compte")}</span><select id="p-acc-${i}">${accOpts(pt.acc)}</select></label>
       ${d.parts.length > 1 ? `<label class="f pnote"><span class="sr">${L("Note de la ligne (facultatif)")}</span><input type="text" id="p-note-${i}" maxlength="40" placeholder="${esc(L("Note de la ligne (facultatif)"))}" value="${esc(pt.pn || "")}"></label>` : ""}
       ${d.parts.length > 1 ? `<button type="button" class="pdel" data-act="part-del" data-i="${i}" aria-label="${esc(L("Supprimer la ligne") + " " + (i + 1))}">×</button>` : ""}</div>`).join("")}
@@ -863,7 +865,7 @@ function splitHtml(d) {
 function saveSplit(d) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return err(L("Choisissez une date."), "f-date-btn");
   const parts = [];
-  for (let i = 0; i < d.parts.length; i++) { const pt = d.parts[i]; if (!pt.amtS.trim()) continue; const v = parseAmt(pt.amtS); if (!v) return err(L("Saisissez un montant différent de zéro."), "p-amt-" + i); if (!acc(pt.acc)) return err(L("Choisissez un compte."), "p-acc-" + i); parts.push({amt: v, cat: pt.cat, acc: pt.acc, pn: (pt.pn || "").trim()}); }
+  for (let i = 0; i < d.parts.length; i++) { const pt = d.parts[i]; if (!pt.amtS.trim()) continue; const v = parseAmt(pt.amtS); if (!v) return err(L("Saisissez un montant différent de zéro."), "p-amt-" + i); if (needCat(d.t, pt.cat)) return err(L("Choisissez une catégorie."), "p-cat-" + i); if (!acc(pt.acc)) return err(L("Choisissez un compte."), "p-acc-" + i); parts.push({amt: v, cat: pt.cat, acc: pt.acc, pn: (pt.pn || "").trim()}); }
   if (!parts.length) return err(L("Saisissez un montant différent de zéro."), "p-amt-0");
   const ch = new Set(), grp = parts.length > 1 ? (d.grp || "g-" + uid()) : "", tg = parseTags(d.tagsS), bud0 = budSnap(d.date.slice(0, 7)); let key = "";
   (d.grp ? keptTx().filter(t => t.grp === d.grp).map(t => t.id) : d.id ? [d.id] : []).forEach(id => { const m = removeTx(id); if (m) ch.add("tx-" + m); });
@@ -1134,8 +1136,8 @@ function balanceSeries(F, nw, rg = range) {
   const range = rg, txs = nw ? allTx().filter(t => !(t.t === "pret" && t.loan)) : allTx(), last = allTx().reduce((m, t) => t.date > m ? t.date : m, today());
   const end = range.to < last ? range.to : last;
   if (range.from > end) return [];
-  let v = S.meta.accounts.reduce((s, a) => F.has(a) ? s + conv(a.initial, a.cur, F.out) : s, 0); const per = {};
-  for (const t of txs) { const d = delta(t, F); if (!d) continue; if (t.date < range.from) v += d; else if (t.date <= end) per[t.date] = (per[t.date] || 0) + d; }
+  let v = S.meta.accounts.reduce((s, a) => F.has(a) ? s + conv(a.initial, a.cur, F.out) : s, 0); const per = {}, t0 = today();
+  for (const t of txs) { const d = delta(t, F); if (!d) continue; const k = soldDate(t, t0); if (k < range.from) v += d; else if (k <= end) per[k] = (per[k] || 0) + d; }
   const out = []; out.start = v;
   for (let d = range.from, n = 0; d <= end && n < 3700; d = nextDay(d), n++) { v += per[d] || 0; out.push({d, v}); }
   return out;
@@ -1153,7 +1155,7 @@ function balanceChart(F, o = {}) {
   const pts = ser.map((p, i) => x(i).toFixed(1) + "," + y(p.v).toFixed(1)).join(" ");
   const e = ser[n - 1], diff = e.v - ser.start;
   bal = {ser, X0, W, Y0, H, lo, hi, cur: dc, at: atL};
-  const lentM = {}, borM = {}; if (nw) for (const l of S.meta.loans) { let r = 0; for (const t of allTx()) if (t.t === "pret" && t.loan === l.id && t.date <= e.d && F.has(acc(t.acc))) r += t.mv === "base" ? t.amt : -t.amt; if (r > 0) { const m = l.kind === "lent" ? lentM : borM; m[l.cur] = (m[l.cur] || 0) + r; } }
+  const lentM = {}, borM = {}; if (nw) for (const l of S.meta.loans) { let r = 0; for (const t of allTx()) if (t.t === "pret" && t.loan === l.id && soldDate(t) <= e.d && F.has(acc(t.acc))) r += t.mv === "base" ? t.amt : -t.amt; if (r > 0) { const m = l.kind === "lent" ? lentM : borM; m[l.cur] = (m[l.cur] || 0) + r; } }
   return modeSeg + `<h2 class="sr">${T}</h2>
   <p class="sr">${L("Du ")}${longDate(ser[0].d)}${L(" au ")}${longDate(e.d)}${L(" : solde de départ ")}${say(ser.start, dc)}${L(", solde final ")}${say(e.v, dc)}${L(", soit une variation de ")}${diff < 0 ? L("moins") : L("plus")} ${say(Math.abs(diff), dc)}${L(". Le plus bas : ")}${say(minP.v, dc)}${L(" le ")}${longDate(minP.d)}${L(". Le plus haut : ")}${say(maxP.v, dc)}${L(" le ")}${longDate(maxP.d)}.</p>
   <div id="bal-cap" class="cap" aria-live="polite"><span>${atL}${dm(e.d)}</span><b class="num">${fmt(e.v, dc)}</b></div>
@@ -1339,7 +1341,7 @@ function vComptes() {
 }
 function vReglages() {
   const nc = S.meta.categories.length, nr = S.meta.recurring.length, ncur = S.meta.currencies.length;
-  const SC = {"s:pro": "#b8860b", "s:cur": "#1c8a6a", "s:cat": "#c2571a", "s:rec": "#2a78d6", "s:zak": "#6a4fc4", "s:tpl": "#c79100", "s:app": "#c0398a", "s:lock": "#44566c", "s:bell": "#d4572a", "s:data": "#1b7fa3", "s:move": "#3d7a2e", "s:sync": "#0e7c86"};
+  const SC = {"s:pro": "#b8860b", "s:cur": "#1c8a6a", "s:cat": "#c2571a", "s:rec": "#2a78d6", "s:zak": "#6a4fc4", "s:tpl": "#c79100", "s:app": "#c0398a", "s:lock": "#44566c", "s:bell": "#d4572a", "s:data": "#1b7fa3", "s:move": "#3d7a2e", "s:sync": "#0e7c86", "s:tuto": "#6250d6"};
   const ico = k => `<span class="chip ic set-ic" style="--cc:${SC[k]}" aria-hidden="true">${svgIcon(k)}</span>`;
   const item = (h, e, t, d) => `<li><a href="#${h}">${ico(e)}<span><b>${t}</b><small>${d}</small></span><span class="chev" aria-hidden="true">›</span></a></li>`;
   const proBan = `<button type="button" class="pro-ban" data-act="pro" data-why="menu"><span class="pb-i" aria-hidden="true">${svgIcon("s:pro")}</span><span><b>${isPro() ? "CozyMoney Premium" : L("Passer à CozyMoney Premium")}</b><small>${isPro() ? L("Actif") : L("Prévisions, aucune limite, personnalisation")}</small></span><span class="chev" aria-hidden="true">›</span></button>`;
@@ -1357,7 +1359,8 @@ function vReglages() {
   ]) + group(L("L'appli"), [
     item("apparence", "s:app", L("Apparence"), `${L("Thème ")}${P.mode === "auto" ? L("automatique") : P.mode === "dark" ? L("sombre") : L("clair")}${L(", couleurs ")}${esc(curTheme().name)}`),
     item("verrouillage", "s:lock", L("Verrouillage"), LOCK() ? L("Code activé") + (P.lock.bio ? " · Face ID" : "") : L("Désactivé")),
-    item("rappels", "s:bell", L("Rappels"), notifSummary())
+    item("rappels", "s:bell", L("Rappels"), notifSummary()),
+    `<li><button type="button" class="menu-b" data-act="tuto">${ico("s:tuto")}<span><b>${L("Revoir le tutoriel")}</b><small>${L("Les bases en quelques étapes")}</small></span><span class="chev" aria-hidden="true">›</span></button></li>`
   ])) + SJL;
 }
 function setBase(code) {

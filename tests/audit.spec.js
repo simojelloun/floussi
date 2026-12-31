@@ -1,6 +1,6 @@
 // Corrections de l'audit du 25 décembre 2026 : un test par défaut reproduit.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, commencer, sansErreur } = require("./aide");
+const { ouvrir, commencer, sansErreur, categorie } = require("./aide");
 
 /** Capacitor simulé : les fichiers du téléphone sont gardés dans sessionStorage, qui survit au rechargement de la page. */
 const natif = page => page.addInitScript(() => {
@@ -16,21 +16,28 @@ const natif = page => page.addInitScript(() => {
 const fichiers = page => page.evaluate(() => JSON.parse(sessionStorage.getItem("__fs") || "{}"));
 const op = (page, note, jours = 0, amt = 5000) => page.evaluate(([note, jours, amt]) => { touch(...putTx({id: uid(), t: "dep", amt, acc: S.meta.accounts[0].id, cat: "c-alim", date: addDays(today(), jours), note})); render(); }, [note, jours, amt]);
 
-test("une opération datée dans le futur ne compte dans le solde que le jour venu", async ({ page }) => {
+test("une opération payée compte tout de suite dans le solde, même datée dans le futur ; une prévisionnelle ou une échéance, non", async ({ page }) => {
   await ouvrir(page); await commencer(page);
   await op(page, "hier", -1, 1000); await op(page, "dans 3 jours", 3, 5000);
   const r = await page.evaluate(() => { const a = S.meta.accounts[0], f = forecast(addDays(today(), 10));
-    return {solde: balance(a), j2: balAt(a, addDays(today(), 2)), j3: balAt(a, addDays(today(), 3)), depart: f.start[a.id], fin: f.end[a.id]}; });
-  expect(r).toEqual({solde: -1000, j2: -1000, j3: -6000, depart: -1000, fin: -6000});
-  // le jour venu, elle compte, sans rien toucher
+    return {solde: balance(a), hier: balAt(a, addDays(today(), -1)), j3: balAt(a, addDays(today(), 3)), depart: f.start[a.id], fin: f.end[a.id]}; });
+  expect(r).toEqual({solde: -6000, hier: -1000, j3: -6000, depart: -6000, fin: -6000});
+  // petite courbe, courbe en grand et bandeau de l'Accueil finissent sur ce même solde ; hier n'a pas bougé
+  expect(await page.evaluate(() => { const a = S.meta.accounts[0], s = balanceSeries({has: x => x.id === a.id, out: a.cur}, false, {from: addDays(today(), -29), to: today()}); return [s.at(-1).v, s.at(-2).v, accSpark(a, balance(a)).diff]; })).toEqual([-6000, -1000, -6000]);
+  // ni une prévisionnelle, ni une échéance à venir ne compte ; l'échéance marquée payée en avance, si
+  expect(await page.evaluate(() => { const a = S.meta.accounts[0], d = addDays(today(), 4), v = [];
+    putTx({id: "pv", t: "dep", plan: 1, amt: 700, acc: a.id, cat: "c-alim", date: d, note: ""}); v.push(balance(a)); removeTx("pv");
+    const r = {id: "av", t: "dep", amt: 300, acc: a.id, cat: "c-log", note: "Loyer", unit: "m", every: 1, start: d, end: "", k: 0, mode: "manual", paused: false};
+    S.meta.recurring.push(r); v.push(balance(a)); recPay(r, d); v.push(balance(a)); recUnpay(r, d); v.push(balance(a)); S.meta.recurring.pop(); touch("meta"); return v; })).toEqual([-6000, -6000, -6300, -6000]);
+  // le jour venu, le solde ne change pas
   await page.clock.fastForward(3 * 864e5);
   expect(await page.evaluate(() => balance(S.meta.accounts[0]))).toBe(-6000);
-  // à l'enregistrement, l'appli dit quand elle comptera
-  await page.click("#fab"); await page.fill("#f-amt", "20");
+  // à l'enregistrement, l'appli dit qu'elle compte déjà
+  await page.click("#fab"); await page.fill("#f-amt", "20"); await categorie(page);
   await page.evaluate(() => { const d = document.querySelector("#f-date"); d.value = addDays(today(), 5); d.dispatchEvent(new Event("input", {bubbles: true})); d.dispatchEvent(new Event("change", {bubbles: true})); });
   await page.click('#sheet button[type="submit"]');
-  await expect(page.locator("#toast")).toContainText("Elle comptera dans le solde le");
-  expect(await page.evaluate(() => balance(S.meta.accounts[0]))).toBe(-6000);
+  await expect(page.locator("#toast")).toContainText("Elle compte déjà dans le solde.");
+  expect(await page.evaluate(() => balance(S.meta.accounts[0]))).toBe(-8000);
   sansErreur(page);
 });
 

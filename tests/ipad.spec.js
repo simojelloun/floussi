@@ -1,6 +1,6 @@
 // iPad, tablette, ordinateur : barre d'onglets sur le côté, deux colonnes en paysage, fenêtres au centre ; téléphone inchangé.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, sansErreur } = require("./aide");
+const { ouvrir, sansErreur, categorie } = require("./aide");
 const boite = (page, s) => page.locator(s).first().boundingBox();
 const PAYSAGE = { width: 1180, height: 820 }, PORTRAIT = { width: 820, height: 1180 };
 
@@ -43,7 +43,7 @@ test("iPad : les graphiques du carrousel sont tous visibles en paysage", async (
 test("iPad : la saisie s'ouvre au centre et enregistre", async ({ page }) => {
   await page.setViewportSize(PORTRAIT); await ouvrir(page); await page.click("#fab"); await page.waitForTimeout(400);
   const b = await boite(page, "#sheet"); expect(b.y).toBeGreaterThan(20); expect(b.y + b.height).toBeLessThan(PORTRAIT.height - 20); expect(b.width).toBeLessThanOrEqual(560);
-  await page.fill("#f-amt", "12"); await page.locator('#sheet button[type="submit"]').click(); await expect(page.locator("#wrap")).toBeHidden();
+  await page.fill("#f-amt", "12"); await categorie(page); await page.locator('#sheet button[type="submit"]').click(); await expect(page.locator("#wrap")).toBeHidden();
   sansErreur(page);
 });
 

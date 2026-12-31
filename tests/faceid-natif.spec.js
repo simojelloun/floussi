@@ -14,7 +14,7 @@ async function natif(page, { dispo = true, type = 2, reussite = true } = {}) {
   }, [dispo, type, reussite]);
   await jourFixe(page);
   await page.goto("/index.html");
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({lang: "fr"})); });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem("carnet-prefs", JSON.stringify({ lang: "fr", tuto: 1 })); });
   await page.reload();
   await expect(page.locator("#view")).not.toBeEmpty();
   await page.evaluate(() => setPin("1234"));

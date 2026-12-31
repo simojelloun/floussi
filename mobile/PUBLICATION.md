@@ -86,7 +86,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 CozyMoney is a personal expense tracker. Data stays on the device: there is no account, no server of ours, no ads, no analytics. No login is needed. One exception: the app downloads exchange rates once a day from frankfurter.dev, limited to two official sources that allow reuse with attribution, both credited in Settings › Currencies and rates: ECB statistics and nbp.pl, shown with the date of the data and a note that they are converted by the app (the request contains no user data).
 
 HOW TO TEST
-- On first launch the app opens in "Exemple" (demo) mode with sample data, so every screen has content. Tap "Commencer avec mes comptes" on the Home banner, then enter a currency and two balances (they can be left empty) to start with your own data.
+- On first launch the app opens in "Exemple" (demo) mode with sample data, so every screen has content, and a short tutorial starts: tap "Passer" (Skip) to close it (it can be replayed from Settings). Tap "Commencer avec mes comptes" on the Home banner, then enter a currency and two balances (they can be left empty) to start with your own data.
 - Language: gear icon (top right) > Apparence > Langue: French, English, Spanish, Arabic.
 
 WHAT THE APP DOES NOT DO
@@ -125,6 +125,7 @@ Pas de compte à créer, pas de publicité, pas de connexion à votre banque. Co
 
 SUIVEZ TOUT, SIMPLEMENT
 • Prêt en un instant : votre devise, ce que vous avez aujourd'hui, et c'est parti
+• Un court tutoriel pour découvrir l'appli, à passer si vous préférez
 • Dépenses, revenus et virements en quelques secondes, avec calculette
 • Catégorie proposée d'après vos opérations passées
 • Plusieurs comptes et plusieurs devises, cours mis à jour automatiquement
@@ -179,6 +180,7 @@ No account to create, no ads, no bank connection. CozyMoney works offline: only 
 
 TRACK EVERYTHING, SIMPLY
 • Ready in moments: your currency, what you have today, and off you go
+• A short tutorial to discover the app, which you can skip
 • Expenses, income and transfers in seconds, with a calculator
 • Category suggested from your past transactions
 • Several accounts and currencies, with rates updated automatically

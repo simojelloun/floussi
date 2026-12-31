@@ -1,13 +1,13 @@
 // Heure facultative d'une opération, choisie en bas du calendrier de la date.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, sansErreur } = require("./aide");
+const { ouvrir, sansErreur, categorie } = require("./aide");
 
 test("sans heure par défaut ; « Préciser l'heure » propose l'heure actuelle", async ({ page }) => {
   await ouvrir(page);
   await page.evaluate(() => openTx(null, "dep"));
   await expect(page.locator("#f-date-tm")).toHaveValue("");
   await page.fill("#f-amt", "12,00");
-  await page.fill("#f-note", "Petit café");
+  await page.fill("#f-note", "Petit café"); await categorie(page);
   await page.click("#f-date-btn");
   await expect(page.locator("#cal-ton")).not.toBeChecked();
   await expect(page.locator("#cal-time")).toHaveCount(0);
@@ -26,7 +26,7 @@ test("sans heure par défaut ; « Préciser l'heure » propose l'heure actuelle"
   await expect(page.locator("#view .row", { hasText: "Petit café" }).locator("small")).toContainText("07:05");
   // une opération plus tard le même jour passe au-dessus
   await page.evaluate(() => openTx(null, "dep"));
-  await page.fill("#f-amt", "5,00"); await page.fill("#f-note", "Goûter");
+  await page.fill("#f-amt", "5,00"); await page.fill("#f-note", "Goûter"); await categorie(page);
   await page.click("#f-date-btn"); await page.check("#cal-ton"); await page.fill("#cal-time", "16:30");
   await page.click(`#cal [data-act="cal-pick"][data-d="${await page.evaluate(() => today())}"].cal-d`);
   await page.click('#sheet button[type="submit"]'); await expect(page.locator("#wrap")).toBeHidden();
@@ -34,7 +34,7 @@ test("sans heure par défaut ; « Préciser l'heure » propose l'heure actuelle"
   expect(order.findIndex(x => x.includes("Goûter"))).toBeLessThan(order.findIndex(x => x.includes("Petit café")));
   // une opération sans heure n'en reçoit pas
   await page.evaluate(() => openTx(null, "dep"));
-  await page.fill("#f-amt", "3,00"); await page.fill("#f-note", "Sans heure");
+  await page.fill("#f-amt", "3,00"); await page.fill("#f-note", "Sans heure"); await categorie(page);
   await page.click('#sheet button[type="submit"]'); await expect(page.locator("#wrap")).toBeHidden();
   expect(await page.evaluate(() => allTx().find(x => x.note === "Sans heure").time)).toBeUndefined();
   sansErreur(page);
