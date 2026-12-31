@@ -8,10 +8,13 @@ import Vision
 enum TicketReader {
     struct Illisible: Error {}
 
-    /// Langues voulues que ce système sait lire (l'arabe n'existe que sur les versions récentes d'iOS).
-    static func langues(_ voulues: [String]) -> [String] {
+    /// Langues à lire, parmi celles que ce système connaît. La première choisit le modèle : l'arabe demande donc sa propre lecture.
+    /// Vide si l'arabe est demandé sur une version d'iOS qui ne le lit pas.
+    static func langues(arabe: Bool) -> [String] {
+        let voulues = arabe ? ["ar-SA", "fr-FR"] : ["fr-FR", "en-US", "es-ES"]
         let r = VNRecognizeTextRequest(); r.recognitionLevel = .accurate
         let connues = (try? r.supportedRecognitionLanguages()) ?? []
+        if arabe && !connues.contains("ar-SA") { return [] }
         return voulues.filter { connues.contains($0) }
     }
 

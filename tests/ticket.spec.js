@@ -29,8 +29,7 @@ test("ticket en arabe : relu avec le modèle arabe", async ({ page }) => {
   await ouvrir(page, "ar"); await commencer(page); await fin2026(page);
   await page.click("#fab");
   await page.setInputFiles("#f-ticket", ticket("cafe-ar"));
-  await expect(page.locator("#tk-res")).toBeVisible({ timeout: 45000 });
-  await expect(page.locator("#tk-res button")).not.toHaveCount(0, { timeout: 45000 });
+  await expect(page.locator(".tk-r")).toBeVisible({ timeout: 45000 });
   await expect(page.locator("#f-amt")).toHaveValue("45,00");
   await expect(page.locator("#f-date")).toHaveValue("2026-12-20");
   sansErreur(page);

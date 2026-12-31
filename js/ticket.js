@@ -56,7 +56,7 @@ function tkShop(rows, known) {
   let best = "", bs = 0; const hs = top.map(r => r.h || 0).sort((a, b) => a - b), mid = hs[hs.length >> 1] || 1;
   top.forEach((r, i) => {
     const s = r.s.replace(/[\u200e\u200f]/g, "").replace(/\s*[|\\]\s*/g, " ").replace(/^[^\p{L}\d]+|[^\p{L}\d.)]+$/gu, "").replace(/[,\s]+(?:S\.?A\.?R\.?L\.?|S\.?A\.?S?\.?|S\.?L\.?)$/i, "").trim(), l = (s.match(/\p{L}/gu) || []).length, d = (s.match(/\d/g) || []).length;
-    if (l < 3 || d > 3 || l < s.replace(/\s/g, "").length * .7 || r.c < 55 || TK_NOSHOP.test(r.n)) return;
+    if (l < 3 || d > 3 || l < s.replace(/\s/g, "").length * .7 || r.c < TK_LOW || TK_NOSHOP.test(r.n)) return;
     const sc = 10 - i * 1.5 + Math.min(6, Math.max(0, (r.h || mid) / mid - 1) * 10); if (sc > bs) { bs = sc; best = s; }
   });
   if (best && best === best.toUpperCase()) best = best.toLowerCase().replace(/(^|[\s\-'’.&(])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
@@ -65,10 +65,12 @@ function tkShop(rows, known) {
 
 /* en dessous de TK_MIN, aucun libellé ne désigne le total : on propose les montants lus sans en choisir un ; à partir de TK_SURE, le total est net */
 const TK_MIN = 25, TK_SURE = 45;
+/* confiance (0 à 100) sous laquelle une ligne est sans doute mal lue */
+const TK_LOW = 45;
 /* rows : [{s: texte, h: hauteur, c: confiance 0-100}] de haut en bas ; known : libellés déjà saisis, du plus récent au plus ancien */
 function ticketParse(lines, known = []) {
   const rows = lines.filter(r => r.s && r.s.trim()).map(r => ({s: r.s.trim(), n: tkNorm(r.s), h: r.h || 0, c: r.c ?? 100}));
-  const count = TK_CUR.map(([c, re]) => [c, rows.filter(r => r.c >= 50 && re.test(r.n)).length]).sort((a, b) => b[1] - a[1])[0], cur = count[1] ? count[0] : "";
+  const count = TK_CUR.map(([c, re]) => [c, rows.filter(r => r.c >= TK_LOW && re.test(r.n)).length]).sort((a, b) => b[1] - a[1])[0], cur = count[1] ? count[0] : "";
   const by = new Map(), cash = [], change = []; let up = 0;
   rows.forEach(r => {
     const strong = TK_STRONG.test(r.n), not = !strong && TK_NOT.test(r.n), total = !not && TK_TOTAL.test(r.n), label = strong ? 60 : not ? -60 : total ? 50 : TK_AMOUNT.test(r.n) ? 40 : 0;
@@ -92,12 +94,23 @@ function ticketParse(lines, known = []) {
     alts: [...(one && one.s < TK_MIN ? good : good.slice(1)), ...all.filter(x => x.s === 0)].map(x => x.v).slice(0, 3), date: tkDate(rows, cur), shop: tkShop(rows, known), cur};
 }
 
-/* morceaux de texte et leur place (0 à 1, origine en haut à gauche) → lignes : le libellé et son montant sont souvent lus séparément ;
-   « a » est la pente du morceau, pour un ticket photographié de travers */
+/* réunit la lecture en latin (a) et la lecture en arabe (b) : le total le plus sûr, et le nom arabe s'il y en a un */
+function ticketMerge(a, b) {
+  const m = b.score > a.score ? b : a, o = m === a ? b : a, amt = m.amt || o.amt;
+  return {...m, amt, date: a.date || b.date, shop: /[\u0621-\u064a]/.test(b.shop) || !a.shop ? b.shop || a.shop : a.shop, cur: m.cur || o.cur, alts: [...new Set([...m.alts, ...(o.score > 0 && o.amt ? [o.amt] : []), ...o.alts])].filter(v => v !== amt).slice(0, 3)};
+}
+
+/* morceaux de texte et leur place (0 à 1, origine en haut à gauche) → lignes : le libellé et son montant sont souvent lus séparément.
+   « a » est la pente du morceau ; sur une photo prise de biais elle change du haut au bas du ticket, d'où la droite a = p + q·y. */
 function ticketRows(items) {
-  const wide = items.filter(i => i.w > .15).map(i => i.a || 0).sort((a, b) => a - b), k = wide.length ? wide[wide.length >> 1] : 0;
-  const l = items.map(i => ({...i, m: i.y + i.h / 2 - k * (i.x + i.w / 2)})).sort((a, b) => a.m - b.m), rows = [];
-  for (const i of l) { const r = rows[rows.length - 1]; if (r && Math.abs(i.m - r.m) < Math.min(i.h, r.h) * .5) { r.l.push(i); r.m = r.l.reduce((t, x) => t + x.m, 0) / r.l.length; r.h = Math.max(r.h, i.h); } else rows.push({l: [i], m: i.m, h: i.h}); }
+  let n = 0, sy = 0, sa = 0, syy = 0, sya = 0;
+  for (const i of items) if (i.w > .12) { const w = i.w, y = i.y + i.h / 2, a = i.a || 0; n += w; sy += w * y; sa += w * a; syy += w * y * y; sya += w * y * a; }
+  const v = n * syy - sy * sy, q = v > n * n * .002 ? (n * sya - sy * sa) / v : 0, p = n ? (sa - q * sy) / n : 0;
+  const l = items.map(i => { const y = i.y + i.h / 2; return {...i, m: y - (p + q * y) * (i.x + i.w / 2 - .5)}; }).sort((a, b) => a.m - b.m), rows = [];
+  for (const i of l) {
+    const r = rows[rows.length - 1], apart = r && r.l.every(o => Math.min(o.x + o.w, i.x + i.w) - Math.max(o.x, i.x) < .3 * Math.min(o.w, i.w)); /* deux morceaux l'un au-dessus de l'autre ne sont pas sur la même ligne */
+    if (apart && Math.abs(i.m - r.m) < Math.min(i.h, r.h) * .6) { r.l.push(i); r.m = r.l.reduce((t, x) => t + x.m, 0) / r.l.length; r.h = Math.max(r.h, i.h); } else rows.push({l: [i], m: i.m, h: i.h});
+  }
   return rows.map(r => ({s: r.l.sort((a, b) => a.x - b.x).map(x => x.s).join("  "), h: r.h, c: Math.min(...r.l.map(x => x.c ?? 100))}));
 }
 
@@ -134,18 +147,21 @@ async function tkCanvas(file) {
     return cv;
   } finally { URL.revokeObjectURL(url); }
 }
+/* une lecture : ar = false pour les lettres latines, true pour l'arabe (mêlé de latin) */
+async function tkLines(cv, ar) {
+  const nat = PLATFORM === "ios" ? NP("FloussiTicket") : null;
+  if (nat) {
+    try { const r = await nat.read({image: cv.toDataURL("image/jpeg", .85).split(",")[1], ar}); if (r && r.items && r.items.length) return ticketRows(r.items); }
+    catch (e) {} /* module en échec, ou iPhone trop ancien pour l'arabe : on continue avec Tesseract */
+  }
+  return tkOcr(cv, ar ? "ara+fra" : "fra");
+}
 async function ticketRead(file) {
   const cv = await tkCanvas(file), known = [...new Set(allTx().filter(t => t.t === "dep" && t.note).sort(txCmp).map(t => t.note))].slice(0, 300);
-  const nat = NP("FloussiTicket");
-  if (nat && PLATFORM === "ios") {
-    try { const r = await nat.read({image: cv.toDataURL("image/jpeg", .85).split(",")[1]}); if (r && r.items && r.items.length) return ticketParse(ticketRows(r.items), known); }
-    catch (e) {} /* module absent ou en échec : on continue avec Tesseract */
-  }
-  const l1 = await tkOcr(cv, "fra"), a = ticketParse(l1, known);
-  /* lettres arabes : le modèle français les rend illisibles (confiance basse). On relit alors avec les deux modèles et on garde le meilleur. */
-  if (LANG !== "ar" && a.score >= TK_SURE && a.date && a.shop && l1.filter(r => r.c < 60).length < 2) return a;
-  const b = ticketParse(await tkOcr(cv, "ara+fra"), known), m = b.score > a.score ? b : a, o = m === a ? b : a;
-  return {...m, amt: m.amt || o.amt, date: a.date || b.date, shop: /[\u0621-\u064a]/.test(b.shop) || !a.shop ? b.shop || a.shop : a.shop, cur: m.cur || o.cur, alts: [...new Set([...m.alts, ...(o.score > 0 && o.amt ? [o.amt] : []), ...o.alts])].filter(v => v !== (m.amt || o.amt)).slice(0, 3)};
+  const l1 = await tkLines(cv, false), a = ticketParse(l1, known);
+  /* des lettres arabes lues comme du latin ne donnent rien de sûr (confiance basse) : on relit alors en arabe et on réunit les deux */
+  if (LANG !== "ar" && a.score >= TK_SURE && a.date && a.shop && l1.filter(r => r.c < TK_LOW).length < 2) return a;
+  return ticketMerge(a, ticketParse(await tkLines(cv, true), known));
 }
 
 /* ---------- 3. préremplir la saisie ---------- */

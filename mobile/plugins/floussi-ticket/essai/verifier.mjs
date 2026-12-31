@@ -11,12 +11,16 @@ const def = /const norm = .*/.exec(src("import-csv.js"))[0];
 const jours = /^(?:const|function) addDays\b.*$/m.exec(["utilitaires.js", "calculs.js", "vues.js", "recurrentes.js", "donnees.js", "calendrier.js"].map(src).join("\n"));
 vm.runInContext([src("utilitaires.js"), def, src("utilitaires.js").includes("addDays =") ? "" : jours ? jours[0] : "", "const guessWords = n => norm(n).split(/\\s+/);", src("ticket.js")].join("\n"), ctx);
 
-const ATTENDU = { marjane: [23745, "28/12/2026"], carrefour: [4387, "05/12/2026"], "cafe-ar": [4500, "20/12/2026"] };
+const ATTENDU = { marjane: 23745, carrefour: 4387, "cafe-ar": 4500 };
 let faux = 0;
 for (const l of readFileSync(0, "utf8").split("\n").filter(Boolean)) {
-  const { f, items } = JSON.parse(l), k = basename(f, ".jpg"); ctx.items = items;
-  const { rows, r } = JSON.parse(vm.runInContext("(() => { const rows = ticketRows(items); return JSON.stringify({rows, r: ticketParse(rows)}); })()", ctx));
-  const ok = r.amt === ATTENDU[k][0]; if (!ok) faux++;
+  const { f, latin, ar } = JSON.parse(l), k = basename(f, ".jpg"); Object.assign(ctx, { latin, ar });
+  const { rows, r } = JSON.parse(vm.runInContext(`(() => {
+    const l = ticketRows(latin), a = ticketParse(l), x = ticketRows(ar);
+    return JSON.stringify({rows: [...l, ...x], r: a.score >= TK_SURE && l.filter(r => r.c < TK_LOW).length < 2 ? a : ticketMerge(a, ticketParse(x))});
+  })()`, ctx));
+  const ok = r.amt === ATTENDU[k]; if (!ok) faux++;
   console.log((ok ? "✓ " : "✗ ") + k, JSON.stringify(r)); if (!ok || process.env.DETAIL) console.log(rows.map(x => "    " + x.s + "  #" + Math.round(x.c)).join("\n"));
+  if (process.env.DETAIL) console.log("BRUT " + l);
 }
 if (faux) { console.error(faux + " ticket(s) mal lu(s)."); process.exitCode = 1; }
