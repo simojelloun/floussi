@@ -19,7 +19,7 @@ CozyMoney est une application web sans serveur ni compte à créer : les donnée
 - **Objectifs d'épargne** : montant visé, date et versements.
 - **Prêts et emprunts** : montant prêté ou emprunté, remboursements partiels, reste dû et échéance. **Daret** : tours, cotisations et cagnottes.
 - **Zakat** : aide au calcul.
-- **Catégorie obligatoire pour une dépense** : aucune n'est choisie d'office.
+- **Catégorie obligatoire** (dépense, revenu, récurrence, budget) : aucune n'est choisie d'office.
 - **Catégorie proposée** d'après les libellés déjà saisis, à la saisie et à l'import.
 - **Statistiques** : période libre et choix des comptes, catégories en barres ou en camembert, évolution du solde, revenus et dépenses par mois. Les graphiques s'agrandissent en pinçant.
 - **Import CSV** (relevés bancaires, Excel), avec correspondance des colonnes et détection des doublons.
