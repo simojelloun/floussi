@@ -38,20 +38,28 @@ function repDetail(id) {
 }
 
 /* ---------- contenu d'un rapport ---------- */
-/* les mois du graphique : ceux de la période, bornés à ses dates pour que leur somme soit le total ; période d'un seul mois : les mois d'avant servent de repère */
+/* les mois du graphique : 12 visibles, les plus anciens en faisant glisser (3 ans, ou toute la période si elle est plus longue).
+   Ceux de la période sont en blanc et bornés à ses dates, pour que leur somme soit le total ; les autres, entiers, servent de repère. */
 function repMonths(r, F) {
-  const R = repBase(r), t0 = today().slice(0, 7), endM = R.to.slice(0, 7), many = R.from.slice(0, 7) !== endM;
-  let ms = []; for (let m = many ? R.from.slice(0, 7) : shiftMonth(endM, -5); m <= endM && ms.length < 600; m = shiftMonth(m, 1)) ms.push(m);
-  const d = ms.map(m => { const a = m + "-01", b = lastDay(m); return {m, v: flowsBetween(many && a < R.from ? R.from : a, many && b > R.to ? R.to : b, F)[r.kind]}; });
-  while (d.length > 1 && d[d.length - 1].m > t0 && !d[d.length - 1].v) d.pop(); /* mois à venir, encore vides */
-  if (!many) while (d.length > 1 && !d[0].v) d.shift(); /* avant la première opération */
-  return {d: d.slice(-12), on: repM || (many ? "" : endM), base: many ? "" : endM};
+  const R = repBase(r), t0 = today().slice(0, 7), endM = R.to.slice(0, 7), fromM = R.from.slice(0, 7), one = fromM === endM, sum = {};
+  for (const t of statTx(F)) {
+    if (t.t !== r.kind || !F.has(acc(t.acc))) continue; const m = t.date.slice(0, 7);
+    if (m > endM || !one && m >= fromM && (t.date < R.from || t.date > R.to)) continue;
+    sum[m] = (sum[m] || 0) + conv(t.amt, acc(t.acc).cur, F.out);
+  }
+  const d = []; for (let m = endM; d.length < 36 || m >= fromM && d.length < 240; m = shiftMonth(m, -1)) d.push({m, v: sum[m] || 0, on: repM ? m === repM : m >= fromM});
+  while (d.length > 1 && d[0].m > t0 && !d[0].v) d.shift(); /* mois à venir, encore vides */
+  while (d.length > 1 && !d[d.length - 1].v) d.pop(); /* avant la première opération */
+  return {d, base: one ? endM : ""};
 }
-/* le graphique du haut : toucher un mois montre tout le rapport pour ce mois, le toucher encore revient à la période */
+/* montant court au-dessus d'une barre étroite : 4,5k, 12k */
+const repK = c => { const v = Math.round(c / 100), a = Math.abs(v); return a < 1000 ? String(v) : (a < 9950 ? String(Math.round(v / 100) / 10).replace(".", DEC) : Math.round(v / 1000)) + "k"; };
+/* le graphique du haut : toucher un mois montre tout le rapport pour ce mois, le toucher encore revient à la période.
+   Le mois le plus récent vient en premier et la ligne est inversée en CSS : le défilement part ainsi des derniers mois. */
 function repBars(r, F) {
-  const {d, on, base} = repMonths(r, F); if (d.length < 2) return "";
-  const max = Math.max(1, ...d.map(x => x.v));
-  return `<div class="rp-bars${d.length > 7 ? " many" : ""}" role="group" aria-label="${esc(L("Mois par mois"))}">${d.map((x, i) => `<button type="button" data-act="rep-m" data-m="${x.m === base ? "" : x.m}" class="${!on || x.m === on ? "on" : ""}" aria-pressed="${x.m === on}" aria-label="${esc(cap1(monthName(x.m)) + " : " + say(x.v, F.out))}"><span class="num">${compact(x.v)}</span><i style="height:${x.v > 0 ? Math.max(4, Math.round(x.v / max * 64)) : 3}px;--i:${i}"></i><small>${monthName(x.m, true)}</small></button>`).join("")}</div>`;
+  const {d, base} = repMonths(r, F); if (d.length < 2) return "";
+  const max = Math.max(1, ...d.map(x => x.v)), many = d.length > 7;
+  return `<div class="rp-bars${many ? " many" : ""}" role="group" aria-label="${esc(L("Mois par mois"))}">${d.map((x, i) => `<button type="button" data-act="rep-m" data-m="${x.m === base ? "" : x.m}" class="${x.on ? "on" : ""}" aria-pressed="${repM ? x.m === repM : x.m === base}" aria-label="${esc(cap1(monthName(x.m)) + " : " + say(x.v, F.out))}"><span class="num">${many ? repK(x.v) : compact(x.v)}</span><i style="height:${x.v > 0 ? Math.max(4, Math.round(x.v / max * 64)) : 3}px;--i:${Math.min(i, 12)}"></i><small>${monthName(x.m, true).replace(".", "")}</small><small class="yr">${many && (x.m.slice(5) === "01" || i === d.length - 1) ? x.m.slice(0, 4) : ""}</small></button>`).join("")}</div>`;
 }
 /* sous-catégories d'une catégorie sur la période, [] s'il n'y en a pas ; ce qui est rangé directement dans la catégorie garde son identifiant */
 function repSubs(id, byCat) { const l = Object.entries(byCat).filter(x => x[1] > 0 && topOf(x[0]) === id).sort((a, b) => b[1] - a[1]); return l.some(x => x[0] !== id) ? l : []; }
@@ -190,7 +198,7 @@ function repDelete(r) {
 }
 function repAction(a, el) {
   if (a === "rep-new") return openRepEdit(null);
-  if (a === "rep-m") { const m = el.dataset.m; repM = m === repM ? "" : m; render(); announce(repM ? monthName(repM) : repPerLabel(repCur())); return; }
+  if (a === "rep-m") { const m = el.dataset.m; const x = el.parentNode.scrollLeft; repM = m === repM ? "" : m; render(); const b = $("#view .rp-bars"); if (b) b.scrollLeft = x; announce(repM ? monthName(repM) : repPerLabel(repCur())); return; }
   if (a === "rep-more") { const g = el.closest(".rp-grid"); g.querySelectorAll("[data-more]").forEach(x => x.hidden = false); el.remove(); const f = g.querySelector("[data-more] input"); if (f) f.focus({preventScroll: true}); return; }
   const r = REPORTS().find(x => x.id === el.dataset.id); if (!r) return;
   if (a === "rep-open") { P.rep = r.id; repM = repOpen = ""; savePrefs(); catAll = false; render(); repTabIn(); return; }

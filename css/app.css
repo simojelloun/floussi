@@ -1479,7 +1479,9 @@ h2.period{margin:0;font:inherit}
 .rp-bars{display:flex;gap:4px;align-items:flex-end;margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18)}
 .rp-bars button{flex:1 1 0;min-width:0;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;padding:4px 0;border:0;border-radius:12px;background:none;color:rgba(255,255,255,.84);font-size:11px;cursor:pointer;white-space:nowrap}
 .rp-bars i{display:block;width:30px;max-width:74%;border-radius:8px;background:rgba(255,255,255,.38)}.rp-bars .on i{background:#fff}.rp-bars .on{color:#fff;font-weight:700}.rp-bars small{font-size:11px}
-.rp-bars.many button{font-size:10px}.rp-bars.many small{font-size:10px}.rp-bars.many button:not([aria-pressed="true"]) .num{visibility:hidden}
+.rp-bars{flex-direction:row-reverse}.rp-bars .yr{display:none}
+.rp-bars.many{gap:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.rp-bars.many::-webkit-scrollbar{display:none}
+.rp-bars.many button{flex:1 0 8.333%;gap:4px;font-size:10px;letter-spacing:-.02em}.rp-bars.many small{font-size:10px}.rp-bars.many .yr{display:block;height:12px;line-height:12px;font-size:9px;font-weight:400;opacity:.8}.rp-bars.many i{max-width:62%;border-radius:6px}
 .rp-tabs ~ .cols .sec-h{font-size:15px}.rp-tabs ~ .cols :is(.rank,.row,.row b,.amt){font-size:13px}.rp-tabs ~ .cols .row small{font-size:11.5px}
 .rp-cats .donut{width:82%;margin:0 auto 6px}.rp-cats .donut .c1{font-size:18px}.rp-cats .zbar{display:none}
 .rp-tip{display:block;text-align:center;margin:0 0 10px}

@@ -43,11 +43,25 @@ test("créer un rapport en touchant une catégorie et une période ; le nom et l
 test("toucher un mois montre ce mois, le toucher encore ou quitter l'onglet revient à la période", async ({ page }) => {
   await ouvrir(page); await ouvrirOnglet(page);
   const v = await total(page), avant = await page.evaluate(() => { const m = shiftMonth(today().slice(0, 7), -1); return flowsBetween(m + "-01", lastDay(m), repF(repCur())).dep; });
-  await page.locator("#view .rp-bars button").nth(-2).click();
+  await page.locator("#view .rp-bars button").nth(1).click();
   expect(await total(page)).toBe(avant); expect(avant).not.toBe(v);
   await page.locator('#view .rp-bars [aria-pressed="true"]').click(); expect(await total(page)).toBe(v);
-  await page.locator("#view .rp-bars button").nth(-2).click(); await page.click('nav.tabs [href="#stats"]'); await expect.poll(() => page.evaluate(() => tab)).toBe("stats");
+  await page.locator("#view .rp-bars button").nth(1).click(); await page.click('nav.tabs [href="#stats"]'); await expect.poll(() => page.evaluate(() => tab)).toBe("stats");
   await ouvrirOnglet(page); expect(await total(page)).toBe(v);
+  sansErreur(page);
+});
+
+test("barres : 12 mois visibles, les plus anciens en glissant, et leur somme est le total sur la période", async ({ page }) => {
+  await ouvrir(page);
+  await page.evaluate(() => { const r = S.meta.reports[0]; for (let i = 3; i < 20; i++) putTx({id: "v" + i, t: "dep", amt: 100000 + i * 1000, acc: "a-mad", cat: "c-alim", note: "", date: shiftMonth(today().slice(0, 7), -i) + "-10"}); r.per = {p: "q"}; });
+  await ouvrirOnglet(page);
+  const b = page.locator("#view .rp-bars button"); await expect(b).toHaveCount(20); await expect(page.locator("#view .rp-bars button.on")).toHaveCount(3);
+  const vus = () => page.evaluate(() => { const c = document.querySelector("#view .rp-bars"), z = c.getBoundingClientRect(); return [...c.children].map((x, i) => [i, x.getBoundingClientRect()]).filter(([, x]) => x.left > z.left - 2 && x.right < z.right + 2).map(x => x[0]); });
+  expect(await vus()).toEqual([...Array(12).keys()]);
+  await page.evaluate(() => { document.querySelector("#view .rp-bars").scrollLeft = -9999; }); expect((await vus()).pop()).toBe(19);
+  await b.nth(19).click(); expect(await total(page)).toBe(119000); expect((await vus()).pop()).toBe(19);
+  await b.nth(19).click();
+  const s = await page.evaluate(() => { const r = repCur(), F = repF(r), m = repMonths(r, F).d.filter(x => x.on).reduce((a, x) => a + x.v, 0); return m; }); expect(s).toBe(await total(page));
   sansErreur(page);
 });
 
@@ -97,7 +111,7 @@ test("dates au choix, catégorie fusionnée suivie, catégories disparues signal
     x.per = {p: "custom", from: shiftMonth(today().slice(0, 7), -1) + "-10", to: today()}; render();
     const s = document.querySelectorAll("#view .rp-bars button").length; x.cats = ["inconnue"]; render(); return {suivi, s};
   });
-  expect(r).toEqual({suivi: ["c-alim"], s: 2});
+  expect(r).toEqual({suivi: ["c-alim"], s: 3});
   await expect(page.locator("#view")).toContainText("n'existent plus"); await expect(page.locator(".rp-sum")).toHaveCount(0);
   sansErreur(page);
 });
