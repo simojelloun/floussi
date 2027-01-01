@@ -77,7 +77,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Chiffrement (conformité à l'exportation) | Aucun chiffrement propre (déjà déclaré dans l'appli) |
 | Connexion requise pour la vérification | Décocher : aucun compte |
 | Contrat de licence | Laisser le contrat standard d'Apple |
-| Captures d'écran | iPhone 6,3 pouces, **obligatoire** : 1206 × 2622 pixels (dossier `captures-stores/app-store-6-3`) ; iPhone 6,9 pouces, facultatif : 1320 × 2868 pixels (dossier `captures-stores/app-store`). 3 à 6 images par langue : `node outils/captures-stores.mjs` les crée. Version iPad : **obligatoires aussi**, iPad 13 pouces, 2752 × 2064 pixels (dossier `captures-stores/app-store-ipad-13`) |
+| Captures d'écran | iPhone 6,3 pouces, **obligatoire** : 1206 × 2622 pixels (dossier `captures-stores/app-store-6-3`) ; iPhone 6,9 pouces, facultatif : 1320 × 2868 pixels (dossier `captures-stores/app-store`). 7 images par langue : `node outils/captures-stores.mjs` les crée. Version iPad : **obligatoires aussi**, iPad 13 pouces, 2752 × 2064 pixels (dossier `captures-stores/app-store-ipad-13`) |
 | Capture pour chaque achat intégré | Une capture de l'écran CozyMoney Premium |
 
 **Notes pour l'équipe de vérification (à coller en anglais dans « App Review Information › Notes »)**
@@ -235,6 +235,7 @@ App Store only, from the version that includes “Payments from my bank”, add 
 - N'écrivez nulle part que la version web est gratuite ou que Premium peut s'obtenir ailleurs.
 - Pas de prix dans les captures d'écran ni dans le nom : les prix changent selon les pays.
 - Pas de « n° 1 », « la meilleure appli », « gratuit » dans le nom ou le sous-titre.
+- Chaque capture porte un titre court (objet `TITRES` de `outils/captures-stores.mjs`) : sans prix, sans « gratuit » et sans promesse que l'écran ne montre pas.
 - Les captures doivent montrer la vraie appli. Utilisez le mode Exemple, sans données personnelles.
 - Sur Google Play, n'utilisez pas de cadre d'iPhone autour des captures ; sur l'App Store, pas de cadre de téléphone Android.
 - Les vidéos promotionnelles existantes montrent toutes les fonctions comme disponibles : c'est la version Premium. Si vous les utilisez sur une fiche, ajoutez la mention « Certaines fonctions nécessitent CozyMoney Premium ».
