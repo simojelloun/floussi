@@ -2,7 +2,7 @@
 const { test, expect } = require("@playwright/test");
 const { ouvrir, sansErreur } = require("./aide");
 
-const somme = (page, ids) => page.evaluate(ids => { const F = statF(true); return allTx().filter(t => t.t === "dep" && t.date >= range.from && t.date <= range.to && (ids.includes(t.cat) || ids.includes(topOf(t.cat)))).reduce((s, t) => s + conv(t.amt, acc(t.acc).cur, F.out), 0); }, ids);
+const somme = (page, ids) => page.evaluate(ids => { const F = statF(); return allTx().filter(t => t.t === "dep" && t.date >= range.from && t.date <= range.to && (ids.includes(t.cat) || ids.includes(topOf(t.cat)))).reduce((s, t) => s + conv(t.amt, acc(t.acc).cur, F.out), 0); }, ids);
 const tuile = page => page.locator('.tile[data-v="dep"] b').getAttribute("data-count").then(Number);
 const coche = (page, id) => page.locator(`#sheet input[name="sc"][value="${id}"]`);
 const aller = (page, v = "cat") => page.evaluate(v => { location.hash = "stats"; statPer("prev"); statView = v; render(); }, v);
