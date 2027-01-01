@@ -81,3 +81,53 @@ test("bandeau de l'Accueil en décembre, qu'on peut fermer", async ({ page }) =>
   await expect(page.locator(".yr-ban")).toHaveCount(0);
   expect(erreurs).toEqual([]);
 });
+
+test("la carte vivante : épargne mois par mois lue au doigt, confettis, rien ne bouge si l'appareil le demande", async ({ page }) => {
+  await ouvrir(page);
+  await page.evaluate(() => { location.hash = "annee"; });
+  const card = page.locator("#yr-card");
+  await expect(card.locator(".yr-mc")).toHaveCount(12);
+  const R = await page.evaluate(() => yearRecap(yrY, yrF()));
+  expect(R.mon.length).toBe(12);
+  expect(R.mon.reduce((a, v) => a + (v || 0), 0)).toBe(R.net);
+  // le meilleur mois est le seul en doré, et c'est bien celui de la ligne « Meilleur mois »
+  await expect(card.locator(".yr-mc.b")).toHaveCount(R.best ? 1 : 0);
+  if (R.best) expect(await card.locator(".yr-mc").evaluateAll(l => l.findIndex(e => e.classList.contains("b")))).toBe(+R.best.m.slice(5) - 1);
+  await expect(card.locator(".yr-conf")).toHaveCount(R.net > 0 ? 1 : 0);
+  await expect(card.locator(".yr-ring")).toHaveCount(1);
+  await expect(card.locator(".yr-wd i")).toHaveCount(7);
+  // lire un mois : la bulle donne le mois et son épargne
+  const i = R.mon.findIndex(v => v);
+  await card.locator(".yr-mb").scrollIntoViewIfNeeded(); await page.waitForTimeout(150);
+  const col = card.locator(".yr-mc").nth(i);
+  await col.tap();
+  const tip = page.locator("#rd-tip");
+  await expect(tip).toBeVisible();
+  await expect(tip).toContainText(await page.evaluate(([v, dc]) => fmt(Math.abs(v), dc), [R.mon[i], R.dc]));
+  // montants cachés : les barres restent, la bulle ne donne plus de montant
+  await page.locator("label:has(#yr-hide)").click();
+  await expect(card.locator(".yr-mc")).toHaveCount(12);
+  await expect(tip).toBeHidden();
+  await card.locator(".yr-mb").scrollIntoViewIfNeeded(); await page.waitForTimeout(150);
+  await card.locator(".yr-mc").nth(i).tap();
+  await expect(tip).toBeVisible();
+  await expect(tip.locator(".num")).toHaveCount(0);
+  // carte redessinée sur place (case cochée) : plus d'animation ; « réduire les animations » : aucune
+  expect(await page.evaluate(() => document.getElementById("view").classList.contains("still"))).toBe(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.evaluate(() => { animKey = ""; render(); });
+  expect(await card.locator(".yr-s, .yr-e, .yr-mv i, .yr-conf i").evaluateAll(l => l.filter(e => getComputedStyle(e).animationName !== "none").length)).toBe(0);
+  expect(await card.locator(".yr-conf i").first().evaluate(e => getComputedStyle(e).opacity)).toBe("0");
+  sansErreur(page);
+});
+
+test("changer d'année rejoue la carte", async ({ page }) => {
+  await ouvrir(page);
+  await page.evaluate(() => { location.hash = "annee"; });
+  await expect(page.locator("#yr-card")).toBeVisible();
+  await page.evaluate(() => { render(); });
+  expect(await page.evaluate(() => document.getElementById("view").classList.contains("still"))).toBe(true);
+  await page.evaluate(() => { yrY--; render(); yrY++; render(); });
+  expect(await page.evaluate(() => document.getElementById("view").classList.contains("still"))).toBe(false);
+  sansErreur(page);
+});
