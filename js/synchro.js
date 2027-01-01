@@ -12,7 +12,7 @@ const SY_FILE = "floussi/synchro.json", SY_V = 1;
 const SYP = () => NP("FloussiSync");
 const syOn = () => NATIVE && !!P.sync && !!SYP();
 /* listes de S.meta découpées en fiches, avec le champ qui les identifie ; tout autre champ de S.meta est une fiche « m/<champ> » */
-const SY_ARR = {accounts: "id", categories: "id", currencies: "code", budgets: "id", loans: "id", recurring: "id", templates: "id", darets: "id", goals: "id", merged: "id"};
+const SY_ARR = {accounts: "id", categories: "id", currencies: "code", budgets: "id", loans: "id", recurring: "id", templates: "id", darets: "id", goals: "id", reports: "id", merged: "id"};
 const SY_LOCAL = new Set(["v", "updatedAt"]);
 const SY_KEEP = /^(accounts|categories|loans)\//; /* valeur gardée dans la pierre tombale, pour pouvoir rétablir une fiche encore utilisée */
 const OK_YMD = /^\d{4}-\d{2}-\d{2}$/;

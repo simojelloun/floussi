@@ -13,6 +13,7 @@ const tutoSteps = () => [
   {on: 'nav.tabs [href="#prets"]', t: L("Prêts"), d: L("Notez ce qu'on vous doit et ce que vous devez, et suivez vos tours de daret.")},
   {on: 'nav.tabs [href="#budgets"]', t: L("Budgets"), d: L("Fixez une limite pour tout le mois ou par catégorie, et voyez ce qu'il vous reste à dépenser. Vos objectifs d'épargne sont au même endroit.")},
   {on: 'nav.tabs [href="#stats"]', t: L("Stats"), d: L("Voyez où part votre argent, par catégorie et par période. Glissez le doigt sur une courbe ou des barres pour lire les montants.")},
+  {on: 'nav.tabs [href="#rapports"]', t: L("Rapports"), d: L("Composez votre propre rapport : une période, des catégories, des comptes. Il se rouvre en un appui, toujours à jour.")},
   {on: "#gear", t: L("Réglages"), d: L("Devises, catégories, code de verrouillage, sauvegarde. Vous y retrouverez aussi ce tutoriel.")},
   demo ? {on: '#view [data-act="start"]', t: L("À vous de jouer"), d: L("Les chiffres affichés sont un exemple. Quand vous êtes prêt, touchez « Commencer avec mes comptes ».")}
     : {t: L("À vous de jouer"), d: L("Commencez par ajouter votre prochaine dépense avec le bouton +.")}

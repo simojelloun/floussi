@@ -1179,8 +1179,10 @@ function perFresh() { if (preset !== "custom") range = presetRange(preset); }
 let opRange = null, opPreset = "month", opAcc = "", opCat = "", opMax = 300, periodTarget = "stats";
 const fullMonth = r => r.from.slice(8) === "01" && r.to === lastDay(r.from.slice(0, 7));
 const rangeLabel = (pr, r) => { const f = PRESETS.find(x => x[0] === pr); return f ? f[1] : fullMonth(r) ? cap1(monthName(r.from.slice(0, 7))) : L("Période choisie"); };
-let statCur = null;
+/* filtre imposé le temps d'ouvrir une fenêtre depuis un rapport (js/rapports.js, repDetail) */
+let statCur = null, statForce = null;
 function statF() {
+  if (statForce) return statForce;
   let ids = (statAccs || []).filter(id => acc(id));
   if (!ids.length) ids = S.meta.accounts.map(a => a.id);
   const cs = [...new Set(ids.map(id => acc(id).cur))];
@@ -1290,9 +1292,10 @@ const pieTone = (c, k) => `color-mix(in srgb,${c} ${Math.round((1 - Math.abs(k))
 /* Camembert en 3D : un anneau épais vu en perspective. Chaque catégorie est faite de plusieurs faces (dessus, bord extérieur, bord intérieur,
    tranches) qui portent toutes la classe « arc » et le même data-k ; le total est écrit dessous, les pourcentages sur les parts. */
 let pieId = 0;
-function pieChart(sp, total, dc) {
-  const segs = sp.slice(0, 8).map(([c, v]) => ({id: c, v, color: cat(c)?.color || "var(--other)", n: catName(c)}));
-  const rest = sp.slice(8).reduce((x, y) => x + y[1], 0); if (rest > 0) segs.push({v: rest, color: "var(--other)", n: L("Autres")});
+/* o (facultatif, rapports) : col(id) et name(id), couleur et nom d'une part quand ce ne sont pas ceux de la catégorie (sous-catégories) ; max, nombre de parts avant « Autres » */
+function pieChart(sp, total, dc, o = {}) {
+  const mx = o.max || 8, segs = sp.slice(0, mx).map(([c, v]) => ({id: c, v, color: o.col && o.col(c) || cat(c)?.color || "var(--other)", n: o.name && o.name(c) || catName(c)}));
+  const rest = sp.slice(mx).reduce((x, y) => x + y[1], 0); if (rest > 0) segs.push({v: rest, color: "var(--other)", n: L("Autres")});
   const CX = 150, CY = 92, R = 124, R0 = 66, KY = .6, TH = 30, T = 2 * Math.PI, u = "pg" + ++pieId, RY = R * KY, YB = CY + RY + TH + 40;
   const pcs = v => { const p = v / total * 100; return p >= 10 || p < 1 ? Math.round(p) : Math.round(p * 10) / 10; };
   const pt = (r, a, z = 0) => (CX + r * Math.cos(a)).toFixed(2) + " " + (CY + r * KY * Math.sin(a) + z).toFixed(2);
@@ -1316,14 +1319,14 @@ function pieChart(sp, total, dc) {
   });
   sides.sort((x, y) => x[0] - y[0]);
   const word = statKind === "dep" ? L("dépensés") : L("reçus"), dk = "#05040f";
-  return `<div class="donut">${zoomWrap(`<svg viewBox="0 0 300 ${YB + 40}" aria-hidden="true" data-t1="${esc(compact(total))}" data-t2="${esc(sym(dc) + " " + word)}" data-t3="${esc(plur(sp.length, L("catégorie"), L("catégories")))}"><defs>
+  return `<div class="donut">${zoomWrap(`<svg viewBox="0 0 300 ${YB + 40}" aria-hidden="true" data-t1="${esc(compact(total))}" data-t2="${esc(sym(dc) + " " + word)}" data-t3="${esc(plur(o.n || sp.length, L("catégorie"), L("catégories")))}"><defs>
     <filter id="${u}-b" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
     <linearGradient id="${u}-w" gradientUnits="userSpaceOnUse" x1="${CX - R}" x2="${CX + R}" y1="0" y2="0"><stop offset="0" stop-color="${dk}" stop-opacity=".5"/><stop offset=".2" stop-color="${dk}" stop-opacity=".14"/><stop offset=".34" stop-color="#fff" stop-opacity=".2"/><stop offset=".5" stop-color="${dk}" stop-opacity=".12"/><stop offset="1" stop-color="${dk}" stop-opacity=".62"/></linearGradient>
     <linearGradient id="${u}-v" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${dk}" stop-opacity="0"/><stop offset="1" stop-color="${dk}" stop-opacity=".38"/></linearGradient>
     <linearGradient id="${u}-g" gradientUnits="userSpaceOnUse" x1="${CX - R * .7}" y1="${CY - RY}" x2="${CX + R * .5}" y2="${CY + RY}"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".45" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="${dk}" stop-opacity=".16"/></linearGradient></defs>
     <ellipse class="psh" cx="${CX + 6}" cy="${CY + TH + 12}" rx="${R}" ry="${RY}" filter="url(#${u}-b)"/>
     <g class="ring">${back.join("")}${sides.map(x => x[1]).join("")}${front.join("")}${tops.join("")}</g><g class="plabs">${labs.join("")}</g>
-    <text x="${CX}" y="${YB}" text-anchor="middle" class="c1" id="dn-1">${compact(total)}</text><text x="${CX}" y="${YB + 17}" text-anchor="middle" class="c2" id="dn-2">${esc(sym(dc))} ${word}</text><text x="${CX}" y="${YB + 32}" text-anchor="middle" class="c2" id="dn-3">${plur(sp.length, L("catégorie"), L("catégories"))}</text></svg>`)}</div>`;
+    <text x="${CX}" y="${YB}" text-anchor="middle" class="c1" id="dn-1">${compact(total)}</text><text x="${CX}" y="${YB + 17}" text-anchor="middle" class="c2" id="dn-2">${esc(sym(dc))} ${word}</text><text x="${CX}" y="${YB + 32}" text-anchor="middle" class="c2" id="dn-3">${plur(o.n || sp.length, L("catégorie"), L("catégories"))}</text></svg>`)}</div>`;
 }
 /* survol d'une part : sous le camembert s'affichent sa catégorie, son % et son montant ; toutes les faces de la part sont mises en avant */
 function donutFocus(arc) {
@@ -1336,9 +1339,10 @@ function donutFocus(arc) {
 }
 document.addEventListener("pointerover", e => { const a = e.target.closest && e.target.closest(".donut .arc"); if (a) donutFocus(a); });
 document.addEventListener("pointerout", e => { const a = e.target.closest && e.target.closest(".donut .arc"); if (a && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".donut .arc"))) donutFocus(a.closest("svg")); });
-function rankList(sp, tot, dc, lim) {
+/* col, after (facultatifs, rapports) : couleur d'une ligne ; lignes ajoutées sous une catégorie dépliée */
+function rankList(sp, tot, dc, lim, col, after) {
   const top = sp.length ? sp[0][1] : 1, more = lim && sp.length > lim + 1 ? sp.length - lim : 0;
-  return `<ul class="rows">${(more ? sp.slice(0, lim) : sp).map(([c, v]) => { const n = catName(c), pc = Math.round(v / tot * 100), cc = cat(c); return `<li><button type="button" class="rank" data-act="cat-detail" data-id="${esc(c)}" style="--cc:${esc(cc?.color || "var(--s1)")}" aria-label="${esc(n + ", " + pc + " %, " + say(v, dc) + L(". Voir le détail"))}">${chipHtml(cc)}<span class="rk-n">${esc(n)}</span><span class="amt">${fmt(v, dc)} <span class="chev" aria-hidden="true">›</span></span><span class="rk-b"><span class="track"><i style="width:${Math.max(2, v / top * 100)}%"></i></span><span class="pct num">${pc} %</span></span></button></li>`; }).join("")}</ul>${more ? `<button type="button" class="btn ghost more-b" data-act="cat-all" data-v="1">${L("Afficher les")} ${more} ${L("autres catégories")}</button>` : lim === 0 && catAll && sp.length > 7 && !fsKey ? `<button type="button" class="btn ghost more-b" data-act="cat-all" data-v="0">${L("Afficher moins")}</button>` : ""}`;
+  return `<ul class="rows">${(more ? sp.slice(0, lim) : sp).map(([c, v]) => { const n = catName(c), pc = Math.round(v / tot * 100), cc = col && cat(c) ? {...cat(c), color: col(c)} : cat(c); return `<li><button type="button" class="rank" data-act="cat-detail" data-id="${esc(c)}" style="--cc:${esc(cc?.color || "var(--s1)")}" aria-label="${esc(n + ", " + pc + " %, " + say(v, dc) + L(". Voir le détail"))}">${chipHtml(cc)}<span class="rk-n">${esc(n)}</span><span class="amt">${fmt(v, dc)} <span class="chev" aria-hidden="true">›</span></span><span class="rk-b"><span class="track"><i style="width:${Math.max(2, v / top * 100)}%"></i></span><span class="pct num">${pc} %</span></span></button>${after ? after(c) : ""}</li>`; }).join("")}</ul>${more ? `<button type="button" class="btn ghost more-b" data-act="cat-all" data-v="1">${L("Afficher les")} ${more} ${L("autres catégories")}</button>` : lim === 0 && catAll && sp.length > 7 && !fsKey ? `<button type="button" class="btn ghost more-b" data-act="cat-all" data-v="0">${L("Afficher moins")}</button>` : ""}`;
 }
 /* des catégories choisies n'ont pas d'épargne : le résumé montre à la place la part de ce choix dans toutes les dépenses (ou tous les revenus) de la période */
 function statPart(F, f) {
