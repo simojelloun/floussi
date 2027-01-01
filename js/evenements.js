@@ -40,9 +40,8 @@ document.addEventListener("click", e => {
   else if (a.startsWith("goal-")) goalAction(a, el);
   else if (a === "cat-open") { if (!draft) return; readTx(); const c = cat(draft.cat); openPick("f-cat", c && c.parent ? c.parent : ""); }
   else if (a === "cat-tile") { if (!draft) return; const c = el.dataset.id;
-    if (kids(c).length) { readTx(); draft.catTile = c; openPick("f-cat", c); }
-    else { readTx(); draft.cat = c; draft.catTouched = true; markTiles(); const tb = $("#sheet").querySelector(`.ctile[data-id="${CSS.escape(c)}"]`); if (tb) tb.focus(); announce(L("Catégorie : ") + catLabel(c)); } }
-  else if (a === "acc-pill") { if (!draft) return; readTx(); draft.acc = el.dataset.id; renderTx(`.apill[data-id="${CSS.escape(el.dataset.id)}"]`); announce(L("Compte : ") + acc(el.dataset.id).name); }
+    readTx(); draft.cat = c; draft.catTouched = true; draft.catAuto = false; markTiles(); const tb = $("#sheet").querySelector(`.ctile[data-id="${CSS.escape(c)}"]`); if (tb) tb.focus({preventScroll: true}); announce(L("Catégorie : ") + catLabel(c)); }
+  else if (a === "acc-pill") { if (!draft) return; readTx(); draft.acc = el.dataset.id; const top = $("#sheet").scrollTop; renderTx(`.apill[data-id="${CSS.escape(el.dataset.id)}"]`); $("#sheet").scrollTop = top; announce(L("Compte : ") + acc(el.dataset.id).name); }
   else if (a === "date-q") { setDateField("f-date", el.dataset.d); if (draft) draft.date = el.dataset.d; announce(longDate(el.dataset.d)); }
   else if (a === "op-view") { P.opView = el.dataset.v; savePrefs(); render(); const b = $("#view").querySelector('[data-act="op-view"]'); if (b) b.focus(); announce(el.dataset.v === "cal" ? L("Calendrier") : L("Liste")); }
   else if (a === "cal-day") { calDay = el.dataset.d; render(); const b = $("#view").querySelector(`.mc-d[data-d="${calDay}"]`); if (b) b.focus(); const x = calData(calM)[calDay]; announce(x ? plur(x.tx.length, L("opération"), L("opérations")) + (x.due.length + x.plan.length ? ", " + plur(x.due.length + x.plan.length, L("échéance à payer"), L("échéances à payer")) : "") : L("Rien ce jour-là")); }

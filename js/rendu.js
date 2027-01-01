@@ -18,9 +18,10 @@ function render() {
   const navTab = PARENT[tab] || tab;
   document.querySelectorAll("nav.tabs a").forEach(a => a.getAttribute("href") === "#" + navTab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   IN_SETTINGS.includes(tab) ? $("#gear").setAttribute("aria-current", "page") : $("#gear").removeAttribute("aria-current");
-  /* le bouton + ne sert pas dans les Statistiques ni dans les Réglages : on n'y cache pas les chiffres pour rien.
+  /* Accueil : les boutons Dépense, Revenu et Virement remplacent le +.
+     le bouton + ne sert pas dans les Statistiques ni dans les Réglages : on n'y cache pas les chiffres pour rien.
      Sur « Opérations récurrentes », il créerait une opération ordinaire alors qu'on attend une récurrence : l'ajout se fait par le bouton de la liste. */
-  $("#fab").hidden = navTab === "stats" || IN_SETTINGS.includes(tab) || tab === "recurrentes";
+  $("#fab").hidden = tab === "accueil" || navTab === "stats" || IN_SETTINGS.includes(tab) || tab === "recurrentes";
   $("#title").textContent = TITLES[tab];
   /* Accueil : petite marque « Premium » à côté du nom quand Premium est actif ; elle ouvre l'écran « Premium est actif » */
   const pm = $("#pro-mark"); pm.hidden = tab !== "accueil" || loading || !isPro(); if (!pm.hidden) pm.setAttribute("aria-label", L("CozyMoney Premium est actif"));

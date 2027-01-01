@@ -1,10 +1,10 @@
 // Opérations réparties (« dépense combinée ») : totaux justes partout, et modifications sans double comptage.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, commencer, sansErreur } = require("./aide");
+const { ouvrir, commencer, sansErreur, nouvelle } = require("./aide");
 
 /** Crée par l'interface une dépense répartie : 120 DH Alimentation (Compte courant Maroc), 30 € Transport (Compte France), −40 DH Alimentation (Espèces). */
 async function creerRepartie(page) {
-  await page.click("#fab");
+  await nouvelle(page);
   await page.fill("#f-note", "Courses et taxi");
   await page.locator("#f-more summary").click();
   await page.check("#f-split");

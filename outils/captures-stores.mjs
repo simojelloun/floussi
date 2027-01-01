@@ -33,8 +33,8 @@ function preparer() {
 const ECRANS = [
   ["1-accueil", "accueil"],
   ["2-saisie", "accueil", async page => {
-    await page.click("#fab"); await page.fill("#f-amt", "245"); await page.fill("#f-note", await page.evaluate(() => L("Dîner en famille")));
-    await page.evaluate(() => { const s = document.getElementById("f-acc"); s.value = accSorted()[0].id; s.dispatchEvent(new Event("change", {bubbles: true})); });
+    await page.click('.qa [data-k="dep"]'); await page.fill("#f-amt", "245"); await page.fill("#f-note", await page.evaluate(() => L("Dîner en famille")));
+    await page.evaluate(() => { const s = document.getElementById("f-acc"); s.value = accSorted()[0].id; s.dispatchEvent(new Event("change", {bubbles: true})); const c = document.getElementById("f-cat"); c.value = "c-alim-rest"; c.dispatchEvent(new Event("change", {bubbles: true})); });
     await page.locator("#sheet h2").first().click(); await page.evaluate(() => { document.getElementById("sheet").scrollTop = 0; });
   }],
   ["3-statistiques", "stats"],

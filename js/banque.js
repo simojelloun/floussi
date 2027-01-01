@@ -111,7 +111,7 @@ function bankOpen(id) {
   const g = x.note ? guessCat(x.note, guessIndex(x.t)) : "", c = g || ditCat(ditTokens(x.note).tk.map(t => t.w), x.t);
   if (c) { d.cat = c; d.catAuto = !!g; d.catTouched = !g; }
   const o = acc(d.acc); d.bankW = x.cur && o && o.cur !== x.cur ? x.cur : "";
-  renderTx(needCat(d.t, d.cat) ? "f-cat-btn" : !o ? "f-acc-pk" : '[type="submit"]'); announce(L("Saisie remplie d'après votre banque. Vérifiez, puis enregistrez."));
+  renderTx(needCat(d.t, d.cat) ? "f-cat-btn" : !o ? "f-acc-btn" : '[type="submit"]'); announce(L("Saisie remplie d'après votre banque. Vérifiez, puis enregistrez."));
 }
 /* dans la saisie : le texte de la banque, pour comparer */
 const bankBox = d => !d.bankTxt ? "" : `<div class="bk-box"><small>${L("Texte de la notification")}</small><p dir="auto">${esc(d.bankTxt)}</p></div>${d.bankW ? `<p class="hint bk-tw" style="margin:0">${esc(Lf("Ce montant est en {c} : vérifiez le compte et le montant.", {c: d.bankW}))}</p>` : ""}`;

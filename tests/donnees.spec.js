@@ -1,11 +1,11 @@
 // Données : enregistrement, emplacements inchangés, sauvegarde/restauration, anciennes données, version installée.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, commencer, sansErreur, categorie } = require("./aide");
+const { ouvrir, commencer, sansErreur, categorie, nouvelle } = require("./aide");
 
 test("les données restent après rechargement, au même endroit", async ({ page }) => {
   await ouvrir(page);
   await commencer(page);
-  await page.click("#fab");
+  await nouvelle(page);
   await page.fill("#f-amt", "12");
   await page.fill("#f-note", "Café test"); await categorie(page);
   await page.click('#sheet button[type="submit"]');
@@ -20,7 +20,7 @@ test("les données restent après rechargement, au même endroit", async ({ page
 test("si localStorage est vidé, IndexedDB restaure les données", async ({ page }) => {
   await ouvrir(page);
   await commencer(page);
-  await page.click("#fab"); await page.fill("#f-amt", "7"); await page.fill("#f-note", "Copie de secours"); await categorie(page); await page.click('#sheet button[type="submit"]');
+  await nouvelle(page); await page.fill("#f-amt", "7"); await page.fill("#f-note", "Copie de secours"); await categorie(page); await page.click('#sheet button[type="submit"]');
   await page.waitForTimeout(1200);
   await page.evaluate(() => localStorage.removeItem("carnet-comptes-v1"));
   await page.reload();
@@ -67,7 +67,7 @@ test("version installée (Capacitor simulé) : fichier privé, reprise et partag
   });
   await ouvrir(page);
   await commencer(page);
-  await page.click("#fab"); await page.fill("#f-amt", "250"); await page.fill("#f-note", "Pharmacie"); await categorie(page); await page.click('#sheet button[type="submit"]');
+  await nouvelle(page); await page.fill("#f-amt", "250"); await page.fill("#f-note", "Pharmacie"); await categorie(page); await page.click('#sheet button[type="submit"]');
   const fichiers = () => page.evaluate(() => Object.keys(JSON.parse(sessionStorage.getItem("__fs") || "{}")));
   await expect.poll(fichiers).toContain("DATA:floussi/donnees.json");
   expect((await fichiers()).some(f => f.startsWith("DOCUMENTS:CozyMoney/cozymoney-sauvegarde-"))).toBe(true);

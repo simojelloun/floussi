@@ -101,7 +101,7 @@ IN-APP PURCHASES
 - The free version stays fully usable (unlimited transactions, 3 accounts, 2 currencies, 3 budgets plus the all-spending budget, 1 daret).
 
 PERMISSIONS
-- Camera / Photos: only to read a receipt (new expense > "Remplir avec un ticket"; text recognition runs on the device with Apple Vision, nothing is sent) and to attach its photo to the transaction.
+- Camera / Photos: only to read a receipt (new expense > "Ticket" button; text recognition runs on the device with Apple Vision, nothing is sent) and to attach its photo to the transaction.
 - Face ID: optional app lock (Settings > Verrouillage).
 - Microphone / Speech recognition: Premium feature, only while the user dictates a transaction (new transaction > "Dire ou écrire" > microphone button). On-device recognition is required (requiresOnDeviceRecognition or SpeechAnalyzer): no audio is recorded or sent. If the device does not support it for the language, the button is not shown.
 - Siri / Shortcuts (App Intents, iOS 16+): "Add an expense in CozyMoney". Siri asks "Which expense?", then the app opens with the new transaction form filled in from the answer (Premium; the free version shows the Premium screen). Nothing is saved until the user taps Save. The app receives only the text from Siri, and no SiriKit entitlement is used.
@@ -130,7 +130,7 @@ SUIVEZ TOUT, SIMPLEMENT
 • Prêt en un instant : votre devise, ce que vous avez aujourd'hui, et c'est parti
 • Un court tutoriel pour découvrir l'appli, à passer si vous préférez
 • Dépenses, revenus et virements en quelques secondes, avec calculette
-• Catégorie proposée d'après vos opérations passées
+• Vos catégories les plus utilisées en un toucher, et une catégorie proposée d'après vos opérations passées
 • Plusieurs comptes et plusieurs devises, cours mis à jour automatiquement
 • Catégories et sous-catégories à votre façon, vos favorites en haut de la liste
 • Opérations récurrentes : loyer, salaire, abonnements
@@ -142,7 +142,7 @@ SUIVEZ TOUT, SIMPLEMENT
 COMPRENEZ OÙ PART VOTRE ARGENT
 • Statistiques par catégorie avec pourcentages, pour une, plusieurs ou toutes vos catégories, et toutes les opérations d'une catégorie en un geste
 • Graphiques à lire au doigt : glissez pour voir la date et le montant
-• Budgets par catégorie ou pour toutes vos dépenses, avec alerte avant dépassement
+• Budgets par catégorie ou pour toutes vos dépenses, avec ce qu'il vous reste ce mois dès l'Accueil et une alerte avant dépassement
 • Objectifs d'épargne
 • Votre année en résumé, avec ou sans vos prêts, en une image à partager
 • Sauvegarde et restauration en un fichier
@@ -190,7 +190,7 @@ TRACK EVERYTHING, SIMPLY
 • Ready in moments: your currency, what you have today, and off you go
 • A short tutorial to discover the app, which you can skip
 • Expenses, income and transfers in seconds, with a calculator
-• Category suggested from your past transactions
+• Your most used categories one tap away, and a category suggested from your past transactions
 • Several accounts and currencies, with rates updated automatically
 • Categories and subcategories your way, with your favorites at the top
 • Recurring items: rent, salary, subscriptions
@@ -202,7 +202,7 @@ TRACK EVERYTHING, SIMPLY
 UNDERSTAND WHERE YOUR MONEY GOES
 • Statistics by category with percentages, for one, several or all of your categories, and every transaction of a category in one tap
 • Charts you read with a finger: slide to see the date and the amount
-• Budgets by category or for all your spending, with a warning before you go over
+• Budgets by category or for all your spending, with what is left this month right on Home and a warning before you go over
 • Savings goals
 • Your year in review, with or without your loans, in one image to share
 • Backup and restore in a single file

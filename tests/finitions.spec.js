@@ -1,10 +1,10 @@
 // Finitions d'interface : sélecteurs ancrés en bas, message d'annulation, champs du code, montants en arabe, zones tactiles.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, sansErreur } = require("./aide");
+const { ouvrir, sansErreur, nouvelle } = require("./aide");
 
 test("un sélecteur s'ouvre collé au bas de l'écran, pas au milieu", async ({ page }) => {
   await ouvrir(page);
-  await page.click("#fab"); await page.click("#f-cat-btn");
+  await nouvelle(page); await page.click("#f-cat-btn");
   await expect(page.locator("#pick .pk")).toBeVisible();
   // (on laisse finir l'animation d'ouverture)
   await expect.poll(() => page.evaluate(() => { const b = document.querySelector("#pick .pk").getBoundingClientRect(); return Math.round(innerHeight - b.bottom) + "/" + Math.round(b.left); })).toBe("0/0");

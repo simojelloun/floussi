@@ -31,8 +31,8 @@ test("une échéance dépassée est rappelée en haut de l'Accueil, et disparaî
   await expect(bloc).toContainText("5 jours");
   // une seule ligne pour cette échéance
   await expect(bloc.locator(".due")).toHaveCount(1);
-  // le bloc est juste après les soldes, avant les comptes
-  expect(await page.evaluate(() => { const b = document.querySelector(".dues"); return b.previousElementSibling && b.previousElementSibling.classList.contains("ledger"); })).toBe(true);
+  // le bloc est juste après les soldes et les boutons de saisie, avant les comptes
+  expect(await page.evaluate(() => { const b = document.querySelector(".dues"); return b.previousElementSibling && b.previousElementSibling.classList.contains("qa"); })).toBe(true);
   // toucher la ligne montre « Ignorer » et « Marquer payée » ; la coche règle l'échéance directement
   await bloc.locator('[data-act="due-x"]').click();
   await expect(bloc.locator('[data-act="rec-skip"]')).toBeVisible();

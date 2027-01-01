@@ -1,6 +1,6 @@
 // Tutoriel : s'ouvre au premier lancement, se passe, et ne se ferme pas quand on touche ailleurs.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, commencer, sansErreur } = require("./aide");
+const { ouvrir, commencer, sansErreur, nouvelle } = require("./aide");
 const carte = page => page.locator("#tuto .tuto-c");
 
 test("premier lancement : toucher ailleurs ne ferme rien, « Passer » ferme pour de bon", async ({ page }) => {
@@ -17,7 +17,7 @@ test("premier lancement : toucher ailleurs ne ferme rien, « Passer » ferme pou
   expect(await page.evaluate(() => tab)).toBe("accueil");
   await page.click('#tuto [data-act="tuto-end"]');
   await expect(page.locator("#tuto")).toBeHidden();
-  await page.click("#fab"); await expect(page.locator("#f-amt")).toBeVisible();
+  await nouvelle(page); await expect(page.locator("#f-amt")).toBeVisible();
   await page.reload(); await page.evaluate(() => dataReady); await page.waitForTimeout(200);
   await expect(page.locator("#tuto")).toBeHidden();
   sansErreur(page);

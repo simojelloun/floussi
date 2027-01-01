@@ -51,7 +51,7 @@ test("ordre alphabétique, favorites en haut, ici et pendant la saisie ; ordre �
   await etoile.click(); await expect(etoile).toHaveAttribute("aria-pressed", "true"); await expect(etoile).toBeFocused();
   expect((await tops())[0]).toBe("Ménage");
   await page.evaluate(() => openTx(null, "dep"));
-  await expect(page.locator("#f-cat-btn")).toContainText("Choisir"); await page.click("#f-cat-btn");
+  await expect(page.locator("#f-cat-btn")).toBeVisible(); await expect(page.locator("#f-cat-v")).toHaveCount(0); await page.click("#f-cat-btn");
   await expect(page.locator("#pick [role=option]").first()).toContainText("Ménage"); await page.evaluate(() => closePick(true));
   await page.evaluate(() => closeSheet());
   // ordre à la main : les poignées reviennent, la favorite reste devant

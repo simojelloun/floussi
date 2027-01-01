@@ -1,9 +1,9 @@
 // Opérations récurrentes : rien n'est compté tant que l'échéance n'est pas marquée payée ; calendrier.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, choisir, plusOptions, toast, sansErreur, categorie, compte } = require("./aide");
+const { ouvrir, choisir, plusOptions, toast, sansErreur, categorie, compte, nouvelle } = require("./aide");
 
 async function creerFacture(page, note = "Facture eau") {
-  await page.click("#fab");
+  await nouvelle(page);
   await page.fill("#f-amt", "300"); await compte(page);
   await page.fill("#f-note", note);
   await plusOptions(page);
