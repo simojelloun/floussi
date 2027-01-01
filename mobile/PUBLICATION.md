@@ -140,6 +140,7 @@ SUIVEZ TOUT, SIMPLEMENT
 
 COMPRENEZ OÙ PART VOTRE ARGENT
 • Statistiques par catégorie avec pourcentages, et toutes les opérations d'une catégorie en un geste
+• Prêts et emprunts comptés ou non dans vos analyses, au choix
 • Budgets par catégorie ou pour toutes vos dépenses, avec alerte avant dépassement
 • Objectifs d'épargne
 • Votre année en résumé, en une image à partager
@@ -197,6 +198,7 @@ TRACK EVERYTHING, SIMPLY
 
 UNDERSTAND WHERE YOUR MONEY GOES
 • Statistics by category with percentages, and every transaction of a category in one tap
+• Loans and debts counted in your analysis or left out, as you choose
 • Budgets by category or for all your spending, with a warning before you go over
 • Savings goals
 • Your year in review, in one image to share

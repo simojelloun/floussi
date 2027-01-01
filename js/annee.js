@@ -13,7 +13,7 @@ const yrWeekday = i => new Intl.DateTimeFormat(LOCALE, {weekday: "long"}).format
 /* les chiffres de l'année (null s'il n'y a aucune opération) */
 function yearRecap(yr, F) {
   const dc = F.out, from = yr + "-01-01", to = yr + "-12-31";
-  const ops = allTx().filter(t => (t.t === "dep" || t.t === "rev") && t.date >= from && t.date <= to && F.has(acc(t.acc)));
+  const ops = statTx(F).filter(t => (t.t === "dep" || t.t === "rev") && t.date >= from && t.date <= to && F.has(acc(t.acc)));
   if (!ops.length) return null;
   const f = flowsBetween(from, to, F), net = f.rev - f.dep;
   const sp = Object.entries(f.byTop.dep).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
@@ -68,6 +68,7 @@ function vAnnee() {
       <ul class="yr-facts">${facts.map(([e, k, v, d]) => `<li><span class="yr-e" aria-hidden="true">${e}</span><span class="yr-t"><small>${esc(k)}</small><b>${esc(v)}</b>${d ? `<em class="num">${esc(d)}</em>` : ""}</span></li>`).join("")}</ul>
       ${R.dDep != null && !isCur ? `<p class="yr-foot">${L("Dépenses par rapport à l'année d'avant :")} <b class="num">${R.dDep > 0 ? "+" : R.dDep < 0 ? "−" : ""}${Math.abs(R.dDep)} %</b></p>` : ""}
     </article>
+    ${loanSwitch()}
     ${isCur ? `<p class="hint">${L("Année en cours : le résumé sera complet au 31 décembre.")}</p>` : ""}
     <div class="card"><label class="check"><input type="checkbox" id="yr-hide" aria-describedby="yr-hide-h" ${yrHide ? "checked" : ""}><span>${L("Cacher les montants")}</span></label><small class="hint" id="yr-hide-h">${L("Pour partager l'image sans dévoiler vos chiffres.")}</small></div>
     <div class="actions"><button type="button" class="btn" data-act="yr-share"><span aria-hidden="true">↗</span> ${L("Partager l'image")}</button></div>
@@ -77,7 +78,7 @@ function vAnnee() {
 function yrBanner() {
   const d = today().slice(5, 7); if (d !== "12" && d !== "01") return "";
   const yr = yrDefault(); if (P.yrSeen === yr) return "";
-  const R = yearRecap(yr, statF()); if (!R || R.nOps < 10) return "";
+  const R = yearRecap(yr, statF(true)); if (!R || R.nOps < 10) return "";
   return `<div class="banner yr-ban" role="note"><span><b>${L("Votre année en résumé")} ${yr}</b> ${L("Vos chiffres de l'année en une carte à partager.")}</span>
     <div class="actions"><button type="button" class="btn ghost" data-act="yr-later">${L("Plus tard")}</button><button type="button" class="btn" data-act="yr-open">${L("Voir")}</button></div></div>`;
 }
