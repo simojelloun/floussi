@@ -606,7 +606,7 @@ function mergeCats(ids, keep) {
   cat(keep).parent = up; moved.forEach(id => cat(id).parent = home);
   m.categories = m.categories.filter(c => !gone.has(c.id));
   m.merged = (m.merged || []).map(x => gone.has(x.to) ? {...x, to: gone.get(x.to)} : x).filter(x => !gone.has(x.id) && cat(x.to) && !cat(x.id)).concat([...gone].map(([id, to]) => ({id, to})));
-  gone.forEach((_, id) => statHideCat.delete(id));
+  gone.forEach((to, id) => { statHideCat.delete(id); if (statCats.delete(id)) statCats.add(to); });
   touch(...ch);
 }
 /* fenêtre « Fusionner des catégories » : celle à garder, puis celles à y réunir */
@@ -731,6 +731,33 @@ function openStatAccs() {
     statAccs = ids.length === S.meta.accounts.length ? null : ids; closeSheet(); render(); announce(L("Comptes : ") + statAccLabel(statF()));
   }, "#sheet-title");
 }
+/* choisir une ou plusieurs catégories dans les Statistiques (voir statCats). Rien de coché = toutes ; seules celles qui ont déjà servi sont proposées,
+   avec leur montant sur la période, les sous-catégories en retrait sous la leur. */
+function openStatCats() {
+  const F = {...statF(), cats: null}, dc = F.out, used = new Set(statCatIds()), tots = {};
+  statTx(F).forEach(t => {
+    if ((t.t !== "dep" && t.t !== "rev") || !F.has(acc(t.acc)) || !cat(t.cat)) return;
+    const v = t.date >= range.from && t.date <= range.to ? conv(t.amt, acc(t.acc).cur, dc) : 0;
+    new Set([t.cat, topOf(t.cat)]).forEach(c => { used.add(c); tots[c] = (tots[c] || 0) + v; });
+  });
+  [...used].forEach(c => used.add(topOf(c)));
+  const by = l => l.filter(c => used.has(c.id)).sort((a, b) => (tots[b.id] || 0) - (tots[a.id] || 0)), on = new Set(statCatIds());
+  const box = (c, up) => `<label class="check hide-op${up ? " sub" : ""}"><input type="checkbox" name="sc" value="${esc(c.id)}"${up ? ` data-up="${esc(up)}"` : ""} ${on.has(c.id) || on.has(up) ? "checked" : ""}>${chipHtml(c)}<span class="t"><b>${esc(c.name)}</b></span><span class="amt num">${fmt(tots[c.id] || 0, dc)}</span></label>`;
+  const part = (t, l) => l.length ? `<fieldset><legend>${t}</legend>${l.map(c => box(c) + by(kids(c.id)).map(k => box(k, c.id)).join("")).join("")}</fieldset>` : "";
+  const tops = k => by(cats(k).filter(c => !c.parent));
+  openSheet(head(L("Catégories incluses dans les statistiques")) + `<p class="hint" style="margin-top:0">${L("Cochez une ou plusieurs catégories : les chiffres et les graphiques ne comptent plus qu'elles. Rien de coché : toutes les catégories comptent.")}</p>
+    <div class="filters" role="group" aria-label="${L("Sélections rapides")}"><button type="button" class="pill-btn" data-act="sc-none">${L("Toutes les catégories")}</button></div>
+    <form novalidate>${part(L("Dépenses"), tops("dep"))}${part(L("Revenus"), tops("rev"))}
+    <div class="actions sticky"><button type="submit" class="btn">${L("Appliquer")}</button></div></form>`, () => {
+    const sel = [...document.querySelectorAll('input[name="sc"]:checked')], ids = new Set(sel.map(x => x.value));
+    statCatSet(sel.filter(x => !ids.has(x.dataset.up)).map(x => x.value)); closeSheet(); render(); announce(L("Catégories") + " : " + statCatLabel());
+  }, "#sheet-title");
+}
+/* cocher une catégorie coche ses sous-catégories ; en décocher une décoche la catégorie, les autres sous-catégories restent */
+function statCatTick(x) {
+  const all = [...document.querySelectorAll('input[name="sc"]')];
+  if (x.dataset.up) { if (!x.checked) all.find(y => y.value === x.dataset.up).checked = false; } else all.forEach(y => { if (y.dataset.up === x.value) y.checked = x.checked; });
+}
 /* masquer des catégories entières ou des opérations exceptionnelles dans « Par catégorie » (voir statHide et statHideCat) */
 function openStatHide() {
   const F = statF(), dc = F.out, ops = statOps(F), list = ops.slice(0, 40), dep = statKind === "dep";
@@ -749,7 +776,7 @@ function openStatHide() {
 }
 function openCatDetail(id) {
   const F = statF(), dc = F.out, c = cat(id), ks = kids(id);
-  const list = allTx().filter(t => t.t === statKind && topOf(t.cat) === id && t.date >= range.from && t.date <= range.to && F.has(acc(t.acc)));
+  const list = statTx(F).filter(t => t.t === statKind && topOf(t.cat) === id && t.date >= range.from && t.date <= range.to && F.has(acc(t.acc)));
   const v = t => conv(t.amt, acc(t.acc).cur, dc), total = list.reduce((s, t) => s + v(t), 0);
   let subs = "";
   if (ks.length) {

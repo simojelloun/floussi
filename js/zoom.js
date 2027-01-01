@@ -18,7 +18,6 @@ document.addEventListener("pointerdown", e => {
   else if (zGet(el).s > 1) zpan = {el, x: e.clientX, y: e.clientY};
 });
 document.addEventListener("pointermove", e => {
-  if (e.target.closest && e.target.closest("#bal") && !zs) balHover(e);
   if (!ptrs.has(e.pointerId)) return;
   const p = ptrs.get(e.pointerId); p.x = e.clientX; p.y = e.clientY;
   if (zs) {
