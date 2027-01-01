@@ -1230,48 +1230,12 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 .yr-io dd{margin:0;font-weight:600}
 .yr-facts{list-style:none;margin:0;padding:6px 0 0;border-top:1px solid rgba(255,255,255,.2);display:flex;flex-direction:column}
 .yr-facts li{display:flex;align-items:center;gap:12px;padding:8px 0}
-.yr-e{font-size:20px;width:40px;height:40px;display:grid;place-items:center;border-radius:13px;background:rgba(255,255,255,.1);flex:none}
-.yr-t{display:flex;flex-direction:column;min-width:0;flex:1}
+.yr-e{font-size:24px;width:32px;text-align:center;flex:none}
+.yr-t{display:flex;flex-direction:column;min-width:0}
 .yr-t small{color:var(--hero-muted);font-size:12px}
 .yr-t b{font-family:var(--display);font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .yr-t em{font-style:normal;font-size:12px;color:var(--hero-muted)}
 .yr-foot{margin:0;font-size:12px;color:var(--hero-muted)}.yr-foot b{color:var(--hero-ink)}
-/* la carte vivante : second halo, part épargnée, épargne mois par mois, anneau, jours de la semaine, confettis */
-.yr-card::after{content:"";position:absolute;width:180px;height:180px;border-radius:50%;background:currentColor;opacity:.05;bottom:-80px;inset-inline-start:-70px;pointer-events:none}
-.yr-meter{display:flex;gap:3px;height:8px;margin-top:10px}
-.yr-meter span,.yr-meter i{border-radius:4px;min-width:6px}.yr-meter span{background:var(--rule)}.yr-meter i{flex:1;background:rgba(255,255,255,.2)}
-.yr-mo{display:flex;flex-direction:column;gap:8px}
-.yr-mo > small{font-size:12px;color:var(--hero-muted)}
-.yr-mb{display:flex;gap:2px;touch-action:pan-y;-webkit-user-select:none;user-select:none}
-.yr-mc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:4px 0 5px;border-radius:8px}
-.yr-mv{position:relative;display:block;width:100%;height:60px}
-.yr-mv::after{content:"";position:absolute;inset-inline:-1px;bottom:var(--b,0%);height:1px;background:rgba(255,255,255,.22)}
-.yr-mv i{position:absolute;inset-inline:22%;min-height:3px;border-radius:4px 4px 1px 1px;background:rgba(255,255,255,.5)}
-.yr-mv i.n{background:#FFB4A8;border-radius:1px 1px 4px 4px}
-.yr-mc.b .yr-mv i{background:var(--rule)}
-.yr-mc small{font-size:10px;line-height:1;color:var(--hero-muted)}
-.yr-mc.z small{opacity:.5}
-.yr-mc.b small{color:var(--rule);font-weight:700}
-.yr-mc.rd-on{background:rgba(255,255,255,.13)}
-.yr-x{flex:none}
-.yr-ring{width:36px;height:36px;transform:rotate(-90deg)}
-.yr-ring circle{fill:none;stroke:rgba(255,255,255,.18);stroke-width:5}.yr-ring .v{stroke:var(--rule);stroke-linecap:round}
-[dir="rtl"] .yr-ring{transform:rotate(-90deg) scaleY(-1)}
-.yr-wd{display:flex;align-items:flex-end;gap:3px;height:30px}
-.yr-wd i{width:6px;border-radius:3px;background:rgba(255,255,255,.28)}.yr-wd i.b{background:var(--rule)}
-.yr-card > .yr-conf{position:absolute;inset:0;pointer-events:none}
-.yr-conf i{position:absolute;top:-14px;inset-inline-start:var(--x);width:7px;height:11px;border-radius:2px;background:var(--c);opacity:0}.yr-conf i.o{width:8px;height:8px;border-radius:50%}
-@media (prefers-reduced-motion:no-preference){
-  .yr-card .yr-s{animation:yrin .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 75ms + .12s)}@keyframes yrin{from{opacity:0;transform:translateY(12px)}}
-  .yr-card .yr-e{animation:pop .5s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--i,0) * 75ms + .3s)}
-  .yr-meter span{animation:grow 1s .55s cubic-bezier(.2,.8,.2,1) both}
-  .yr-mv i{transform-origin:50% 100%;animation:barup .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--j,0) * 45ms + .55s)}.yr-mv i.n{transform-origin:50% 0}
-  .yr-mc.b .yr-mv i{animation:barup .6s cubic-bezier(.2,.8,.2,1) both,yrglow 1.6s 1.7s ease-in-out 2;animation-delay:calc(var(--j,0) * 45ms + .55s),1.7s}@keyframes yrglow{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--rule) 30%,transparent);filter:brightness(1.15)}}
-  .yr-wd i{transform-origin:50% 100%;animation:barup .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--j,0) * 40ms + var(--i,0) * 75ms + .3s)}
-  .yr-ring .v{animation:draw 1s cubic-bezier(.3,.7,.2,1) both;animation-delay:calc(var(--i,0) * 75ms + .3s)}
-  .yr-card::before{animation:yrdrift 9s ease-in-out infinite alternate}.yr-card::after{animation:yrdrift 12s ease-in-out infinite alternate-reverse}@keyframes yrdrift{to{transform:translate(-16px,22px) scale(1.14)}}
-  .yr-conf i{animation:yrconf var(--d,1.8s) cubic-bezier(.25,.5,.5,1) var(--w,0s) both}@keyframes yrconf{0%{opacity:0;transform:none}12%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translate(var(--dx,0),340px) rotate(var(--r,360deg))}}
-}
 :root[data-style="glass"] .yr-card{-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid var(--glass-brd)}
 :root[data-style="fissa"] .yr-card{border-radius:28px;background:radial-gradient(120% 80% at 100% 0,color-mix(in srgb,var(--accent) 70%,#fff 8%),transparent 60%),var(--hero)}
 
