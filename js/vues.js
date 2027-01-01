@@ -243,7 +243,7 @@ function vBilan() {
   const modeSeg = `<div class="seg wide noprint" role="group" aria-label="${esc(L("Bilan"))}"><button type="button" data-act="bilmode" data-v="m" aria-pressed="${bilMode !== "y"}">${L("Mois")}</button><button type="button" data-act="bilmode" data-v="y" aria-pressed="${bilMode === "y"}">${L("Année")}</button></div>`;
   const printBtn = `<div class="actions noprint"><button type="button" class="btn" data-act="print">${btnIc("🖨️")} ${L("Imprimer ou enregistrer en PDF")}</button></div>
     <p class="hint noprint">${L("Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF ».") + (IS_APPLE ? " " + L("Sur iPhone : touchez Imprimer, puis le bouton Partager pour l'enregistrer dans Fichiers ou l'envoyer.") : "")}</p>`;
-  if (bilMode === "y") { const F = statF(); return backLink("stats") + modeSeg + vBilanYear(F, F.out) + printBtn; }
+  if (bilMode === "y") { const F = yrF(); return backLink("stats") + modeSeg + vBilanYear(F, F.out) + printBtn; }
   const F = statF(), dc = F.out, ym = bilM, from = ym + "-01", to = lastDay(ym), f = flowsBetween(from, to, F), pf = flowsBetween(shiftMonth(ym, -1) + "-01", lastDay(shiftMonth(ym, -1)), F);
   const net = f.rev - f.dep, rate = f.rev > 0 ? Math.round(net / f.rev * 100) : null;
   const pct = (a, b) => b ? Math.round((a - b) / b * 100) : null, dDep = pct(f.dep, pf.dep), dRev = pct(f.rev, pf.rev);
@@ -342,14 +342,14 @@ function vBilanYear(F, dc) {
   const best = sav.length ? sav.reduce((a, b) => b.s > a.s ? b : a) : null, worst = sav.length ? sav.reduce((a, b) => b.d > a.d ? b : a) : null, nm = Math.max(1, ms.length);
   const sp = Object.entries(f.byTop.dep).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), top = sp.length ? sp[0][1] : 1, tot = Math.max(1, f.dep);
   const revs = Object.entries(f.byTop.rev).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const nOps = allTx().filter(t => (t.t === "dep" || t.t === "rev") && t.date >= from && t.date <= to && F.has(acc(t.acc))).length;
-  const big = bigDeps(allTx().filter(t => t.t === "dep" && t.date >= from && t.date <= to && F.has(acc(t.acc))), dc);
+  const nOps = yrTx(F).filter(t => (t.t === "dep" || t.t === "rev") && t.date >= from && t.date <= to && F.has(acc(t.acc))).length;
+  const big = bigDeps(yrTx(F).filter(t => t.t === "dep" && t.date >= from && t.date <= to && F.has(acc(t.acc))), dc);
   const accs = accSorted().filter(a => F.has(a));
   const pill = (now, was) => { const p = pct(now, was); return p == null ? "" : ` <span class="pct ${p > 0 ? "bad" : p < 0 ? "good" : ""}">${p > 0 ? "▲" : p < 0 ? "▼" : "="} ${Math.abs(p)} %</span>`; };
   return `<div class="bar-line nowrap noprint"><button type="button" class="navb" data-act="bil-year" data-n="-1" aria-label="${esc(L("Année précédente"))}">‹</button>
       <div class="period static"><b>${yr}</b><small>${esc(statAccLabel(F))} · ${esc(sym(dc))}</small></div>
       <button type="button" class="navb" data-act="bil-year" data-n="1" aria-label="${esc(L("Année suivante"))}" ${isCur ? "disabled" : ""}>›</button></div>
-    <div class="bilan">
+    ${yrLoans()}<div class="bilan">
     <div class="print-only bil-head"><b>CozyMoney</b> · ${esc(L("Bilan de l'année"))} ${yr} · ${esc(statAccLabel(F))}</div>
     <h2 class="sr">${L("Résumé de l'année, en ")}${esc(plural(dc))}</h2>
     <div class="tiles"><div class="tile"><small>${L("Revenus")}</small><b${cntA(f.rev, "bil:rev", {f: "int"})}>${fmtInt(f.rev)}<span>${esc(sym(dc))}</span></b>${evo(pct(f.rev, pf.rev), true)}</div><div class="tile"><small>${L("Dépenses")}</small><b${cntA(f.dep, "bil:dep", {f: "int"})}>${fmtInt(f.dep)}<span>${esc(sym(dc))}</span></b>${evo(pct(f.dep, pf.dep), false)}</div>
@@ -373,7 +373,7 @@ function vBilanYear(F, dc) {
     <p class="noprint"><a class="link" href="#annee" data-act="yr-open" data-y="${yr}">🎉 ${L("Votre année en résumé")}, ${L("à partager en image")}</a></p>
     <h2 class="sec-h">${L("Soldes des comptes au ")}${dm(end)}</h2>
     <div class="card"><dl class="kv">${accs.map(a => `<div><dt>${esc(a.name)}</dt><dd>${fmt(balAt(a, end), a.cur)}</dd></div>`).join("")}</dl></div>
-    <p class="hint">${L("Bilan établi le ")}${longDate(today())}${F.ids.some(id => acc(id).cur !== dc) ? ". " + L("Montants convertis en") + " " + esc(plural(dc)) + " " + L("au cours enregistré dans les Réglages.") : "."}</p>
+    <p class="hint">${L("Bilan établi le ")}${longDate(today())}${F.ids.some(id => acc(id).cur !== dc) ? ". " + L("Montants convertis en") + " " + esc(plural(dc)) + " " + L("au cours enregistré dans les Réglages.") : "."}${F.loans && yrHasLoans() ? " " + L("Les prêts et emprunts sont comptés dans les revenus et les dépenses.") : ""}</p>
     </div>`;
 }
 /* gestion des modèles */
@@ -404,6 +404,7 @@ const backLink = to => { upTo = to; return ""; };
 const addBtn = (act, label, empty) => `<button type="button" class="btn${empty ? "" : " ghost"} add" data-act="${act}">＋ ${label}</button>`;
 
 function txInfo(t) {
+  if (t.pr) t = t.pr; /* un prêt compté dans le bilan de l'année garde son vrai intitulé */
   const a = acc(t.acc), ca = a ? a.cur : base(), an = a ? a.name : L("compte supprimé"), rec = t.rec ? L(", opération récurrente") : "";
   if (t.t === "vir") {
     const b = acc(t.to), bn = b ? b.name : L("compte supprimé"), cross = b && t.amtTo != null && (b.cur !== ca || t.amtTo !== t.amt);
@@ -428,6 +429,7 @@ function txInfo(t) {
     sr: `${ttl !== name ? ttl + ", " : ""}${t.amt < 0 ? (t.t === "dep" ? L("remboursement de") : L("dépense de")) : t.t === "rev" ? L("revenu de") : L("dépense de")} ${say(ab, ca)}${L(", catégorie ")}${name}, ${an}${rec}`};
 }
 function txRow(t, withDate, inGrp) {
+  if (t.pr) t = t.pr;
   const i = txInfo(t);
   if (inGrp) { i.title = t.pn || catLabel(t.cat); i.sub = (t.pn ? catLabel(t.cat) + " · " : "") + (acc(t.acc) ? acc(t.acc).name : ""); }
   if (t.time && !inGrp) { i.sub = t.time + (i.sub ? " · " + i.sub : ""); i.sr += L(", à ") + t.time; }

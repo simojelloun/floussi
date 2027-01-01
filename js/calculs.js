@@ -1,7 +1,9 @@
 "use strict";
 /* ================= calculs ================= */
 const acc = id => S.meta.accounts.find(a => a.id === id);
-const cat = id => S.meta.categories.find(c => c.id === id);
+/* catégorie fictive des prêts, seulement dans l'année en résumé et le bilan de l'année quand on choisit de les compter (voir yrTx) : jamais enregistrée */
+const LOAN_CAT = "~pret", loanCat = {id: LOAN_CAT, name: L("Prêts et emprunts"), icon: "🤝", color: "#8a6d3b"};
+const cat = id => S.meta.categories.find(c => c.id === id) || (id === LOAN_CAT ? loanCat : undefined);
 const loan = id => S.meta.loans.find(l => l.id === id);
 const recOf = id => S.meta.recurring.find(r => r.id === id);
 /* un remboursement annulé (off) reste enregistré, visible dans l'historique du prêt, mais ne compte nulle part */
@@ -72,10 +74,12 @@ function usedCurs() {
 /* un filtre = un ensemble de comptes + la devise d'affichage */
 function mkF(ids, out) { const set = new Set(ids); return {has: a => !!a && set.has(a.id), out, ids: [...set]}; }
 const curF = c => mkF(S.meta.accounts.filter(a => a.cur === c).map(a => a.id), c);
+/* F.loans (yrF : année en résumé et bilan de l'année, réglage P.yrLoan) : les prêts, emprunts et darets comptent aussi, l'argent sorti en dépense, l'argent entré en revenu. pr = la vraie opération. Partout ailleurs : jamais. */
+const yrTx = F => F.loans ? allTx().map(t => t.t === "pret" ? {...t, t: isIn(t) ? "rev" : "dep", cat: LOAN_CAT, pr: t} : t) : allTx();
 /* hide : opérations à laisser de côté (dépenses exceptionnelles masquées dans les statistiques) */
 function flowsBetween(from, to, F, hide) {
   let rev = 0, dep = 0; const byTop = {dep: {}, rev: {}}, byCat = {};
-  for (const t of allTx()) {
+  for (const t of yrTx(F)) {
     if (t.date < from || t.date > to || (t.t !== "rev" && t.t !== "dep") || (hide && hide.has(t.id))) continue;
     const a = acc(t.acc); if (!F.has(a)) continue;
     const v = conv(t.amt, a.cur, F.out), tp = topOf(t.cat);
