@@ -1436,3 +1436,10 @@ h2.period{margin:0;font:inherit}
 /* budget pour toutes les dépenses : invitation (libellé entier) et part répartie entre les catégories */
 .row .bud-all b,.row .bud-all small{white-space:normal}
 .bud-part{margin:-4px 4px 0}
+
+/* économies et pertes par mois : vert au-dessus de zéro, rouge en dessous, mois en cours en pointillé */
+.svm{cursor:pointer}.svm circle{fill:var(--surface);stroke:var(--pos);stroke-width:2}.svm.lo circle{stroke:var(--neg)}
+.svm.on circle{fill:var(--pos)}.svm.lo.on circle{fill:var(--neg)}
+.sv-kv{margin-top:12px}svg.chart .sv-x{font-weight:700;fill:var(--ink-2);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}svg.chart .svm.on text{fill:var(--ink);font-weight:700}
+.sv-0{stroke:var(--muted);stroke-width:1}.sv-now{stroke-width:2;stroke-dasharray:3 4;stroke-linecap:round}
+.cap b.pos,.kv dd.pos{color:var(--pos)}.cap b.neg,.kv dd.neg{color:var(--neg)}
