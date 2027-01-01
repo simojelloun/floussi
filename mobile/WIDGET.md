@@ -69,5 +69,6 @@ Pour l'App Store, rien de plus : le widget part avec l'appli, et la déclaration
 
 - Une seule fois sur le Mac, depuis `mobile/` : `npm run siri-ios` (ou `npm run widget-ios`, qui le fait aussi). Ensuite, `npm run mettre-a-jour` recopie le code. Aucune autorisation à activer dans Xcode ni dans le compte Apple.
 - Le code et les textes en quatre langues sont dans `natif/ios/Siri/`. Une phrase à dire doit toujours contenir le nom de l'appli (règle d'Apple). Siri écoute dans **sa** langue, celle de Réglages › Siri, pas celle de CozyMoney.
+- **Siri répond « CozyMoney ne prend pas cela en charge » ?** Vu sur un vrai iPhone avec la 1.1 (15), dont la commande et les phrases françaises étaient pourtant bien dans le fichier envoyé à Apple. Cause non établie. Le build suivant redonne les phrases à Siri à chaque lancement (`AppDelegate.swift`), en accepte davantage, et reconnaît l'orthographe « Cosy Money ». Solution de repli, si l'action marche dans Raccourcis : un raccourci personnel nommé, par exemple, « Nouvelle dépense ».
 - C'est Siri qui écoute, avec les règles d'Apple ; l'appli ne reçoit que le texte. Le micro de « Dire ou écrire », lui, reste limité à la reconnaissance sur l'appareil.
 - Essai automatique dans un simulateur : `.github/workflows/essai-siri-ios.yml` (`scripts/essai-siri-ios.rb`, `natif/ios/EssaiSiri/`).

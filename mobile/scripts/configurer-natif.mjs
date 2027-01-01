@@ -106,11 +106,13 @@ if (existsSync(plist)) {
     // Adresse floussi://… ouverte par le widget (« + Dépense »).
     ["CFBundleURLTypes", "<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLName</key>\n\t\t\t<string>io.github.simojelloun.floussi</string>\n\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>floussi</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>"],
     // Autres façons de dire ou d'écrire le nom de l'appli à Siri.
-    ["INAlternativeAppNames", "<array>\n\t\t<dict>\n\t\t\t<key>INAlternativeAppName</key>\n\t\t\t<string>Cozy Money</string>\n\t\t</dict>\n\t\t<dict>\n\t\t\t<key>INAlternativeAppName</key>\n\t\t\t<string>كوزي موني</string>\n\t\t</dict>\n\t</array>"],
+    ["INAlternativeAppNames", "<array>\n\t\t<dict>\n\t\t\t<key>INAlternativeAppName</key>\n\t\t\t<string>Cozy Money</string>\n\t\t</dict>\n\t\t<dict>\n\t\t\t<key>INAlternativeAppName</key>\n\t\t\t<string>Cosy Money</string>\n\t\t</dict>\n\t\t<dict>\n\t\t\t<key>INAlternativeAppName</key>\n\t\t\t<string>كوزي موني</string>\n\t\t</dict>\n\t</array>"],
     // Langues de l'appli (affichées sur la fiche App Store).
     ["CFBundleLocalizations", "<array>\n\t\t<string>fr</string>\n\t\t<string>en</string>\n\t\t<string>es</string>\n\t\t<string>ar</string>\n\t</array>"]
   ];
   for (const [k, v] of keys) if (!x.includes(`<key>${k}</key>`)) x = x.replace(/<\/dict>\s*<\/plist>\s*$/, `\t<key>${k}</key>\n\t${v}\n</dict>\n</plist>\n`);
+  // « Cosy Money » : l'orthographe que la dictée en français donne au nom (projets créés avant son ajout).
+  if (!x.includes("<string>Cosy Money</string>")) x = x.replace(/(<key>INAlternativeAppNames<\/key>\s*<array>)/, "$1\n\t\t<dict>\n\t\t\t<key>INAlternativeAppName</key>\n\t\t\t<string>Cosy Money</string>\n\t\t</dict>");
   // Projet créé quand l'appli s'appelait Floussi ou MoneyOasis : nouveau nom sous l'icône et dans les demandes d'autorisation.
   x = x.replace(/(<key>CFBundleDisplayName<\/key>\s*<string>)(?:Floussi|MoneyOasis)(<\/string>)/, "$1CozyMoney$2").replace(/(<key>NS\w+UsageDescription<\/key>\s*<string>)([^<]*)/g, (m, a, t) => a + t.replace(/\b(?:Floussi|MoneyOasis)\b/g, "CozyMoney"));
   // iPhone tenu droit uniquement : l'appli est pensée pour le portrait (un écran couché mal rendu est un motif de refus).
@@ -144,7 +146,12 @@ if (existsSync(plist)) {
   if (existsSync("ios/App/FloussiWidget")) { for (const f of ["FloussiWidget.swift", "FloussiWidgetBundle.swift"]) copyFileSync("natif/ios/FloussiWidget/" + f, "ios/App/FloussiWidget/" + f); console.log("iOS : code des widgets copié dans ios/App/FloussiWidget/."); }
   else console.log("iOS : pour le widget, lancez une fois « npm run widget-ios » (voir WIDGET.md).");
   // Commande Siri : même principe, une fois ajoutée au projet par « npm run siri-ios » (voir WIDGET.md).
-  if (existsSync("ios/App/App/Siri")) { cpSync("natif/ios/Siri", "ios/App/App/Siri", { recursive: true }); console.log("iOS : commande Siri copiée dans ios/App/App/Siri/."); }
+  if (existsSync("ios/App/App/Siri")) {
+    cpSync("natif/ios/Siri", "ios/App/App/Siri", { recursive: true }); console.log("iOS : commande Siri copiée dans ios/App/App/Siri/.");
+    // À chaque lancement, l'appli redonne ses phrases à Siri : il arrive qu'iOS ne les prenne pas à l'installation.
+    const a = existsSync(ad) ? readFileSync(ad, "utf8") : "", re = /(didFinishLaunchingWithOptions[^{]*\{)/;
+    if (a && !a.includes("CozyMoneyShortcuts") && re.test(a)) { writeFileSync(ad, a.replace(re, "$1\n        if #available(iOS 16.0, *) { CozyMoneyShortcuts.updateAppShortcutParameters() }")); console.log("iOS : AppDelegate.swift présente la commande à Siri au lancement."); }
+  }
   else console.log("iOS : pour la commande Siri, lancez une fois « npm run siri-ios » (voir WIDGET.md).");
   // Déclaration de confidentialité d'Apple (aucune donnée collectée, aucun suivi).
   const pm = "ios/App/App/PrivacyInfo.xcprivacy";

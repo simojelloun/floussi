@@ -7,6 +7,7 @@ on:
       - "mobile/natif/ios/Siri/**"
       - "mobile/natif/ios/EssaiSiri/**"
       - "mobile/scripts/*siri-ios.rb"
+      - "mobile/scripts/configurer-natif.mjs"
       - ".github/workflows/essai-siri-ios.yml"
   workflow_dispatch:
 
@@ -46,6 +47,8 @@ jobs:
           m="$app/Metadata.appintents/extract.actionsdata"
           grep -q AjouterDepenseIntent "$m"
           for l in en fr es ar; do plutil -lint "$app/$l.lproj/AppShortcuts.strings" "$app/$l.lproj/Localizable.strings"; done
+          grep -q 'CozyMoneyShortcuts.updateAppShortcutParameters' ios/App/App/AppDelegate.swift
+          plutil -p "$app/Info.plist" | grep -A 12 INAlternativeAppNames
           ls "$app/Metadata.appintents"; plutil -p "$app/fr.lproj/AppShortcuts.strings"
           ruby -rjson -e 'puts JSON.pretty_generate(JSON.parse(File.read(ARGV[0]))["autoShortcuts"] || {})' "$m" | head -80
       - name: Essai dans le simulateur, en français

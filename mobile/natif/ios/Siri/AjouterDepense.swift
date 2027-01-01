@@ -41,7 +41,15 @@ struct CozyMoneyShortcuts: AppShortcutsProvider {
                 "Add an expense to \(.applicationName)",
                 "New expense in \(.applicationName)",
                 "Log an expense in \(.applicationName)",
-                "Expense \(.applicationName)"
+                "Expense \(.applicationName)",
+                "Enter an expense in \(.applicationName)",
+                "Enter a new expense in \(.applicationName)",
+                "Add an expense with \(.applicationName)",
+                "Add an expense on \(.applicationName)",
+                "Add a new expense to \(.applicationName)",
+                "New expense with \(.applicationName)",
+                "\(.applicationName) new expense",
+                "\(.applicationName) add an expense"
             ],
             shortTitle: "Add an expense",
             systemImageName: "plus.circle.fill"
