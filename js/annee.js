@@ -10,10 +10,15 @@ const yrDay = s => { const [y, m, d] = s.split("-").map(Number); return new Intl
 const yrMonth = ym => cap1(new Intl.DateTimeFormat(LOCALE, {month: "long"}).format(new Date(+ym.slice(0, 4), +ym.slice(5) - 1, 1)));
 const yrWeekday = i => new Intl.DateTimeFormat(LOCALE, {weekday: "long"}).format(new Date(2024, 0, 7 + i)); /* 7 janvier 2024 : un dimanche */
 
+/* mêmes comptes et même devise que les Statistiques, avec les prêts si la case est cochée */
+const yrF = () => Object.assign(statF(), {loans: !!P.yrLoan});
+/* la case, commune à cet écran et au bilan de l'année ; elle n'apparaît que si l'on a des prêts */
+const yrHasLoans = () => allTx().some(t => t.t === "pret");
+const yrLoans = () => yrHasLoans() ? `<div class="card noprint"><label class="check"><input type="checkbox" id="yr-loans" aria-describedby="yr-loans-h" ${P.yrLoan ? "checked" : ""}><span>${L("Compter les prêts et emprunts")}</span></label><small class="hint" id="yr-loans-h">${L("Argent prêté, rendu ou versé à un daret : en dépenses. Argent emprunté, récupéré ou reçu d'un daret : en revenus.")}</small></div>` : "";
 /* les chiffres de l'année (null s'il n'y a aucune opération) */
 function yearRecap(yr, F) {
   const dc = F.out, from = yr + "-01-01", to = yr + "-12-31";
-  const ops = allTx().filter(t => (t.t === "dep" || t.t === "rev") && t.date >= from && t.date <= to && F.has(acc(t.acc)));
+  const ops = yrTx(F).filter(t => (t.t === "dep" || t.t === "rev") && t.date >= from && t.date <= to && F.has(acc(t.acc)));
   if (!ops.length) return null;
   const f = flowsBetween(from, to, F), net = f.rev - f.dep;
   const sp = Object.entries(f.byTop.dep).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
@@ -52,14 +57,14 @@ const yrBigAmt = R => yrHide ? (R.rate != null ? R.rate + " %" : "•••") : 
 const yrSub = R => yrHide ? (R.rate != null ? L("des revenus mis de côté") : "") : R.rate != null ? R.rate + " % " + L("des revenus") : "";
 function vAnnee() {
   if (yrY == null) yrY = yrDefault();
-  const F = statF(), R = yearRecap(yrY, F), cy = +today().slice(0, 4), isCur = yrY === cy;
+  const F = yrF(), R = yearRecap(yrY, F), cy = +today().slice(0, 4), isCur = yrY === cy;
   const first = allTx().reduce((a, t) => t.date < a ? t.date : a, today()).slice(0, 4);
   const nav = `<div class="bar-line nowrap"><button type="button" class="navb" data-act="yr-year" data-n="-1" aria-label="${esc(L("Année précédente"))}" ${yrY <= +first ? "disabled" : ""}>‹</button>
       <div class="period static"><b>${yrY}</b><small>${esc(statAccLabel(F))} · ${esc(sym(F.out))}</small></div>
       <button type="button" class="navb" data-act="yr-year" data-n="1" aria-label="${esc(L("Année suivante"))}" ${isCur ? "disabled" : ""}>›</button></div>`;
-  if (!R) return backLink("stats") + nav + `<p class="empty card">${L("Aucune opération cette année.")}</p>`;
+  if (!R) return backLink("stats") + nav + yrLoans() + `<p class="empty card">${L("Aucune opération cette année.")}</p>`;
   const facts = yrFacts(R);
-  return backLink("stats") + nav + `
+  return backLink("stats") + nav + yrLoans() + `
     <article class="yr-card" id="yr-card" aria-label="${esc(L("Votre année en résumé") + " " + yrY)}">
       <div class="yr-h"><span class="yr-brand">CozyMoney</span><span class="yr-y">${yrY}</span></div>
       <p class="yr-k">${L("Votre année en résumé")}</p>
@@ -91,7 +96,7 @@ function yrColor(name, fb) { /* une couleur du thème, lisible par le canvas (co
 }
 function yrFit(ctx, s, max) { if (ctx.measureText(s).width <= max) return s; while (s.length > 1 && ctx.measureText(s + "…").width > max) s = s.slice(0, -1); return s + "…"; }
 async function yrCanvas() {
-  const R = yearRecap(yrY, statF()); if (!R) return null;
+  const R = yearRecap(yrY, yrF()); if (!R) return null;
   const W = 1080, H = 1350, P0 = 84, rtl = document.documentElement.dir === "rtl";
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
   const cs = getComputedStyle(document.documentElement), disp = cs.getPropertyValue("--display").trim() || "sans-serif", body = cs.getPropertyValue("--body").trim() || "sans-serif";
