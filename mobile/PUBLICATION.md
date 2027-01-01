@@ -105,6 +105,7 @@ PERMISSIONS
 - Face ID: optional app lock (Settings > Verrouillage).
 - Microphone / Speech recognition: Premium feature, only while the user dictates a transaction (new transaction > "Dire ou écrire" > microphone button). On-device recognition is required (requiresOnDeviceRecognition or SpeechAnalyzer): no audio is recorded or sent. If the device does not support it for the language, the button is not shown.
 - Siri / Shortcuts (App Intents, iOS 16+): "Add an expense in CozyMoney". Siri asks "Which expense?", then the app opens with the new transaction form filled in from the answer (Premium; the free version shows the Premium screen). Nothing is saved until the user taps Save. The app receives only the text from Siri, and no SiriKit entitlement is used.
+- Bank notifications (Premium, iOS 27+): the app does not and cannot read other apps' notifications. The user may create a "Notification" automation in Apple's Shortcuts app, choose one app, and pass its text to our App Intent "Suggest an expense from my bank". The text is stored on the device, parsed on the device, never sent, and erased once the suggestion is saved or ignored. Nothing is recorded until the user taps Save. Set up in Settings > "Paiements de ma banque".
 ```
 
 ## 5. Textes de la fiche — français
@@ -164,6 +165,8 @@ Confidentialité : https://simojelloun.github.io/floussi/confidentialite.html
 
 À partir de la version qui contient la commande Siri, sur l'App Store seulement (jamais sur Google Play), ajoutez sous « Widget » : `• Siri : « Ajoute une dépense dans CozyMoney », dictez-la, vérifiez, enregistrez (Premium)`
 
+À partir de la version qui contient « Paiements de ma banque », sur l'App Store seulement, ajoutez sous « Siri » : `• Votre banque vous prévient d'un paiement ? La dépense vous est proposée, à vérifier (iOS 27, Premium)`
+
 Sur Google Play, remplacez la ligne « Conditions d'utilisation » par : `https://simojelloun.github.io/floussi/conditions.html`
 
 ## 6. Textes de la fiche — anglais
@@ -222,6 +225,8 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 ```
 
 App Store only, from the version that includes the Siri command, add below “Widget”: `• Siri: “Add an expense in CozyMoney”, dictate it, check, save (Premium)`
+
+App Store only, from the version that includes “Payments from my bank”, add below “Siri”: `• Your bank notifies you of a payment? The expense is suggested, ready to check (iOS 27, Premium)`
 
 ## 7. Pièges à éviter dans les fiches
 

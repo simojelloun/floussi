@@ -592,6 +592,10 @@ div.rank{display:grid}
 .tk{display:flex;flex-direction:column;gap:8px}.tk>.filebtn{align-self:center}.tk .filebtn .btn{gap:8px}
 .tk-r{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line))}
 .tk-m{margin:0;font-size:14px;color:var(--ink)}.tk>.tk-m{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;color:var(--ink-2)}.tk-w{font-weight:600}
+.bk{display:contents}.bk .rows>li{display:flex;align-items:center}.bk .row{flex:1;min-width:0}.bk-tw{color:var(--ink-2);font-weight:600}
+.bk-x{flex:none;width:44px;min-height:44px;border:0;background:none;color:var(--muted);font:inherit;font-size:22px;cursor:pointer}
+.bk-box{padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line))}.bk-box small{color:var(--muted);font-size:12px}.bk-box p{margin:2px 0 0;font-size:14px;overflow-wrap:anywhere}
+.bk-s{display:flex;flex-direction:column;gap:12px}.bk-s ol{margin:0;padding:0;display:flex;flex-direction:column;gap:14px}.bk-s .tr-step .hint{margin:2px 0 0}
 .tk-alts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tk-alts small{width:100%;color:var(--muted);font-size:12px}
 .tk-b{display:flex;flex-wrap:wrap;gap:8px}
 .tk-spin{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--accent)}
@@ -635,7 +639,9 @@ div.rank{display:grid}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact;animation:none!important;transition:none!important}
 }
 /* icônes au trait */
-.chip.ic{background:color-mix(in srgb,var(--cc) 14%,var(--surface));color:color-mix(in srgb,var(--cc) 88%,var(--ink));box-shadow:none}
+/* couleur franche : fond de la couleur de la catégorie, dessin blanc (--ci : dessin foncé sur une couleur claire) */
+.chip.ic{background:linear-gradient(145deg,color-mix(in srgb,var(--cc) 84%,#fff),color-mix(in srgb,var(--cc) 94%,#000));color:var(--ci,#fff);box-shadow:0 2px 6px color-mix(in srgb,var(--cc) 26%,transparent),inset 0 1px 0 rgba(255,255,255,.24)}
+.budget .h b .chip{display:inline-grid;width:26px;height:26px;border-radius:8px;vertical-align:-7px;margin-inline-end:8px}
 .chip.ic svg{width:54%;height:54%}
 .icons label > span:first-of-type svg{width:22px;height:22px;color:var(--ink-2)}
 .icons input:checked + span svg{color:var(--accent)}

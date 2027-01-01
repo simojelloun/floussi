@@ -4,3 +4,10 @@
 "Expense" = "مصروف";
 "Which expense?" = "ما هو المصروف؟";
 "Add the expense ${phrase}" = "إضافة المصروف ${phrase}";
+
+/* Action pour l'automatisation « Notification » de la banque (NoterBanque.swift). */
+"Suggest an expense from my bank" = "اقتراح مصروف من البنك";
+"Gives CozyMoney the text of a bank notification. CozyMoney then suggests the expense on its Home screen: you check it, then save." = "يعطي CozyMoney نص إشعار من البنك. ثم يقترح CozyMoney المصروف في شاشته الرئيسية: تحقّق منه ثم احفظه.";
+"Notification text" = "نص الإشعار";
+"What does the notification say?" = "ماذا يقول الإشعار؟";
+"Suggest an expense from ${texte}" = "اقتراح مصروف من ${texte}";

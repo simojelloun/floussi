@@ -40,8 +40,8 @@ const topOf = id => { const c = cat(id); return c && c.parent && cat(c.parent) ?
 const catName = id => { const c = cat(id); return c ? c.name : L("Sans catégorie"); };
 const catLabel = id => { const c = cat(id); if (!c) return L("Sans catégorie"); const p = c.parent && cat(c.parent); return p ? p.name + " : " + c.name : c.name; };
 function chipHtml(c, fallback) {
-  if (!c) return ICON_SVG[fallback] ? `<span class="chip ic" style="--cc:#2a78d6" aria-hidden="true">${svgIcon(fallback)}</span>` : `<span class="chip" aria-hidden="true">${esc(fallback || "?")}</span>`;
-  if (c.icon && c.icon !== "img" && ICON_SVG[c.icon]) return `<span class="chip ic" style="--cc:${esc(c.color || "#6b7a86")}" aria-hidden="true">${svgIcon(c.icon)}</span>`;
+  if (!c) return ICON_SVG[fallback] ? `<span class="chip ic" style="--cc:${CHIP_COL[fallback] || "#2a78d6"}" aria-hidden="true">${svgIcon(fallback)}</span>` : `<span class="chip" aria-hidden="true">${esc(fallback || "?")}</span>`;
+  if (c.icon && c.icon !== "img" && ICON_SVG[c.icon]) return `<span class="chip ic" style="--cc:${esc(c.color || "#6b7a86")}${chipInk(c.color)}" aria-hidden="true">${svgIcon(c.icon)}</span>`;
   const st = `style="--cc:${esc(c.color || "#6b7a86")}"`;
   if (c.icon === "img" && c.img) return `<span class="chip" ${st} aria-hidden="true"><img src="${esc(c.img)}" alt=""></span>`;
   return `<span class="chip emo" ${st} aria-hidden="true"><span class="e">${esc(c.icon && c.icon !== "img" ? c.icon : c.name[0])}</span></span>`;
