@@ -516,7 +516,7 @@ function curOps(c) {
   if (as.length === 1) return accOps(as[0].id);
   openSheet(head(esc(L(curOf(c).name))) + `<ul class="card rows">${as.map(a => `<li><button type="button" class="row" data-act="acc-ops" data-id="${esc(a.id)}" aria-label="${esc(a.name + L(", solde ") + say(balance(a), a.cur) + ". " + L("Voir les opérations"))}">${accChip(a)}<span class="t"><b>${esc(a.name)}</b></span><span class="amt">${fmt(balance(a), a.cur)}</span></button></li>`).join("")}</ul>`, null, "#sheet-title");
 }
-function accOps(id) { if (!$("#wrap").hidden) closeSheet(); opAcc = id; opCat = ""; opPreset = "month"; opRange = presetRange("month"); filter = "all"; query = ""; if (tab === "operations") render(); else location.hash = "operations"; }
+function accOps(id) { if (!$("#wrap").hidden) closeSheet(); opAcc = id; if (opCat) catOpsEnd(); filter = "all"; query = ""; if (tab === "operations") render(); else location.hash = "operations"; }
 /* toutes les opérations d'une catégorie (et de ses sous-catégories), sur tout l'historique : l'écran Opérations, filtré le temps de la visite.
    opFrom : écran de départ, où ramène la flèche de retour ; catTop : endroit de la liste des catégories où l'on était. */
 let opFrom = "", catTop = 0;
@@ -528,7 +528,7 @@ function catOps(id) {
   opCat = id; opAcc = ""; opTag = ""; opSearch = false; opMax = 300; opPreset = "all"; opRange = presetRange("all"); filter = "all"; query = "";
   if (tab === "operations") render(); else location.hash = "operations";
 }
-function catOpsEnd() { opCat = ""; opFrom = ""; opMax = 300; opPreset = "month"; opRange = presetRange("month"); query = ""; opTag = ""; opSearch = false; }
+function catOpsEnd() { opCat = ""; opFrom = ""; opMax = 300; opPerLoad(); query = ""; opTag = ""; opSearch = false; }
 function fisHero(oc, list, nowYm) {
   const tot = banAccs().reduce((s, a) => s + conv(balance(a), a.cur, oc), 0), tm = NF.format(Math.abs(tot) / 100).match(/^(.*?)(\D\d{1,2})?$/), h = hideAmt();
   const col = c => { const {name, v, f} = banCur(c, nowYm), m = NF.format(Math.abs(v) / 100).match(/^(.*?)(\D\d{1,2})?$/);
@@ -710,7 +710,9 @@ function opViewBtn() {
   const cal = P.opView === "cal";
   return `<button type="button" class="icb" data-act="op-view" data-v="${cal ? "list" : "cal"}" aria-label="${esc(L("Affichage des opérations") + " : " + (cal ? L("Liste") : L("Calendrier")))}">${cal ? IC_LIST : IC_CAL}</button>`;
 }
-let calM = today().slice(0, 7), calDay = today();
+/* mois du calendrier : gardé lui aussi (P.calM, vide = mois en cours) */
+let calM = /^\d{4}-\d\d$/.test(P.calM || "") ? P.calM : today().slice(0, 7), calDay = calM === today().slice(0, 7) ? today() : calM + "-01";
+function calKeep() { const m = calM === today().slice(0, 7) ? "" : calM; if (m !== (P.calM || "")) { P.calM = m; savePrefs(); } }
 function calData(ym) {
   const from = ym + "-01", to = lastDay(ym), days = {}, day = d => (days[d] = days[d] || {dep: 0, rev: 0, mv: 0, due: [], dar: [], plan: [], tx: []});
   for (const t of allTx()) { if (t.date < from || t.date > to || (opAcc && t.acc !== opAcc && t.to !== opAcc)) continue; const x = day(t.date); x.tx.push(t); if (t.t === "dep") x.dep++; else if (t.t === "rev") x.rev++; else x.mv++; }
@@ -765,7 +767,7 @@ const emptyStart = (t, d) => `<div class="card start-empty"><h2>${t}</h2><p>${d}
 function vOperations() {
   if (opAcc && !acc(opAcc)) opAcc = "";
   if (opCat && !cat(opCat)) catOpsEnd();
-  if (opCat) { if (opPreset === "all") opRange = presetRange("all"); if (opFrom) backLink(opFrom); }
+  if (opCat && opFrom) backLink(opFrom);
   if (!keptTx().length && !S.meta.recurring.length) return emptyStart(L("Aucune opération pour l'instant"), L("Notez une dépense ou un revenu : ils apparaîtront ici, jour par jour."));
   if (P.opView === "cal" && !opCat) return vCalendar();
   if (opTag && !allTags().includes(opTag)) opTag = "";
@@ -874,10 +876,11 @@ function saveSplit(d) {
   const keep = !d.grp && d.id && d.rec ? {id: d.id, rec: d.rec} : null;
   parts.forEach((pt, i) => { const x = {id: i === 0 && keep ? keep.id : uid() + i, t: d.t, amt: pt.amt, acc: pt.acc, cat: pt.cat, date: d.date, note: d.note.trim()}; if (okHM(d.time)) x.time = d.time; if (i === 0 && keep) x.rec = keep.rec; if (grp) x.grp = grp; if (isPlan(d)) x.plan = 1; if (pt.pn) x.pn = pt.pn; if (tg.length) x.tags = tg; if (d.photo) x.ph = 1; if (!key) key = grp || x.id; putTx(x).forEach(k => ch.add(k)); });
   phSave(d, key);
-  touch(...ch); closeSheet(); month = d.date.slice(0, 7); showInOps(d.date); render();
-  toast((parts.length > 1 ? L("Opération répartie en") + " " + parts.length + " " + L("lignes") : L("Opération ajoutée")) + budAlert(bud0, d.date.slice(0, 7)));
+  touch(...ch); closeSheet(); month = d.date.slice(0, 7); render();
+  toast((parts.length > 1 ? L("Opération répartie en") + " " + parts.length + " " + L("lignes") : L("Opération ajoutée")) + outOps(d.date) + budAlert(bud0, d.date.slice(0, 7)));
 }
-function showInOps(date) { if (opRange && (date < opRange.from || date > opRange.to)) { const m = date.slice(0, 7); opRange = {from: m + "-01", to: lastDay(m)}; opPreset = m === today().slice(0, 7) ? "month" : "custom"; } }
+/* la période choisie ne bouge pas après un ajout ; si l'opération n'y est pas, le message le dit (sinon on la croirait perdue) */
+const outOps = date => tab === "operations" && P.opView !== "cal" && (date < opRange.from || date > opRange.to) ? ". " + L("Sa date est hors de la période affichée") : "";
 
 /* ---------- statistiques : analyse ---------- */
 function insights(F, f, dc) {
@@ -1146,6 +1149,22 @@ function presetRange(p) {
   return {from: ym + "-01", to: lastDay(ym)};
 }
 function setPreset(p) { preset = p; range = presetRange(p); }
+/* Périodes de Stats et d'Opérations : la dernière choisie reste, même après fermeture de l'appli (P.statPer, P.opPer).
+   Une période toute faite (« Ce mois », « Cette année »…) est gardée par son nom et suit donc le calendrier ; des dates choisies restent telles quelles. */
+const perSaved = o => {
+  const d = x => /^\d{4}-\d\d-\d\d$/.test(x || "");
+  return o && o.p === "custom" && d(o.from) && d(o.to) && o.from <= o.to ? {p: "custom", r: {from: o.from, to: o.to}} : o && PRESETS.some(x => x[0] === o.p) ? {p: o.p, r: presetRange(o.p)} : {p: "month", r: presetRange("month")};
+};
+const perOut = (p, r) => p === "custom" ? {p, from: r.from, to: r.to} : {p};
+function perLoad() { const s = perSaved(P.statPer); preset = s.p; range = s.r; opPerLoad(); }
+function opPerLoad() { const o = perSaved(P.opPer); opPreset = o.p; opRange = o.r; }
+/* choix fait par l'utilisateur ; les opérations d'une catégorie (opCat) ont leur propre période, le temps de la visite */
+function statPer(p, r) { preset = p; range = r || presetRange(p); P.statPer = perOut(p, range); savePrefs(); }
+function opPer(p, r) { opPreset = p; opRange = r || presetRange(p); if (!opCat) { P.opPer = perOut(p, opRange); savePrefs(); } }
+/* données remplacées (fin de l'exemple) : on repart du mois en cours */
+function perReset() { delete P.statPer; delete P.opPer; delete P.calM; perLoad(); calM = today().slice(0, 7); calDay = today(); }
+/* avant chaque affichage : le jour a pu changer, ou des opérations plus anciennes arriver */
+function perFresh() { if (preset !== "custom") range = presetRange(preset); if (opPreset !== "custom") opRange = presetRange(opPreset); }
 let opRange = null, opPreset = "month", opAcc = "", opCat = "", opMax = 300, periodTarget = "stats";
 const fullMonth = r => r.from.slice(8) === "01" && r.to === lastDay(r.from.slice(0, 7));
 const rangeLabel = (pr, r) => { const f = PRESETS.find(x => x[0] === pr); return f ? f[1] : fullMonth(r) ? cap1(monthName(r.from.slice(0, 7))) : L("Période choisie"); };

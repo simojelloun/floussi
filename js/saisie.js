@@ -263,13 +263,13 @@ function saveTx() {
     if (paid) { const t = {...recTx(r, d.date), ...ph, ...hm}; sid = t.id; ids.push("meta", ...putTx(t)); } else ids.push("meta");
   } else { sid = uid(); ids.push(...putTx({...base0, ...ph, ...hm, id: sid, date: d.date})); }
   if (sid) phSave(d, sid);
-  touch(...ids); closeSheet(); month = d.date.slice(0, 7); showInOps(d.date); const n = repOn ? runAuto(true) : 0; render();
+  touch(...ids); closeSheet(); month = d.date.slice(0, 7); const n = repOn ? runAuto(true) : 0; render();
   const ba = budAlert(bud0, d.date.slice(0, 7));
   if (repOn && !sid) return toast(Lf("Récurrence créée : l'échéance du {n} est à marquer « Payée » le moment venu.", {n: longDate(d.date)}));
   if (base0.plan && !d.id) return toast(L("Dépense prévisionnelle ajoutée : marquez-la « Payée » le moment venu."));
   /* datée dans le futur : elle est payée, donc déjà dans le solde ; on le dit, car une dépense pas encore payée se note « prévisionnelle » */
-  const fut = d.date > today() && !base0.plan ? " " + L("Elle compte déjà dans le solde.") : "";
-  toast((d.id && !repOn ? L("Opération modifiée") : repOn ? L("Opération ajoutée et répétée ") + freqLabel({unit: d.rep[0], every: +d.rep.slice(1)}).toLowerCase() + (n ? ". " + plur(n, L("échéance passée ajoutée"), L("échéances passées ajoutées")) : "") : L("Opération ajoutée")) + fut + ba);
+  const fut = d.date > today() && !base0.plan ? ". " + L("Elle compte déjà dans le solde.") : "";
+  toast((d.id && !repOn ? L("Opération modifiée") : repOn ? L("Opération ajoutée et répétée ") + freqLabel({unit: d.rep[0], every: +d.rep.slice(1)}).toLowerCase() + (n ? ". " + plur(n, L("échéance passée ajoutée"), L("échéances passées ajoutées")) : "") : L("Opération ajoutée")) + outOps(d.date) + fut + ba);
 }
 
 /* ---------- prêts ---------- */
@@ -427,7 +427,7 @@ function openStart() {
     if (bad >= 0) return err(L("Le solde de départ doit être un nombre, par exemple 1500,00."), ["st-cash", "st-bank"][bad]);
     const code = $("#st-cur").value, wantNotif = askNotif && $("#st-notif").checked;
     demo = false; S = {meta: startMeta(code, ...v), months: {}}; flowsDirty(); localSave(); push("meta"); setSync(col ? "cloud" : "local"); fxSoon();
-    cur = code; month = today().slice(0, 7); setPreset("month"); statAccs = null; opAcc = ""; delete P.stepsOff; savePrefs();
+    cur = code; month = today().slice(0, 7); perReset(); statAccs = null; opAcc = ""; delete P.stepsOff; savePrefs();
     closeSheet(); if (tab !== "accueil") { location.hash = "accueil"; route(); } else render(); $("#view").scrollTop = 0; $("#title").focus();
     announce(L("C'est prêt. Vous pouvez ajouter votre première dépense."));
     if (wantNotif) setTimeout(() => notifEnable(true, true), 600);
@@ -714,7 +714,7 @@ function openPeriod(target) {
     <div class="err" id="f-err" role="alert"></div><div class="actions"><button type="submit" class="btn">${L("Appliquer ces dates")}</button></div></form>`, () => {
     let a = $("#s-from").value, b = $("#s-to").value; if (!a || !b) return err(L("Choisissez une date de début et une date de fin."), a ? "s-to" : "s-from");
     if (a > b) [a, b] = [b, a];
-    if (periodTarget === "ops") { opRange = {from: a, to: b}; opPreset = "custom"; } else { range = {from: a, to: b}; preset = "custom"; }
+    (periodTarget === "ops" ? opPer : statPer)("custom", {from: a, to: b});
     closeSheet(); render(); announce(L("Période du ") + longDate(a) + L(" au ") + longDate(b));
   }, "#sheet-title");
 }
