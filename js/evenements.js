@@ -46,8 +46,8 @@ document.addEventListener("click", e => {
   else if (a === "date-q") { setDateField("f-date", el.dataset.d); if (draft) draft.date = el.dataset.d; announce(longDate(el.dataset.d)); }
   else if (a === "op-view") { P.opView = el.dataset.v; savePrefs(); render(); const b = $("#view").querySelector('[data-act="op-view"]'); if (b) b.focus(); announce(el.dataset.v === "cal" ? L("Calendrier") : L("Liste")); }
   else if (a === "cal-day") { calDay = el.dataset.d; render(); const b = $("#view").querySelector(`.mc-d[data-d="${calDay}"]`); if (b) b.focus(); const x = calData(calM)[calDay]; announce(x ? plur(x.tx.length, L("opération"), L("opérations")) + (x.due.length + x.plan.length ? ", " + plur(x.due.length + x.plan.length, L("échéance à payer"), L("échéances à payer")) : "") : L("Rien ce jour-là")); }
-  else if (a === "calm") { calM = shiftMonth(calM, +el.dataset.n); calDay = calM === today().slice(0, 7) ? today() : calM + "-01"; calKeep(); render(); const b = $("#view").querySelector(`[data-act="calm"][data-n="${el.dataset.n}"]`); if (b) b.focus(); }
-  else if (a === "cal-today") { calM = today().slice(0, 7); calDay = today(); calKeep(); render(); const b = $("#view").querySelector(".mc-d.sel"); if (b) b.focus(); }
+  else if (a === "calm") { calM = shiftMonth(calM, +el.dataset.n); calDay = calM === today().slice(0, 7) ? today() : calM + "-01"; render(); const b = $("#view").querySelector(`[data-act="calm"][data-n="${el.dataset.n}"]`); if (b) b.focus(); }
+  else if (a === "cal-today") { calM = today().slice(0, 7); calDay = today(); render(); const b = $("#view").querySelector(".mc-d.sel"); if (b) b.focus(); }
   else if (a === "new-on-day") { openTx(null, "dep"); readTx(); draft.date = el.dataset.d; renderTx("f-amt"); }
   else if (a === "tpl-edit") { const tp = TPL().find(x => x.id === id); if (!tp) return;
     openSheet(head(L("Renommer le modèle")) + `<form novalidate><label class="f"><span>${L("Nom affiché")}</span><input type="text" id="tp-name" maxlength="30" value="${esc(tplLabel(tp))}"></label><div class="err" id="f-err" role="alert"></div><div class="actions"><button type="submit" class="btn">${L("Enregistrer")}</button></div></form>`,
@@ -125,7 +125,7 @@ document.addEventListener("click", e => {
   else if (a === "stat-hide") openStatHide();
   else if (a === "stat-unhide") { statHide.clear(); statHideCat.clear(); render(); announce(L("Tout est affiché")); const b = $("#stat-more"); if (b) b.focus(); }
   else if (a === "period") openPeriod(el.dataset.t);
-  else if (a === "op-month") { const m = shiftMonth(opRange.from.slice(0, 7), +el.dataset.n); opPer(m === today().slice(0, 7) ? "month" : "custom", {from: m + "-01", to: lastDay(m)}); render(); announce(cap1(monthName(m)) + ", " + plur(opsList().length, L("opération"), L("opérations"))); }
+  else if (a === "op-month") { const m = shiftMonth(opRange.from.slice(0, 7), +el.dataset.n); opRange = {from: m + "-01", to: lastDay(m)}; opPreset = m === today().slice(0, 7) ? "month" : "custom"; render(); announce(cap1(monthName(m)) + ", " + plur(opsList().length, L("opération"), L("opérations"))); }
   else if (a === "acc-ops") accOps(id);
   else if (a === "acc-big-n") { accBigN = +el.dataset.v || 30; render(); }
   else if (a === "cur-ops") curOps(el.dataset.c);
@@ -141,7 +141,7 @@ document.addEventListener("click", e => {
   else if (a === "dit-mic") ditMic();
   else if (a === "part-add") { readTx(); const l = draft.parts[draft.parts.length - 1]; draft.parts.push({amtS: "", cat: l.cat, acc: l.acc}); renderTx("p-amt-" + (draft.parts.length - 1)); }
   else if (a === "part-del") { readTx(); draft.parts.splice(+el.dataset.i, 1); renderTx("p-amt-0"); }
-  else if (a === "preset") { const pp = el.dataset.p; (periodTarget === "ops" ? opPer : statPer)(pp); closeSheet(); render(); announce(L("Période : ") + (PRESETS.find(x => x[0] === pp) || [0, ""])[1]); }
+  else if (a === "preset") { const pp = el.dataset.p; if (periodTarget === "ops") { opPreset = pp; opRange = presetRange(pp); } else statPer(pp); closeSheet(); render(); announce(L("Période : ") + (PRESETS.find(x => x[0] === pp) || [0, ""])[1]); }
   else if (a === "stat-accs") openStatAccs();
   else if (a === "sa-pick") { const c = el.dataset.c; document.querySelectorAll('input[name="sa"]').forEach(x => x.checked = c === "ALL" || acc(x.value).cur === c); announce(c === "ALL" ? L("Tous les comptes cochés") : Lf("Comptes en {n} cochés", {n: plural(c)})); }
   else if (a === "catview") { catView = el.dataset.v; render(); }
@@ -347,7 +347,7 @@ document.addEventListener("keydown", e => {
   if (!e.target.classList || !e.target.classList.contains("mc-d")) return;
   const rtl = document.documentElement.dir === "rtl", map = {ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1, ArrowUp: -7, ArrowDown: 7};
   if (!(e.key in map)) return; e.preventDefault();
-  const n = addDays(calDay, map[e.key]); calDay = n; calM = n.slice(0, 7); calKeep(); render(); const b = $("#view").querySelector(`.mc-d[data-d="${n}"]`); if (b) b.focus();
+  const n = addDays(calDay, map[e.key]); calDay = n; calM = n.slice(0, 7); render(); const b = $("#view").querySelector(`.mc-d[data-d="${n}"]`); if (b) b.focus();
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#phv") && !$("#phv").hidden) { e.preventDefault(); return closePhoto(); } if (e.key === "Escape" && !$("#wrap").hidden) closeSheet(); });
 window.addEventListener("beforeprint", () => document.documentElement.setAttribute("data-mode", "light"));
