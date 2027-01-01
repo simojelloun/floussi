@@ -56,6 +56,7 @@ function saveTemplate() {
   readTx(); const d = draft;
   if (d.split) return err(L("Une opération répartie ne peut pas devenir un modèle."), "f-split");
   if (needCat(d.t, d.cat)) return err(L("Choisissez une catégorie."), "f-cat");
+  if (!acc(d.acc)) return err(L("Choisissez un compte."), "f-acc");
   const amt = parseAmt(d.amtS) || 0, tp = {id: "tp-" + uid(), name: "", t: d.t, amt: Math.abs(amt), acc: d.acc, cat: d.t === "vir" ? "" : d.cat, note: (d.note || "").trim(), tags: parseTags(d.tagsS)};
   if (d.t === "vir") tp.to = d.to;
   const same = TPL().findIndex(x => x.t === tp.t && norm(tplLabel(x)) === norm(tplLabel(tp)));
@@ -855,7 +856,7 @@ function splitHtml(d) {
     ${d.parts.map((pt, i) => `<div class="part" role="group" aria-label="${esc(L("Ligne") + " " + (i + 1))}">
       <div class="f"><label for="p-amt-${i}">${L("Montant")} ${i + 1}${acc(pt.acc) ? " (" + esc(sym(acc(pt.acc).cur)) + ")" : ""}</label><div class="amtrow"><input type="text" inputmode="decimal" id="p-amt-${i}" placeholder="0,00" value="${esc(pt.amtS)}" autocomplete="off">${signBtn("p-amt-" + i)}</div></div>
       <label class="f"><span>${L("Catégorie")}</span><select id="p-cat-${i}">${catOptsTx(d.t, pt.cat)}</select></label>
-      <label class="f"><span>${L("Compte")}</span><select id="p-acc-${i}">${accOpts(pt.acc)}</select></label>
+      <label class="f"><span>${L("Compte")}</span><select id="p-acc-${i}">${accOptsTx(pt.acc)}</select></label>
       ${d.parts.length > 1 ? `<label class="f pnote"><span class="sr">${L("Note de la ligne (facultatif)")}</span><input type="text" id="p-note-${i}" maxlength="40" placeholder="${esc(L("Note de la ligne (facultatif)"))}" value="${esc(pt.pn || "")}"></label>` : ""}
       ${d.parts.length > 1 ? `<button type="button" class="pdel" data-act="part-del" data-i="${i}" aria-label="${esc(L("Supprimer la ligne") + " " + (i + 1))}">×</button>` : ""}</div>`).join("")}
     <button type="button" class="btn ghost sm" data-act="part-add">${L("Ajouter une ligne")}</button>
@@ -1145,6 +1146,18 @@ function presetRange(p) {
   return {from: ym + "-01", to: lastDay(ym)};
 }
 function setPreset(p) { preset = p; range = presetRange(p); }
+/* Période des Stats : la dernière choisie reste, même après fermeture de l'appli (P.statPer). Une période toute faite (« Ce mois »,
+   « Cette année »…) est gardée par son nom et suit donc le calendrier ; des dates choisies restent telles quelles. */
+function perLoad() {
+  const o = P.statPer, d = x => /^\d{4}-\d\d-\d\d$/.test(x || "");
+  if (o && o.p === "custom" && d(o.from) && d(o.to) && o.from <= o.to) { preset = "custom"; range = {from: o.from, to: o.to}; }
+  else setPreset(o && PRESETS.some(x => x[0] === o.p) ? o.p : "month");
+}
+function statPer(p, r) { preset = p; range = r || presetRange(p); P.statPer = p === "custom" ? {p, from: range.from, to: range.to} : {p}; savePrefs(); }
+/* données remplacées (fin de l'exemple) : on repart du mois en cours */
+function perReset() { delete P.statPer; setPreset("month"); }
+/* avant chaque affichage : le jour a pu changer, ou des opérations plus anciennes arriver */
+function perFresh() { if (preset !== "custom") range = presetRange(preset); }
 let opRange = null, opPreset = "month", opAcc = "", opCat = "", opMax = 300, periodTarget = "stats";
 const fullMonth = r => r.from.slice(8) === "01" && r.to === lastDay(r.from.slice(0, 7));
 const rangeLabel = (pr, r) => { const f = PRESETS.find(x => x[0] === pr); return f ? f[1] : fullMonth(r) ? cap1(monthName(r.from.slice(0, 7))) : L("Période choisie"); };
@@ -1166,6 +1179,41 @@ function zoomWrap(svg, fk, ft) {
   const vb = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/), ar = vb ? (vb[1] / vb[2]).toFixed(3) : "";
   return `<div class="zoomable"${ar ? ` style="--ar:${ar}"` : ""}>${'<div class="zin">' + svg + "</div>"}</div><div class="zbar">${fk ? fsBtn(fk, ft) : ""}<button type="button" data-act="zoom" data-z="in" aria-label="${L("Agrandir le graphique")}">+</button><button type="button" data-act="zoom" data-z="out" aria-label="${L("Réduire le graphique")}">−</button><button type="button" data-act="zoom" data-z="reset" aria-label="${L("Taille normale du graphique")}">1:1</button></div>`;
 }
+/* Économies (revenus − dépenses) de chaque mois : verte au-dessus de zéro, rouge en dessous. Toujours les 12 derniers mois jusqu'à la fin de la période,
+   en mois entiers, même si la période est d'un seul mois : une courbe a besoin de plusieurs points. Le mois en cours, incomplet, est en pointillé et hors moyenne. */
+function savingsSeries(F) {
+  const t0 = today().slice(0, 7), endM = range.to.slice(0, 7) < t0 ? range.to.slice(0, 7) : t0;
+  const first = allTx().reduce((m, t) => (t.t === "dep" || t.t === "rev") && F.has(acc(t.acc)) && t.date.slice(0, 7) < m ? t.date.slice(0, 7) : m, "9999-99");
+  const out = []; for (let i = 11; i >= 0; i--) { const m = shiftMonth(endM, -i); if (m < first) continue; const f = flowsBetween(m + "-01", lastDay(m), F); out.push({m, v: f.rev - f.dep, now: m === t0}); }
+  return out;
+}
+const savLab = (p, dc) => `<span>${esc(cap1(monthName(p.m)))} · ${p.v < 0 ? L("Pertes") : L("Économies")}</span><b class="num ${p.v < 0 ? "neg" : "pos"}">${p.v < 0 ? "−" : "+"}${fmt(Math.abs(p.v), dc)}</b>`;
+function savingsChart(F, title) {
+  const dc = F.out, ser = savingsSeries(F), n = ser.length;
+  if (n < 2) return `<p class="empty">${L("La courbe apparaîtra dès que vous aurez des opérations sur deux mois.")}</p>`;
+  const up = Math.max(0, ...ser.map(p => p.v)), dn = Math.max(0, ...ser.map(p => -p.v)), hi = up || !dn ? niceMax(up) : 0, lo = dn ? -niceMax(dn) : 0;
+  const X0 = 36, W = 300, Y0 = 16, H = fsH("save", 120), gw = W / n, x = i => X0 + (i + .5) * gw, y = v => Y0 + (hi - v) / (hi - lo) * H, z = y(0);
+  const pt = i => x(i).toFixed(1) + "," + y(ser[i].v).toFixed(1), all = ser.map((p, i) => pt(i)), nowI = ser[n - 1].now ? n - 1 : -1, full = nowI > 0 ? all.slice(0, -1) : all;
+  const done = nowI > 0 ? ser.slice(0, -1) : ser, avg = Math.round(done.reduce((a, p) => a + p.v, 0) / done.length), best = done.reduce((a, p) => p.v > a.v ? p : a), worst = done.reduce((a, p) => p.v < a.v ? p : a), loss = done.filter(p => p.v < 0).length;
+  const side = (k, col) => `<g clip-path="url(#sv-${k})"><polygon class="area" points="${x(0).toFixed(1)},${z.toFixed(1)} ${all.join(" ")} ${x(n - 1).toFixed(1)},${z.toFixed(1)}" fill="${col}" fill-opacity=".17"/>${full.length > 1 ? `<path class="line" pathLength="1" d="M${full.join(" L")}" fill="none" stroke="${col}" stroke-linejoin="round" stroke-linecap="round"/>` : ""}${nowI > 0 ? `<path class="sv-now" d="M${all[n - 2]} L${all[n - 1]}" fill="none" stroke="${col}"/>` : ""}</g>`;
+  const ticks = [hi, 0, lo].filter((v, i, a) => a.indexOf(v) === i && (v === 0 || Math.abs(y(v) - z) > 11));
+  const svg = `<svg class="chart sv" viewBox="0 0 340 ${H + 42}" aria-hidden="true"><defs><clipPath id="sv-up"><rect x="0" y="0" width="340" height="${z.toFixed(1)}"/></clipPath><clipPath id="sv-dn"><rect x="0" y="${z.toFixed(1)}" width="340" height="${(H + 42 - z).toFixed(1)}"/></clipPath></defs>
+    ${ticks.map(v => `<line class="${v ? "grid" : "sv-0"}" x1="${X0}" x2="${X0 + W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text x="${X0 - 5}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end">${compact(v)}</text>`).join("")}
+    ${side("up", "var(--pos)")}${side("dn", "var(--neg)")}
+    ${ser.map((p, i) => { const ext = p === best || p === worst && worst !== best, below = p === worst && p !== best; return `<g class="svm ${p.v < 0 ? "lo" : "hi"}${i === n - 1 ? " on" : ""}" data-act="sav-m" data-i="${i}"><rect x="${(X0 + i * gw).toFixed(1)}" y="0" width="${gw.toFixed(1)}" height="${H + 42}" fill="transparent"/><circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3.2"/>${ext ? `<text class="sv-x" x="${x(i).toFixed(1)}" y="${(y(p.v) + (below ? 14 : -7)).toFixed(1)}" text-anchor="middle">${compact(p.v)}</text>` : ""}<text x="${x(i).toFixed(1)}" y="${Y0 + H + 24}" text-anchor="middle">${monthName(p.m, true)}</text></g>`; }).join("")}
+  </svg>`;
+  sav = {ser, dc};
+  return `<p class="sr">${ser.map(p => `${cap1(monthName(p.m))} : ${p.v < 0 ? L("Pertes") : L("Économies")} ${say(Math.abs(p.v), dc)}`).join(". ")}.</p>
+    <div class="cap" id="sav-cap" aria-hidden="true">${savLab(ser[n - 1], dc)}</div>${zoomWrap(svg, "save", title)}
+    <dl class="kv sv-kv"><div><dt>${L("Moyenne par mois")}</dt><dd class="${avg < 0 ? "neg" : "pos"}">${avg < 0 ? "−" : "+"}${fmt(Math.abs(avg), dc)}</dd></div><div><dt>${L("Meilleur mois")}</dt><dd>${esc(cap1(monthName(best.m)))}</dd></div><div><dt>${L("Mois à perte")}</dt><dd><bdi dir="auto">${Lf("{n} sur {t}", {n: loss, t: done.length})}</bdi></dd></div></dl>
+    <small class="hint">${L("Revenus moins dépenses, sur 12 mois au plus. Touchez un mois pour lire son montant.")}${nowI > 0 ? L(" Le mois en cours est en pointillé et ne compte pas dans la moyenne.") : ""}</small>`;
+}
+let sav = null;
+function savShow(g) {
+  const p = sav && sav.ser[+g.dataset.i], c = document.getElementById("sav-cap"); if (!p || !c) return;
+  c.innerHTML = savLab(p, sav.dc); g.parentNode.querySelectorAll(".svm.on").forEach(x => x.classList.remove("on")); g.classList.add("on");
+}
+document.addEventListener("pointerover", e => { const g = e.target.closest && e.target.closest(".svm"); if (g) savShow(g); });
 /* nw : patrimoine net. Prêter ou emprunter ne change pas ce que l'on possède (l'argent sorti devient une créance, l'argent reçu une dette) :
    le patrimoine net, c'est donc le solde des comptes sans les mouvements de prêts, ce qui revient à ajouter ce qu'on vous doit et retirer ce que vous devez. */
 function balanceSeries(F, nw, rg = range) {
@@ -1308,7 +1356,8 @@ function vStats() {
   else if (statView === "more") body = anaView(F, f, dc);
   else body = `<h2 class="sr">${L("Revenus et dépenses par mois")}</h2><div class="card fsw" ${fsA("months", L("Revenus et dépenses par mois"))}><div class="legend" aria-hidden="true"><span><i style="background:var(--s1)"></i>${L("Revenus")}</span><span><i style="background:var(--s2)"></i>${L("Dépenses")}</span></div>${zoomWrap(svg, "months", L("Revenus et dépenses par mois"))}
       <details class="tbl-more"${fsKey === "months" ? " open" : ""}><summary>${L("Voir le détail en tableau")}</summary><table class="mini"><caption class="sr">${L("Revenus, dépenses et solde par mois, en ")}${esc(word)}</caption><thead><tr><th scope="col">${L("Mois")}</th><th scope="col">${L("Revenus")}</th><th scope="col">${L("Dépenses")}</th><th scope="col">${L("Solde")}</th><th scope="col">${L("Épargne")}</th></tr></thead><tbody>${ms.map((m, i) => `<tr><th scope="row"><button type="button" class="linkbtn" data-act="pick-month" data-m="${m}" aria-label="${esc(monthName(m))}${L(", limiter la période à ce mois")}">${monthName(m, true)}${ms.length > 1 && m.slice(5) === "01" || i === 0 ? " " + m.slice(0, 4) : ""}</button></th><td>${NF.format(data[i].rev / 100)}</td><td>${NF.format(data[i].dep / 100)}</td><td>${NF.format((data[i].rev - data[i].dep) / 100)}</td><td class="${data[i].rev && data[i].rev >= data[i].dep ? "pos" : "neg"}">${data[i].rev ? Math.round((data[i].rev - data[i].dep) / data[i].rev * 100) + " %" : "–"}</td></tr>`).join("")}</tbody></table></details>
-      <small class="hint">${L("Choisissez un mois pour limiter la période à ce mois.")}${cut ? L(" Seuls les 12 derniers mois de la période sont affichés.") : ""}</small></div>`;
+      <small class="hint">${L("Choisissez un mois pour limiter la période à ce mois.")}${cut ? L(" Seuls les 12 derniers mois de la période sont affichés.") : ""}</small></div>
+      <h2 class="sec-h">${L("Économies et pertes par mois")}</h2><div class="card fsw" ${fsA("save", L("Économies et pertes par mois"))}>${savingsChart(F, L("Économies et pertes par mois"))}</div>`;
   if (!isPro() && (statView === "bal" || statView === "months")) body = proPeek(statView === "bal" ? L("Évolution du solde") : L("Revenus et dépenses par mois"), statView === "bal" ? balanceChart(F) : svg, L("Ce graphique est calculé avec vos opérations. CozyMoney Premium l'affiche en entier.") + " " + L("La répartition par catégorie reste gratuite."), L("Voir mon graphique avec Premium"), "stats");
   const al = statAccLabel(F);
   return cols(`<div class="bar-line"><button type="button" class="period" data-act="period" aria-label="${esc(presetLabel() + L(", du ") + longDate(range.from) + L(" au ") + longDate(range.to) + L(". Changer"))}"><b>${esc(presetLabel())}</b><small>${esc(rangeShort(range.from, range.to))}</small><span aria-hidden="true">${CHEV}</span></button>

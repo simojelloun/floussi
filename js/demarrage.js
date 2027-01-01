@@ -3,7 +3,7 @@
 const local = localLoad();
 if (local) { if (local.meta && local.meta.v !== 3) IDB.set("avant-mise-a-jour-" + today(), JSON.parse(JSON.stringify(local))); S = local; fixStore(S); } else { S = demoStore(); demo = true; loading = !!(window.claude && window.claude.use); }
 if (!NATIVE && "serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
-applyStatic(); cur = base(); setPreset("month"); setSync("local"); runAuto(true);
+applyStatic(); cur = base(); perLoad(); setSync("local"); runAuto(true);
 if (LOCK()) showLock();
 route(); initRemote();
 setTimeout(remindLate, 1200);

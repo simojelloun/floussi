@@ -290,7 +290,7 @@ function doMoneyPro() {
   const r = mpPlan();
   S.meta.currencies.push(...r.curs); S.meta.accounts.push(...r.accs); S.meta.categories.push(...r.cats); r.txs.forEach(t => putTx(t));
   if (impCtx.keep && !wasDemo) for (const [id, v] of Object.entries(mpDelta(r))) acc(id).initial -= v; /* le solde d'aujourd'hui des comptes déjà là ne bouge pas */
-  if (wasDemo) { cur = base(); month = today().slice(0, 7); setPreset("month"); statAccs = null; opAcc = ""; savePrefs(); setSync(col ? "cloud" : "local"); }
+  if (wasDemo) { cur = base(); month = today().slice(0, 7); perReset(); statAccs = null; opAcc = ""; savePrefs(); setSync(col ? "cloud" : "local"); }
   touch(...docIds()); closeSheet();
   if (wasDemo && tab !== "accueil") { location.hash = "accueil"; route(); } else render();
   toastUndo(plur(r.txs.length, L("opération importée"), L("opérations importées")) + (r.dup ? ", " + plur(r.dup, L("doublon ignoré"), L("doublons ignorés")) : ""), () => {

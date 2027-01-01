@@ -159,7 +159,7 @@ PENSÉ POUR LA VIE DE TOUS LES JOURS
 • Français, anglais, espagnol et arabe
 
 COZYMONEY PREMIUM (FACULTATIF)
-CozyMoney est gratuit. CozyMoney Premium ajoute la synchronisation entre vos appareils, les statistiques avancées, l'analyse détaillée, les bilans imprimables, les prévisions de solde par IA (calculées sur votre appareil, sans envoyer vos données), le résumé du mois en quelques phrases, les réponses à vos questions sur vos dépenses, la saisie en une phrase (« 45 dirhams de taxi hier », dite ou écrite), les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, la lecture des tickets (montant, date et commerçant remplis depuis la photo, sur votre appareil) et la personnalisation (couleurs, styles Verre liquide, Majorelle et Ramadan). Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
+CozyMoney est gratuit. CozyMoney Premium ajoute la synchronisation entre vos appareils, les statistiques avancées (dont la courbe de vos économies et pertes mois par mois), l'analyse détaillée, les bilans imprimables, les prévisions de solde par IA (calculées sur votre appareil, sans envoyer vos données), le résumé du mois en quelques phrases, les réponses à vos questions sur vos dépenses, la saisie en une phrase (« 45 dirhams de taxi hier », dite ou écrite), les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, la lecture des tickets (montant, date et commerçant remplis depuis la photo, sur votre appareil) et la personnalisation (couleurs, styles Verre liquide, Majorelle et Ramadan). Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
 
 CozyMoney est un outil de suivi personnel. Ce n'est ni une banque, ni un service de prêt, ni un conseil financier : l'appli ne détient pas d'argent et ne fait aucun paiement.
 
@@ -215,7 +215,7 @@ MADE FOR EVERYDAY LIFE
 • French, English, Spanish and Arabic
 
 COZYMONEY PREMIUM (OPTIONAL)
-CozyMoney is free. CozyMoney Premium adds sync across your devices, advanced statistics, detailed analysis, printable reports, AI balance forecasts (computed on your device, without sending your data), your month summed up in a few sentences, answers to questions about your spending, one-sentence entry (“45 dirhams taxi yesterday”, spoken or typed), unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt reading (amount, date and shop filled in from the photo, on your device) and personalization (colors, Liquid glass, Majorelle and Ramadan styles). Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
+CozyMoney is free. CozyMoney Premium adds sync across your devices, advanced statistics (including your month-by-month savings and losses curve), detailed analysis, printable reports, AI balance forecasts (computed on your device, without sending your data), your month summed up in a few sentences, answers to questions about your spending, one-sentence entry (“45 dirhams taxi yesterday”, spoken or typed), unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt reading (amount, date and shop filled in from the photo, on your device) and personalization (colors, Liquid glass, Majorelle and Ramadan styles). Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
 
 CozyMoney is a personal tracking tool. It is not a bank, a lending service or financial advice: the app holds no money and makes no payments.
 
@@ -233,6 +233,7 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 • Siri : dites « Ajoute une dépense dans CozyMoney », dictez-la, vérifiez, enregistrez (CozyMoney Premium, iOS 16 et plus).
 • Résumé du mois et réponses à vos questions sur vos dépenses (CozyMoney Premium).
 • Un budget pour toutes les dépenses du mois.
+• Stats : la courbe de vos économies et de vos pertes, mois par mois (CozyMoney Premium), et la dernière période choisie reste affichée.
 • Prévisions plus justes (CozyMoney Premium) : une IA intégrée à l'appli apprend vos habitudes de dépenses et estime votre solde à venir. Tout se passe sur votre appareil, rien n'est envoyé.
 • Sur iPad : une vraie version plein écran, avec les onglets sur le côté et deux colonnes en paysage.
 • Nouveaux widgets : budget du mois, prochaines échéances et objectif d'épargne sur l'écran d'accueil, et widgets pour l'écran verrouillé (iOS 16 et plus).
@@ -250,6 +251,7 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 • Siri: say “Add an expense in CozyMoney”, dictate it, check, save (CozyMoney Premium, iOS 16 and later).
 • Monthly summary and answers to your questions about your spending (CozyMoney Premium).
 • One budget for all of the month's spending.
+• Stats: your savings and losses curve, month by month (CozyMoney Premium), and the last period you chose stays.
 • Smarter forecasts (CozyMoney Premium): AI built into the app learns your spending habits and estimates your upcoming balance. Everything happens on your device, nothing is sent.
 • On iPad: a true full-screen version, with tabs on the side and two columns in landscape.
 • New widgets: monthly budget, upcoming due dates and savings goal on the Home Screen, plus Lock Screen widgets (iOS 16 and later).
