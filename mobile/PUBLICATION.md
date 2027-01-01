@@ -140,7 +140,7 @@ SUIVEZ TOUT, SIMPLEMENT
 • Import et export CSV, avec reprise de vos comptes depuis une autre appli
 
 COMPRENEZ OÙ PART VOTRE ARGENT
-• Statistiques par catégorie avec pourcentages, et toutes les opérations d'une catégorie en un geste
+• Statistiques par catégorie avec pourcentages, pour une, plusieurs ou toutes vos catégories, et toutes les opérations d'une catégorie en un geste
 • Graphiques à lire au doigt : glissez pour voir la date et le montant
 • Budgets par catégorie ou pour toutes vos dépenses, avec alerte avant dépassement
 • Objectifs d'épargne
@@ -200,7 +200,7 @@ TRACK EVERYTHING, SIMPLY
 • CSV import and export, including moving your accounts from another app
 
 UNDERSTAND WHERE YOUR MONEY GOES
-• Statistics by category with percentages, and every transaction of a category in one tap
+• Statistics by category with percentages, for one, several or all of your categories, and every transaction of a category in one tap
 • Charts you read with a finger: slide to see the date and the amount
 • Budgets by category or for all your spending, with a warning before you go over
 • Savings goals

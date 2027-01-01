@@ -38,15 +38,16 @@ function yearRecap(yr, F) {
     top: sp.length ? {id: sp[0][0], v: sp[0][1], pc: Math.round(sp[0][1] / Math.max(1, f.dep) * 100)} : null,
     day: day ? {d: day[0], v: day[1]} : null, wd, best: months.length && months[0].s > 0 ? months[0] : null,
     big: big ? {label: big.g.length > 1 ? (big.t.note || L("Opération répartie")) : (big.t.note || catName(big.t.cat)), v: big.v, d: big.t.date} : null,
+    mon: [...Array(12)].map((_, i) => { const x = byM[yr + "-" + pad(i + 1)]; return x ? x.rev - x.dep : null; }), wds: byWd,
     nOps: ops.length, nDays: new Set(ops.map(t => t.date)).size, dDep: pf.dep > 0 ? Math.round((f.dep - pf.dep) / pf.dep * 100) : null};
 }
-/* une ligne du résumé : [emoji, intitulé, valeur, détail] ; les montants deviennent « ••• » si on les cache */
+/* une ligne du résumé : [emoji, intitulé, valeur, détail, petit dessin à l'écran ("top" : part de la catégorie, "wd" : les 7 jours)] ; les montants deviennent « ••• » si on les cache */
 function yrFacts(R, iso) {
   iso = iso || (s => s); /* iso : isole les montants dans l'image en arabe (sinon le canvas mélange chiffres et texte) */
   const m = v => yrHide ? "•••" : iso(fmt(v, R.dc)), out = [];
-  if (R.top) out.push(["🏷️", L("Plus grosse catégorie"), catName(R.top.id), (yrHide ? "" : m(R.top.v) + " · ") + iso(R.top.pc + " %") + " " + L("des dépenses")]);
+  if (R.top) out.push(["🏷️", L("Plus grosse catégorie"), catName(R.top.id), (yrHide ? "" : m(R.top.v) + " · ") + iso(R.top.pc + " %") + " " + L("des dépenses"), "top"]);
   if (R.day) out.push(["📅", L("Jour le plus dépensier"), cap1(yrDay(R.day.d)), m(R.day.v)]);
-  if (R.wd >= 0) out.push(["🗓️", L("Jour de la semaine où vous dépensez le plus"), cap1(yrWeekday(R.wd)), ""]);
+  if (R.wd >= 0) out.push(["🗓️", L("Jour de la semaine où vous dépensez le plus"), cap1(yrWeekday(R.wd)), "", "wd"]);
   if (R.best) out.push(["🏆", L("Meilleur mois"), yrMonth(R.best.m), yrHide ? "" : iso("+" + fmt(R.best.s, R.dc)) + " " + L("épargnés")]);
   if (R.big) out.push(["💸", L("Plus grosse dépense"), R.big.label, m(R.big.v) + " · " + yrDay(R.big.d)]);
   out.push(["✍️", L("Opérations notées"), String(R.nOps), plur(R.nDays, L("jour actif"), L("jours actifs"))]);
@@ -55,6 +56,25 @@ function yrFacts(R, iso) {
 const yrHeadline = R => R.net >= 0 ? L("Épargné cette année") : L("Dépensé de plus que gagné");
 const yrBigAmt = R => yrHide ? (R.rate != null ? R.rate + " %" : "•••") : (R.net < 0 ? "−" : "+") + NF.format(Math.abs(R.net) / 100);
 const yrSub = R => yrHide ? (R.rate != null ? L("des revenus mis de côté") : "") : R.rate != null ? R.rate + " % " + L("des revenus") : "";
+/* ===== la carte à l'écran : petits dessins animés (l'image partagée garde sa mise en page) ===== */
+/* part des revenus mise de côté : un trait doré dans la barre des revenus */
+const yrMeter = R => R.rate > 0 ? `<div class="yr-meter" aria-hidden="true"><span style="width:${Math.min(100, R.rate)}%"></span><i></i></div>` : "";
+/* l'épargne de chaque mois : barres vers le haut (épargne) ou vers le bas (perte), le meilleur mois en doré ; se lit au doigt comme les autres graphiques */
+function yrMonths(R) {
+  const up = Math.max(0, ...R.mon.map(v => v || 0)), dn = Math.max(0, ...R.mon.map(v => -(v || 0))), tot = up + dn; if (!tot) return "";
+  const base = dn / tot * 100, bi = R.best ? +R.best.m.slice(5) - 1 : -1, ym = i => R.yr + "-" + pad(i + 1);
+  const rd = rdOn("yr", {at: i => ({t: cap1(monthName(ym(i))), r: R.mon[i] == null || yrHide ? [] : [{n: R.mon[i] < 0 ? L("Perte") : L("Épargne"), v: (R.mon[i] < 0 ? "−" : "+") + fmt(Math.abs(R.mon[i]), R.dc), c: R.mon[i] < 0 ? "#E8705F" : i === bi ? "var(--rule)" : "var(--accent)"}]})});
+  return `<div class="yr-mo yr-s" style="--i:3"><small id="yr-mo-t">${L("Épargne mois par mois")}</small>
+      <div class="yr-mb"${rd} role="img" aria-labelledby="yr-mo-t" style="--b:${base.toFixed(1)}%">${R.mon.map((v, i) => `<span class="yr-mc${i === bi ? " b" : ""}${v == null ? " z" : ""}" style="--j:${i}"><span class="yr-mv">${v ? `<i${v < 0 ? ' class="n"' : ""} style="${v < 0 ? "top:" + (100 - base).toFixed(1) : "bottom:" + base.toFixed(1)}%;height:${(Math.abs(v) / tot * 100).toFixed(1)}%"></i>` : ""}</span><small aria-hidden="true">${esc(new Intl.DateTimeFormat(LOCALE, {month: "narrow"}).format(new Date(R.yr, i, 1)))}</small></span>`).join("")}</div></div>`;
+}
+/* à droite d'une ligne : l'anneau de la plus grosse catégorie, ou les sept jours de la semaine (lundi en premier) */
+function yrExtra(R, x) {
+  if (x === "top") return `<svg class="yr-ring yr-x" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14"/><circle class="v" cx="18" cy="18" r="14" pathLength="100" stroke-dasharray="${Math.max(1, Math.min(100, R.top.pc))} 100"/></svg>`;
+  if (x === "wd") { const mx = Math.max(1, ...R.wds); return `<span class="yr-wd yr-x" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 0].map((d, j) => `<i${d === R.wd ? ' class="b"' : ""} style="--j:${j};height:${Math.max(10, R.wds[d] / mx * 100).toFixed(0)}%"></i>`).join("")}</span>`; }
+  return "";
+}
+/* une pluie de confettis quand l'année finit en positif (positions fixes : le même dessin à chaque fois) */
+const yrConfetti = R => R.net > 0 ? `<div class="yr-conf" aria-hidden="true">${[...Array(18)].map((_, i) => `<i style="--x:${(i * 37 + 11) % 96 + 2}%;--dx:${(i * 53) % 70 - 35}px;--r:${(i % 2 ? -1 : 1) * (240 + (i * 71) % 300)}deg;--w:${(.25 + (i * 7 % 9) * .09).toFixed(2)}s;--d:${(1.5 + (i * 5 % 7) * .13).toFixed(2)}s;--c:${["var(--rule)", "var(--hero-ink)", "#FFB4A8", "color-mix(in srgb,var(--rule) 55%,#fff)"][i % 4]}"${i % 3 === 0 ? ' class="o"' : ""}></i>`).join("")}</div>` : "";
 function vAnnee() {
   if (yrY == null) yrY = yrDefault();
   const F = yrF(), R = yearRecap(yrY, F), cy = +today().slice(0, 4), isCur = yrY === cy;
@@ -65,13 +85,14 @@ function vAnnee() {
   if (!R) return backLink("stats") + nav + yrLoans() + `<p class="empty card">${L("Aucune opération cette année.")}</p>`;
   const facts = yrFacts(R);
   return backLink("stats") + nav + yrLoans() + `
-    <article class="yr-card" id="yr-card" aria-label="${esc(L("Votre année en résumé") + " " + yrY)}">
-      <div class="yr-h"><span class="yr-brand">CozyMoney</span><span class="yr-y">${yrY}</span></div>
-      <p class="yr-k">${L("Votre année en résumé")}</p>
-      <div class="yr-big ${R.net < 0 ? "neg" : ""}"><small>${yrHeadline(R)}</small><b class="num"${yrHide ? "" : cntA(R.net, "yr:net", {sign: 1})}>${yrBigAmt(R)}${yrHide ? "" : `<span> ${esc(sym(R.dc))}</span>`}</b>${yrSub(R) ? `<small>${yrSub(R)}</small>` : ""}</div>
-      ${yrHide ? "" : `<dl class="yr-io"><div><dt>${L("Revenus")}</dt><dd class="num">${fmt(R.rev, R.dc)}</dd></div><div><dt>${L("Dépenses")}</dt><dd class="num">${fmt(R.dep, R.dc)}</dd></div></dl>`}
-      <ul class="yr-facts">${facts.map(([e, k, v, d]) => `<li><span class="yr-e" aria-hidden="true">${e}</span><span class="yr-t"><small>${esc(k)}</small><b>${esc(v)}</b>${d ? `<em class="num">${esc(d)}</em>` : ""}</span></li>`).join("")}</ul>
-      ${R.dDep != null && !isCur ? `<p class="yr-foot">${L("Dépenses par rapport à l'année d'avant :")} <b class="num">${R.dDep > 0 ? "+" : R.dDep < 0 ? "−" : ""}${Math.abs(R.dDep)} %</b></p>` : ""}
+    <article class="yr-card" id="yr-card" aria-label="${esc(L("Votre année en résumé") + " " + yrY)}">${yrConfetti(R)}
+      <div class="yr-h yr-s"><span class="yr-brand">CozyMoney</span><span class="yr-y">${yrY}</span></div>
+      <p class="yr-k yr-s">${L("Votre année en résumé")}</p>
+      <div class="yr-big yr-s ${R.net < 0 ? "neg" : ""}" style="--i:1"><small>${yrHeadline(R)}</small><b class="num"${yrHide ? "" : cntA(R.net, "yr:net", {sign: 1})}>${yrBigAmt(R)}${yrHide ? "" : `<span> ${esc(sym(R.dc))}</span>`}</b>${yrSub(R) ? `<small>${yrSub(R)}</small>` : ""}${yrMeter(R)}</div>
+      ${yrHide ? "" : `<dl class="yr-io yr-s" style="--i:2"><div><dt>${L("Revenus")}</dt><dd class="num">${fmt(R.rev, R.dc)}</dd></div><div><dt>${L("Dépenses")}</dt><dd class="num">${fmt(R.dep, R.dc)}</dd></div></dl>`}
+      ${yrMonths(R)}
+      <ul class="yr-facts">${facts.map(([e, k, v, d, x], i) => `<li class="yr-s" style="--i:${i + 4}"><span class="yr-e" aria-hidden="true">${e}</span><span class="yr-t"><small>${esc(k)}</small><b>${esc(v)}</b>${d ? `<em class="num">${esc(d)}</em>` : ""}</span>${x ? yrExtra(R, x) : ""}</li>`).join("")}</ul>
+      ${R.dDep != null && !isCur ? `<p class="yr-foot yr-s" style="--i:${facts.length + 4}">${L("Dépenses par rapport à l'année d'avant :")} <b class="num">${R.dDep > 0 ? "+" : R.dDep < 0 ? "−" : ""}${Math.abs(R.dDep)} %</b></p>` : ""}
     </article>
     ${isCur ? `<p class="hint">${L("Année en cours : le résumé sera complet au 31 décembre.")}</p>` : ""}
     <div class="card"><label class="check"><input type="checkbox" id="yr-hide" aria-describedby="yr-hide-h" ${yrHide ? "checked" : ""}><span>${L("Cacher les montants")}</span></label><small class="hint" id="yr-hide-h">${L("Pour partager l'image sans dévoiler vos chiffres.")}</small></div>

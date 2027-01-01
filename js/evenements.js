@@ -145,6 +145,9 @@ document.addEventListener("click", e => {
   else if (a === "part-del") { readTx(); draft.parts.splice(+el.dataset.i, 1); renderTx("p-amt-0"); }
   else if (a === "preset") { const pp = el.dataset.p; if (periodTarget === "ops") { opPreset = pp; opRange = presetRange(pp); } else statPer(pp); closeSheet(); render(); announce(L("Période : ") + (PRESETS.find(x => x[0] === pp) || [0, ""])[1]); }
   else if (a === "stat-accs") openStatAccs();
+  else if (a === "stat-cats") openStatCats();
+  else if (a === "stat-cats-off") { statCats.clear(); render(); announce(statCatLabel()); const b = $("#st-cats"); if (b) b.focus(); }
+  else if (a === "sc-none") { document.querySelectorAll('input[name="sc"]').forEach(x => x.checked = false); announce(L("Toutes les catégories")); }
   else if (a === "sa-pick") { const c = el.dataset.c; document.querySelectorAll('input[name="sa"]').forEach(x => x.checked = c === "ALL" || acc(x.value).cur === c); announce(c === "ALL" ? L("Tous les comptes cochés") : Lf("Comptes en {n} cochés", {n: plural(c)})); }
   else if (a === "catview") { catView = el.dataset.v; render(); }
   else if (a === "sav-m") savShow(el);
@@ -257,6 +260,7 @@ document.addEventListener("change", async e => {
   if (draft && id === "f-date") { setDateField("f-date", e.target.value); draft.date = e.target.value; const tm = document.getElementById("f-date-tm"); if (tm) draft.time = tm.value; }
   if (id === "yr-hide") { yrHide = e.target.checked; render(); const b = $("#yr-hide"); if (b) b.focus(); announce(yrHide ? L("Montants cachés") : L("Montants affichés")); return; }
   if (id === "bank-acc") { bankP().acc = e.target.value; savePrefs(); return; }
+  if (e.target.name === "sc") { statCatTick(e.target); return; }
   if (id === "yr-loans") { P.yrLoan = e.target.checked; savePrefs(); render(); announce(P.yrLoan ? L("Prêts et emprunts comptés") : L("Prêts et emprunts non comptés")); return; }
   if (id === "cat-az") { P.catMan = !e.target.checked; savePrefs(); render(); return; }
   if (id === "q-all") { searchAll = e.target.checked; render(); announce(plur(opsList().length, L("résultat"), L("résultats"))); return; }
