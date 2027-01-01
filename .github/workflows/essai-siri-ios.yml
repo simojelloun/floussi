@@ -7,6 +7,7 @@ on:
       - "mobile/natif/ios/Siri/**"
       - "mobile/natif/ios/EssaiSiri/**"
       - "mobile/scripts/*siri-ios.rb"
+      - "mobile/scripts/configurer-natif.mjs"
       - ".github/workflows/essai-siri-ios.yml"
   workflow_dispatch:
 
@@ -23,8 +24,18 @@ defaults:
 
 jobs:
   siri:
-    runs-on: macos-26
+    # iOS 27.2 avec Xcode 27.2 : même outil que les builds envoyés à Apple, et même système que les iPhone récents.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ios: "26.2", machine: macos-26, xcode: "26.6" }
+          - { ios: "27.2", machine: xcode-27, xcode: "27.2" }
+    name: siri (iOS ${{ matrix.ios }})
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,13 +58,15 @@ jobs:
           grep -q AjouterDepenseIntent "$m"
           grep -q NoterBanqueIntent "$m"
           for l in en fr es ar; do plutil -lint "$app/$l.lproj/AppShortcuts.strings" "$app/$l.lproj/Localizable.strings"; done
+          grep -q 'CozyMoneyShortcuts.updateAppShortcutParameters' ios/App/App/AppDelegate.swift
+          plutil -p "$app/Info.plist" | grep -A 12 INAlternativeAppNames
           ls "$app/Metadata.appintents"; plutil -p "$app/fr.lproj/AppShortcuts.strings"
           ruby -rjson -e 'puts JSON.pretty_generate(JSON.parse(File.read(ARGV[0]))["autoShortcuts"] || {})' "$m" | head -80
       - name: Essai dans le simulateur, en français
         timeout-minutes: 20
-        # Simulateur iOS 26.2 : à partir de 26.5, celui d'Apple ne sait plus lancer les raccourcis d'app (https://developer.apple.com/forums/thread/836585).
+        # 26.2 et pas plus récent dans la série 26 : à partir de 26.5, le simulateur d'Apple ne sait plus lancer les raccourcis d'app (https://developer.apple.com/forums/thread/836585).
         run: |
-          id=$(xcrun simctl list devices available -j | ruby -rjson -e 'd = JSON.parse(STDIN.read)["devices"].select { |k, _| k.include?("iOS-26-2") }.values.flatten; puts (d.find { |x| x["name"] == "iPhone 17" } || d.find { |x| x["name"].start_with?("iPhone") })["udid"]')
+          id=$(xcrun simctl list devices available -j | ruby -rjson -e 'd = JSON.parse(STDIN.read)["devices"].select { |k, _| k.include?("iOS-${{ matrix.ios }}".tr(".", "-")) }.values.flatten; puts (d.find { |x| x["name"] == "iPhone 17" } || d.find { |x| x["name"].start_with?("iPhone") })["udid"]')
           xcrun simctl list devices | grep -B30 "$id" | grep -e "-- iOS" | tail -1
           xcrun simctl bootstatus "$id" -b
           xcrun simctl spawn "$id" defaults write -g AppleLanguages -array fr-FR
@@ -67,6 +80,8 @@ jobs:
           if [ "$ok" = 0 ]; then
             echo "----- journal du simulateur -----"
             xcrun simctl spawn "$id" log show --last 6m --info --style compact --predicate '(process IN {"linkd","Shortcuts","BackgroundShortcutRunner","siriactionsd","App"}) AND (eventMessage CONTAINS[c] "AjouterDepense" OR eventMessage CONTAINS[c] "AppShortcut" OR eventMessage CONTAINS[c] "Auto Shortcut" OR eventMessage CONTAINS[c] "team" OR subsystem == "com.apple.appintents")' 2>/dev/null | cut -c1-500 | tail -n 150
+            echo "----- journal de l'appli -----"
+            xcrun simctl spawn "$id" log show --last 8m --info --style compact --predicate 'process == "App" OR (process BEGINSWITH "com.apple.WebKit" AND messageType >= 16)' 2>/dev/null | cut -c1-400 | tail -n 400
             exit 1
           fi
       - name: Captures d'écran de l'essai
