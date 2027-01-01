@@ -56,6 +56,7 @@ jobs:
           app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
           m="$app/Metadata.appintents/extract.actionsdata"
           grep -q AjouterDepenseIntent "$m"
+          grep -q NoterBanqueIntent "$m"
           for l in en fr es ar; do plutil -lint "$app/$l.lproj/AppShortcuts.strings" "$app/$l.lproj/Localizable.strings"; done
           grep -q 'CozyMoneyShortcuts.updateAppShortcutParameters' ios/App/App/AppDelegate.swift
           plutil -p "$app/Info.plist" | grep -A 12 INAlternativeAppNames

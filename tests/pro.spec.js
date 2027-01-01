@@ -365,7 +365,7 @@ test("réglages : bandeau Premium en tête et trois groupes", async ({ page }) =
   await page.evaluate(() => { location.hash = "reglages"; });
   await expect(page.locator("#view .pro-ban")).toContainText("Passer à CozyMoney Premium");
   await expect(page.locator("#view h2.sec-h")).toHaveText(["Mon argent", "Mes données", "L'appli"]);
-  await expect(page.locator("#view .menu a")).toHaveCount(10);
+  await expect(page.locator("#view .menu a")).toHaveCount(11); // dont « Paiements de ma banque », sur iPhone seulement
   await page.click("#view .pro-ban");
   await expect(page.locator("#sheet")).toContainText("CozyMoney Premium");
   sansErreur(page);

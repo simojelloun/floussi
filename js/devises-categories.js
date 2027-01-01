@@ -28,8 +28,14 @@ const COLORS = [["#2a78d6", L("Bleu")], ["#eb6834", L("Orange")], ["#1baf7a", L(
   ["#008300", L("Vert")], ["#6250d6", L("Violet")], ["#e34948", L("Rouge")], ["#8a6a4a", L("Brun")], ["#6b7a86", L("Gris")]];
 /* icônes au trait : Lucide (lucide.dev), licence ISC. L'émoji reste la clé enregistrée dans les données. */
 const svgIcon = e => ICON_SVG[e] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_SVG[e]}</svg>` : "";
+/* pastille d'icône : fond de la couleur de la catégorie, dessin blanc ; sur une couleur claire (jaune…), le dessin passe en foncé pour rester lisible */
+const chipInk = col => { const m = /^#([0-9a-f]{6})$/i.exec(col || ""); if (!m) return "";
+  const [r, g, b] = [0, 2, 4].map(i => { const v = parseInt(m[1].slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+  return .2126 * r + .7152 * g + .0722 * b > .4 ? ";--ci:#2b2410" : ""; };
+/* couleurs des pastilles qui ne sont pas des catégories : virement, daret, prêt, ajout */
+const CHIP_COL = {"⇄": "#5b6b7f", "👪": "#6250d6", "🤝": "#1baf7a", "🐷": "#e87ba4"};
 /* pastille d'un menu : icône au trait, comme les catégories (émoji seulement s'il n'a pas de dessin) */
-const icChip = e => ICON_SVG[e] ? `<span class="chip ic" style="--cc:var(--accent)" aria-hidden="true">${svgIcon(e)}</span>` : `<span class="chip emo" aria-hidden="true"><span class="e">${e}</span></span>`;
+const icChip = e => ICON_SVG[e] ? `<span class="chip ic" style="--cc:var(--accent);--ci:var(--accent-ink)" aria-hidden="true">${svgIcon(e)}</span>` : `<span class="chip emo" aria-hidden="true"><span class="e">${e}</span></span>`;
 /* petite icône au trait devant le texte d'un bouton */
 const btnIc = e => `<span class="bi" aria-hidden="true">${svgIcon(e)}</span>`;
 /* explication d'un écran, repliée sous « Comment ça marche » pour laisser la place au contenu */

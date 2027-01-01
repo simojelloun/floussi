@@ -19,8 +19,10 @@ FileUtils.cp_r(File.join(SOURCE, "."), dossier)
 parent = projet.main_group.children.find { |g| g.display_name == "App" } or abort "Groupe « App » introuvable dans le projet."
 groupe = parent.children.find { |g| g.display_name == "Siri" } || parent.new_group("Siri", "Siri")
 
-code = groupe.files.find { |f| f.path == "AjouterDepense.swift" } || groupe.new_reference("AjouterDepense.swift")
-app.add_file_references([code]) unless app.source_build_phase.files_references.include?(code)
+%w[AjouterDepense.swift NoterBanque.swift].each do |nom|
+  code = groupe.files.find { |f| f.path == nom } || groupe.new_reference(nom)
+  app.add_file_references([code]) unless app.source_build_phase.files_references.include?(code)
+end
 
 %w[Localizable.strings AppShortcuts.strings].each do |nom|
   textes = groupe.children.find { |g| g.display_name == nom } || groupe.new_variant_group(nom)
@@ -34,4 +36,4 @@ end
 projet.root_object.known_regions = (projet.root_object.known_regions + LANGUES).uniq
 
 projet.save
-puts "iOS : commande Siri « Ajoute une dépense dans CozyMoney » ajoutée à l'appli."
+puts "iOS : commande Siri « Ajoute une dépense dans CozyMoney » et action « Proposer une dépense depuis ma banque » ajoutées à l'appli."

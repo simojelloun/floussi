@@ -4,3 +4,10 @@
 "Expense" = "Dépense";
 "Which expense?" = "Quelle dépense ?";
 "Add the expense ${phrase}" = "Ajouter la dépense ${phrase}";
+
+/* Action pour l'automatisation « Notification » de la banque (NoterBanque.swift). */
+"Suggest an expense from my bank" = "Proposer une dépense depuis ma banque";
+"Gives CozyMoney the text of a bank notification. CozyMoney then suggests the expense on its Home screen: you check it, then save." = "Donne à CozyMoney le texte d'une notification de la banque. CozyMoney propose ensuite la dépense sur son Accueil : vérifiez, puis enregistrez.";
+"Notification text" = "Texte de la notification";
+"What does the notification say?" = "Que dit la notification ?";
+"Suggest an expense from ${texte}" = "Proposer une dépense depuis ${texte}";

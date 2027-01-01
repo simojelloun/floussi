@@ -123,7 +123,7 @@ function renderTx(focusId) {
       ${d.t === "vir" ? `<p class="amt-cap">${L("Montant envoyé")}</p>` : ""}
       <div class="amt-tools"><button type="button" class="signb calc-tg" id="f-calc" data-act="calc" aria-expanded="${d.calc ? "true" : "false"}" aria-controls="f-calc-pad" aria-label="${esc(L("Calculette"))}">${CALC_ICON}</button>${!isRec && d.t !== "vir" ? `${signBtn("f-amt")}<small id="f-neg" ${/^[-−]/.test(d.amtS) ? "" : "hidden"}>${L("Montant négatif : un remboursement")}</small>` : ""}${DIT ? ditBtn(d) : ""}</div>
       ${DIT ? ditBox(d) : ""}
-      ${d.calc ? calcPad() : ""}${tkBox(d)}`}
+      ${d.calc ? calcPad() : ""}${bankBox(d)}${d.bank ? "" : tkBox(d)}`}
     <div class="fgrp">
       ${SPL ? "" : d.t !== "vir" ? `<div class="frow"><span class="fl" id="f-cat-lab">${L("Catégorie")}</span>${catBtn(d)}<select id="f-cat" hidden data-nopk aria-hidden="true" tabindex="-1">${catOptsTx(d.t, d.cat)}</select></div>
       <label class="frow"><span class="fl">${L("Compte")}</span><select id="f-acc">${accOptsTx(d.acc)}</select></label>`
@@ -263,6 +263,7 @@ function saveTx() {
     if (paid) { const t = {...recTx(r, d.date), ...ph, ...hm}; sid = t.id; ids.push("meta", ...putTx(t)); } else ids.push("meta");
   } else { sid = uid(); ids.push(...putTx({...base0, ...ph, ...hm, id: sid, date: d.date})); }
   if (sid) phSave(d, sid);
+  bankDone(d);
   touch(...ids); closeSheet(); month = d.date.slice(0, 7); showInOps(d.date); const n = repOn ? runAuto(true) : 0; render();
   const ba = budAlert(bud0, d.date.slice(0, 7));
   if (repOn && !sid) return toast(Lf("Récurrence créée : l'échéance du {n} est à marquer « Payée » le moment venu.", {n: longDate(d.date)}));

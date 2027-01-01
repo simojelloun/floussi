@@ -208,7 +208,7 @@ function countUp(el, from, to) {
   tn.nodeValue = cntFmt(el, from); requestAnimationFrame(step);
 }
 function animNumbers(root) {
-  const key = tab + "|" + (tab === "stats" ? [statView, catView, statKind, range.from, range.to, JSON.stringify(statAccs), [...statCats].join(","), [...statHide].join(","), [...statHideCat].join(",")].join("|") : tab === "annee" ? yrY : ""); /* année en résumé : la carte se rejoue quand on change d'année */
+  const key = tab + "|" + (tab === "stats" ? [statView, catView, statKind, range.from, range.to, JSON.stringify(statAccs), [...statCats].join(","), [...statHide].join(","), [...statHideCat].join(",")].join("|") : "");
   const fresh = key !== animKey; animKey = key;
   root.classList.toggle("still", !fresh);
   const fsb = document.getElementById("fs"); if (fsb) fsb.classList.toggle("still", !fresh);
@@ -387,9 +387,9 @@ function vModeles() {
 let opTag = "", searchAll = true;
 let tab = "accueil", month = today().slice(0, 7), cur = "MAD", filter = "all", query = "", loanFilter = "open", catKind = "dep";
 const TITLES = {daret: L("Daret"), objectif: L("Objectif d'épargne"), zakat: L("Zakat"), accueil: "CozyMoney", operations: L("Opérations"), recurrentes: L("Opérations récurrentes"), prets: L("Prêts et emprunts"), budgets: L("Budgets"),
-  transfert: L("Changer de téléphone"), synchro: L("Synchro"), stats: L("Statistiques"), verrouillage: L("Verrouillage"), comptes: L("Comptes"), reglages: L("Réglages"), devises: L("Devises et cours"), categories: L("Catégories"), apparence: L("Apparence"), donnees: L("Sauvegarde et import"), rappels: L("Rappels"), bilan: L("Bilan imprimable"), modeles: L("Modèles d'opérations")};
+  transfert: L("Changer de téléphone"), synchro: L("Synchro"), stats: L("Statistiques"), verrouillage: L("Verrouillage"), comptes: L("Comptes"), reglages: L("Réglages"), devises: L("Devises et cours"), categories: L("Catégories"), apparence: L("Apparence"), donnees: L("Sauvegarde et import"), rappels: L("Rappels"), banque: L("Paiements de ma banque"), bilan: L("Bilan imprimable"), modeles: L("Modèles d'opérations")};
 const PARENT = {recurrentes: "operations", bilan: "stats", daret: "prets", objectif: "budgets"};
-const IN_SETTINGS = ["reglages", "devises", "categories", "apparence", "donnees", "synchro", "transfert", "verrouillage", "rappels", "modeles", "zakat"];
+const IN_SETTINGS = ["reglages", "devises", "categories", "apparence", "donnees", "synchro", "transfert", "verrouillage", "rappels", "banque", "modeles", "zakat"];
 /* retour d'une sous-page : la vue dit où l'on remonte, render() place la flèche dans l'en-tête (à la place du logo) */
 let upTo = "";
 /* grand écran (iPad, tablette, ordinateur) : l'écran se partage en deux colonnes. Mêmes seuils que dans css/app.css.
@@ -688,7 +688,7 @@ function vAccueil() {
   const overviewBody = overview ? overview.slice(overview.indexOf('<div class="card">')) : "";
   /* sous les cartes des comptes : une seule ligne « Tous les comptes » avec le total ; dépliée, elle donne chaque compte puis la vue d'ensemble (prêts, patrimoine net) */
   const allAccs = fold("accounts", L("Tous les comptes"), `<span class="num">${fmtH(overviewBody ? net : totB, oc)}</span>`, `<ul class="card rows">${accSorted().map(a => `<li><button type="button" class="row" data-act="acc-ops" data-id="${esc(a.id)}" aria-label="${esc(a.name + L(", solde ") + sayH(balance(a), a.cur) + ". " + L("Voir les opérations"))}">${accChip(a)}<span class="t"><b>${esc(a.name)}</b></span><span class="amt">${fmtH(balance(a), a.cur)}</span></button></li>`).join("")}</ul>${overviewBody}`, false), showAll = overviewBody || S.meta.accounts.some(a => a.pin === false);
-  return (demo ? banner() : "") + cols((isFissa() ? fisHero(oc, banL, nowYm) + fisActions() : `<section class="ledger ${banL.length === 1 ? "one" : ""}" aria-label="${L("Soldes par devise")}">${banL.map(colH).join("")}${banBtn()}${eyeBtn()}</section>`) + duesBlock() + firstSteps() + accCards() + (showAll ? allAccs : ""), quickBlock() + oneBanner() +
+  return (demo ? banner() : "") + cols((isFissa() ? fisHero(oc, banL, nowYm) + fisActions() : `<section class="ledger ${banL.length === 1 ? "one" : ""}" aria-label="${L("Soldes par devise")}">${banL.map(colH).join("")}${banBtn()}${eyeBtn()}</section>`) + bankBlock() + duesBlock() + firstSteps() + accCards() + (showAll ? allAccs : ""), quickBlock() + oneBanner() +
     (al.length ? fold("budgets", L("Budgets à surveiller"), `<span class="state ${al.some(x => x.s.cls === "crit") ? "crit" : "warn"}">${al.length}</span>`, `<ul class="card rows">${al.map(x => `<li class="alert"><span>${esc(budName(x.b))} <small class="num" style="color:var(--muted)">${fmt(x.s.spent, x.b.cur)}${L(" sur ")}${fmt(x.s.lim, x.b.cur)}</small></span><span class="state ${x.s.cls}">${x.s.label}</span></li>`).join("")}</ul><a class="link" href="#budgets">${L("Voir les budgets")}</a>`, true) : "") +
     (GOALS().length ? fold(bigKey("goals"), L("Objectifs d'épargne"), plur(GOALS().length, L("objectif"), L("objectifs")), `<ul class="card rows">${GOALS().map(goalRow).join("")}</ul><a class="link" href="#budgets">${L("Voir les objectifs")}</a>`, isBig()) : "") +
     fcFold(fold)) + SJL;
@@ -878,7 +878,7 @@ function saveSplit(d) {
   const keep = !d.grp && d.id && d.rec ? {id: d.id, rec: d.rec} : null;
   parts.forEach((pt, i) => { const x = {id: i === 0 && keep ? keep.id : uid() + i, t: d.t, amt: pt.amt, acc: pt.acc, cat: pt.cat, date: d.date, note: d.note.trim()}; if (okHM(d.time)) x.time = d.time; if (i === 0 && keep) x.rec = keep.rec; if (grp) x.grp = grp; if (isPlan(d)) x.plan = 1; if (pt.pn) x.pn = pt.pn; if (tg.length) x.tags = tg; if (d.photo) x.ph = 1; if (!key) key = grp || x.id; putTx(x).forEach(k => ch.add(k)); });
   phSave(d, key);
-  touch(...ch); closeSheet(); month = d.date.slice(0, 7); showInOps(d.date); render();
+  bankDone(d); touch(...ch); closeSheet(); month = d.date.slice(0, 7); showInOps(d.date); render();
   toast((parts.length > 1 ? L("Opération répartie en") + " " + parts.length + " " + L("lignes") : L("Opération ajoutée")) + budAlert(bud0, d.date.slice(0, 7)));
 }
 function showInOps(date) { if (opRange && (date < opRange.from || date > opRange.to)) { const m = date.slice(0, 7); opRange = {from: m + "-01", to: lastDay(m)}; opPreset = m === today().slice(0, 7) ? "month" : "custom"; } }
@@ -1014,7 +1014,7 @@ function budRow(b, s) {
   const days = p && now >= p.from && now <= p.to ? Math.round((new Date(p.to) - new Date(now)) / 864e5) + 1 : 0;
   const extra = [sub, days ? plur(days, L("jour restant"), L("jours restants")) : "", s.carry > 0 ? L("Report du mois précédent : ") + fmt(s.carry, b.cur) : ""].filter(Boolean);
   const sr = `${n}${p ? ", " + sub : ""}${c && !c.parent && kids(c.id).length ? L(", sous-catégories comprises") : ""} : ${say(s.spent, b.cur)}${L(" dépensés sur ")}${say(s.lim, b.cur)}, ${Math.round(s.r * 100)} %. ${label}. ${rest >= 0 ? L("Reste ") + say(rest, b.cur) : L("Dépassement de ") + say(-rest, b.cur)}${s.carry > 0 ? ". " + L("Report du mois précédent : ") + say(s.carry, b.cur) : ""}${L(". Modifier")}`;
-  return `<li><button type="button" class="budget${p ? " per" : ""}" data-act="edit-budget" data-id="${esc(b.id)}" aria-label="${esc(sr)}"><span class="h"><b>${esc(n)}${b.carry && !p ? ` <span class="bud-carry" aria-hidden="true" title="${esc(L("Report du reste activé"))}">↪</span>` : ""}</b>${cls || pst ? `<span class="state ${cls}">${label}</span>` : `<span class="amt"><small class="rst">${L("Reste")}</small> ${fmtB(rest, b.cur)}</span>`}</span>${extra.length ? `<small class="bud-x">${extra.map(x => `<span>${esc(x)}</span>`).join("")}</small>` : ""}<span class="track"><i class="${cls}" style="width:${Math.min(100, s.r * 100)}%"></i></span><small><span class="phr">${fmtB(s.spent, b.cur)}${L(" sur ")}${fmtB(s.lim, b.cur)}</span><span class="phr">${cls || pst ? (rest >= 0 ? L("Reste ") + fmtB(rest, b.cur) : L("Dépassement de ") + fmtB(-rest, b.cur)) : `<bdi class="num">${Math.round(s.r * 100)} %</bdi>`}</span></small></button></li>`;
+  return `<li><button type="button" class="budget${p ? " per" : ""}" data-act="edit-budget" data-id="${esc(b.id)}" aria-label="${esc(sr)}"><span class="h"><b>${c ? chipHtml(c) : ""}${esc(n)}${b.carry && !p ? ` <span class="bud-carry" aria-hidden="true" title="${esc(L("Report du reste activé"))}">↪</span>` : ""}</b>${cls || pst ? `<span class="state ${cls}">${label}</span>` : `<span class="amt"><small class="rst">${L("Reste")}</small> ${fmtB(rest, b.cur)}</span>`}</span>${extra.length ? `<small class="bud-x">${extra.map(x => `<span>${esc(x)}</span>`).join("")}</small>` : ""}<span class="track"><i class="${cls}" style="width:${Math.min(100, s.r * 100)}%"></i></span><small><span class="phr">${fmtB(s.spent, b.cur)}${L(" sur ")}${fmtB(s.lim, b.cur)}</span><span class="phr">${cls || pst ? (rest >= 0 ? L("Reste ") + fmtB(rest, b.cur) : L("Dépassement de ") + fmtB(-rest, b.cur)) : `<bdi class="num">${Math.round(s.r * 100)} %</bdi>`}</span></small></button></li>`;
 }
 /* carte du haut : le budget « Toutes les dépenses » du mois et la part déjà répartie entre les catégories, ou l'invitation à le fixer.
    Une sous-catégorie dont la catégorie principale a son propre budget n'est pas comptée deux fois. */
@@ -1447,7 +1447,7 @@ function vComptes() {
 }
 function vReglages() {
   const nc = S.meta.categories.length, nr = S.meta.recurring.length, ncur = S.meta.currencies.length;
-  const SC = {"s:pro": "#b8860b", "s:cur": "#1c8a6a", "s:cat": "#c2571a", "s:rec": "#2a78d6", "s:zak": "#6a4fc4", "s:tpl": "#c79100", "s:app": "#c0398a", "s:lock": "#44566c", "s:bell": "#d4572a", "s:data": "#1b7fa3", "s:move": "#3d7a2e", "s:sync": "#0e7c86", "s:tuto": "#6250d6"};
+  const SC = {"s:pro": "#b8860b", "s:cur": "#1c8a6a", "s:cat": "#c2571a", "s:rec": "#2a78d6", "s:zak": "#6a4fc4", "s:tpl": "#c79100", "s:app": "#c0398a", "s:lock": "#44566c", "s:bell": "#d4572a", "s:data": "#1b7fa3", "s:move": "#3d7a2e", "s:sync": "#0e7c86", "s:tuto": "#6250d6", "🏦": "#2f6f4f"};
   const ico = k => `<span class="chip ic set-ic" style="--cc:${SC[k]}" aria-hidden="true">${svgIcon(k)}</span>`;
   const item = (h, e, t, d) => `<li><a href="#${h}">${ico(e)}<span><b>${t}</b><small>${d}</small></span><span class="chev" aria-hidden="true">›</span></a></li>`;
   const proBan = `<button type="button" class="pro-ban" data-act="pro" data-why="menu"><span class="pb-i" aria-hidden="true">${svgIcon("s:pro")}</span><span><b>${isPro() ? "CozyMoney Premium" : L("Passer à CozyMoney Premium")}</b><small>${isPro() ? L("Actif") : L("Prévisions, aucune limite, personnalisation")}</small></span><span class="chev" aria-hidden="true">›</span></button>`;
@@ -1456,6 +1456,7 @@ function vReglages() {
     item("devises", "s:cur", L("Devises et cours"), `${plur(ncur, L("devise"), L("devises"))}${L(", référence : ")}${esc(L(curOf(base()).name))}`),
     item("categories", "s:cat", L("Catégories"), `${plur(nc, L("catégorie"), L("catégories"))}`),
     item("recurrentes", "s:rec", L("Opérations récurrentes"), plur(nr, L("récurrence"), L("récurrences"))),
+    bankHere() ? item("banque", "🏦", L("Paiements de ma banque"), esc(bankSummary())) : "",
     item("modeles", "s:tpl", L("Modèles d'opérations"), plur(TPL().length, L("modèle"), L("modèles"))),
     item("zakat", "s:zak", L("Zakat"), (() => { const r = zakatCalc(ZK()); return r.noPrice ? L("Calculer ma zakat") : r.due ? L("À verser : ") + fmt(r.due, ZK().cur) : L("Pas de zakat due"); })())
   ]), group(L("Mes données"), [
