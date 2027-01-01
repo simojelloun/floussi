@@ -14,7 +14,7 @@ function render() {
      et un gestionnaire qui redessine à ce moment-là casserait le remplacement en cours. L'affichage en cours suffit. */
   if (drawing) return;
 
-  flowsDirty(); perFresh();
+  flowsDirty(); perFresh(); rdHide();
   const navTab = PARENT[tab] || tab;
   document.querySelectorAll("nav.tabs a").forEach(a => a.getAttribute("href") === "#" + navTab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   IN_SETTINGS.includes(tab) ? $("#gear").setAttribute("aria-current", "page") : $("#gear").removeAttribute("aria-current");
