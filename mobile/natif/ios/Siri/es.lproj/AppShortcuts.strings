@@ -4,3 +4,11 @@
 "New expense in ${applicationName}" = "Nuevo gasto en ${applicationName}";
 "Log an expense in ${applicationName}" = "Apunta un gasto en ${applicationName}";
 "Expense ${applicationName}" = "Gasto ${applicationName}";
+"Enter an expense in ${applicationName}" = "Registra un gasto en ${applicationName}";
+"Enter a new expense in ${applicationName}" = "Registrar un gasto en ${applicationName}";
+"Add an expense with ${applicationName}" = "Añade un gasto con ${applicationName}";
+"Add an expense on ${applicationName}" = "Añade un gasto a ${applicationName}";
+"Add a new expense to ${applicationName}" = "Añade un nuevo gasto en ${applicationName}";
+"New expense with ${applicationName}" = "Nuevo gasto con ${applicationName}";
+"${applicationName} new expense" = "${applicationName} nuevo gasto";
+"${applicationName} add an expense" = "${applicationName} añade un gasto";
