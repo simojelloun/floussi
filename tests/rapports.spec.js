@@ -1,48 +1,64 @@
 // Onglet Rapports : créer, rouvrir, modifier, supprimer un rapport personnalisé, et limite de la version gratuite.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, choisir, sansErreur, toast } = require("./aide");
+const { ouvrir, sansErreur, toast } = require("./aide");
 
-const total = page => page.locator(".rp-tot p.num").getAttribute("data-count").then(Number);
+const total = page => page.locator(".rp-sum").getAttribute("data-count").then(Number);
 const attendu = (page, kind, ids) => page.evaluate(([kind, ids]) => { const r = repCur(), R = repRange(r), F = repF(r); return allTx().filter(t => t.t === kind && t.date >= R.from && t.date <= R.to && (!ids.length || ids.includes(t.cat) || ids.includes(topOf(t.cat)))).reduce((s, t) => s + conv(t.amt, acc(t.acc).cur, F.out), 0); }, [kind, ids]);
 const ouvrirOnglet = async page => { await page.click('nav.tabs [href="#rapports"]'); await expect.poll(() => page.evaluate(() => tab)).toBe("rapports"); };
 
-test("créer un rapport, le retrouver après rechargement, sans toucher aux Stats", async ({ page }) => {
+const tuile = (page, id) => page.locator(`label.rp-tile:has(input[value="${id}"])`);
+
+test("créer un rapport en touchant une catégorie et une période ; le nom et l'icône se remplissent ; il est gardé", async ({ page }) => {
   await ouvrir(page);
   await page.evaluate(() => { demo = false; S.meta.reports = []; touch("meta"); });
   await ouvrirOnglet(page);
   await expect(page.locator("#fab")).toBeHidden();
   await page.click('[data-act="rep-new"]');
+  await expect(page.locator("#rp-name")).toHaveValue("Toutes mes dépenses");
+  await expect(page.locator(".rp-subs:visible")).toHaveCount(0);
+  await tuile(page, "c-trans").click();
+  await expect(page.locator("#rp-name")).toHaveValue("Transport");
+  await expect(page.locator(".rp-subs:visible")).toHaveCount(1);
+  await page.click('label:has(#rp-per-q)');
+  await page.click(".rp-opt > summary"); await page.locator("#rp-b-week").check();
   await page.click('#sheet button[type="submit"]');
-  await expect(page.locator("#f-err")).toHaveText("Donnez un nom au rapport.");
-  await page.fill("#rp-name", "Voiture");
-  await choisir(page, "rp-per", "3 derniers mois");
-  await page.click(".rp-pick >> nth=0");
-  await page.locator('#sheet input[value="c-trans"]').check();
-  await expect(page.locator("#rp-cats-l")).toHaveText("Transport");
-  await page.locator("#rp-b-week").check();
-  await page.click('#sheet button[type="submit"]');
-  expect(await toast(page)).toContain("Voiture");
+  expect(await toast(page)).toContain("Transport");
+  expect(await page.evaluate(() => { const r = repCur(); return [r.cats, r.icon === cat("c-trans").icon, r.color === cat("c-trans").color]; })).toEqual([["c-trans"], true, true]);
   const v = await total(page); expect(v).toBeGreaterThan(0); expect(v).toBe(await attendu(page, "dep", ["c-trans"]));
-  await expect(page.locator("#view .rp-bars > div")).toHaveCount(3);
+  await expect(page.locator("#view .rp-bars button")).toHaveCount(3);
   await expect(page.locator("#view .rank")).toHaveCount(1);
   await expect(page.locator("#view .wk")).toHaveCount(1);
-  expect(await page.evaluate(() => [preset, statKind, statCats.size])).toEqual(["month", "dep", 0]);
-  // le détail d'une catégorie suit la période du rapport, et Stats garde la sienne
+  // Stats garde ses propres choix, même après le détail d'une catégorie
   const n = await page.evaluate(() => { const r = repCur(), R = repRange(r); return allTx().filter(t => t.t === "dep" && topOf(t.cat) === "c-trans" && t.date >= R.from && t.date <= R.to).length; });
   await page.click("#view .rank"); await expect(page.locator("#sheet .cap").first()).toContainText(String(n)); await page.click('#sheet [data-act="close"]');
-  expect(await page.evaluate(() => [preset, range.from === presetRange("month").from, statForce])).toEqual(["month", true, null]);
-  await page.reload(); await expect(page.locator(".rp-t h2")).toHaveText("Voiture");
+  expect(await page.evaluate(() => [preset, statKind, statCats.size, range.from === presetRange("month").from, statForce])).toEqual(["month", "dep", 0, true, null]);
+  await page.reload(); await expect(page.locator(".rp-t h2")).toHaveText("Transport");
   expect(await total(page)).toBe(v);
   sansErreur(page);
 });
 
-test("modifier, passer aux revenus, supprimer puis annuler", async ({ page }) => {
+test("toucher un mois montre ce mois, le toucher encore ou quitter l'onglet revient à la période", async ({ page }) => {
+  await ouvrir(page); await ouvrirOnglet(page);
+  const v = await total(page), avant = await page.evaluate(() => { const m = shiftMonth(today().slice(0, 7), -1); return flowsBetween(m + "-01", lastDay(m), repF(repCur())).dep; });
+  await page.locator("#view .rp-bars button").nth(-2).click();
+  expect(await total(page)).toBe(avant); expect(avant).not.toBe(v);
+  await page.locator('#view .rp-bars [aria-pressed="true"]').click(); expect(await total(page)).toBe(v);
+  await page.locator("#view .rp-bars button").nth(-2).click(); await page.click('nav.tabs [href="#stats"]'); await expect.poll(() => page.evaluate(() => tab)).toBe("stats");
+  await ouvrirOnglet(page); expect(await total(page)).toBe(v);
+  sansErreur(page);
+});
+
+test("sous-catégorie, nom écrit à la main gardé, revenus, suppression annulée", async ({ page }) => {
   await ouvrir(page); await ouvrirOnglet(page);
   await expect(page.locator(".rp-t h2")).toHaveText("Courses et loisirs");
   expect(await total(page)).toBe(await attendu(page, "dep", ["c-alim", "c-lois"]));
   await page.click('[data-act="rep-edit"]');
-  await page.locator('label:has(#rp-kind-rev)').click();
-  await expect(page.locator("#rp-cats-l")).toHaveText("Toutes les catégories");
+  await tuile(page, "c-lois").click(); await page.locator('label.rp-pill:has(input[value="c-alim-rest"])').click();
+  await expect(page.locator("#rp-name")).toHaveValue("Courses et loisirs");
+  await page.click('#sheet button[type="submit"]');
+  expect(await page.evaluate(() => repCur().cats)).toEqual(["c-alim-rest"]); expect(await total(page)).toBe(await attendu(page, "dep", ["c-alim-rest"]));
+  await page.click('[data-act="rep-edit"]'); await expect(tuile(page, "c-alim").locator("input")).toBeChecked(); await expect(page.locator('input[value="c-alim-rest"]')).toBeChecked();
+  await page.locator("label:has(#rp-kind-rev)").click(); await page.click(".rp-opt > summary");
   for (const b of ["months", "cats", "big"]) await page.locator("#rp-b-" + b).uncheck();
   await page.click('#sheet button[type="submit"]');
   expect(await total(page)).toBe(await attendu(page, "rev", []));
@@ -58,10 +74,18 @@ test("dates au choix, catégorie fusionnée suivie, catégories disparues signal
   const r = await page.evaluate(() => {
     const x = REPORTS()[0]; x.cats = ["c-trans"]; mergeCats(["c-trans"], "c-alim"); const suivi = repCats(x);
     x.per = {p: "custom", from: shiftMonth(today().slice(0, 7), -1) + "-10", to: today()}; render();
-    const s = [...document.querySelectorAll("#view .rp-bars > div")].length; x.cats = ["inconnue"]; render(); return {suivi, s};
+    const s = document.querySelectorAll("#view .rp-bars button").length; x.cats = ["inconnue"]; render(); return {suivi, s};
   });
   expect(r).toEqual({suivi: ["c-alim"], s: 2});
-  await expect(page.locator("#view")).toContainText("n'existent plus"); await expect(page.locator(".rp-tot")).toHaveCount(0);
+  await expect(page.locator("#view")).toContainText("n'existent plus"); await expect(page.locator(".rp-sum")).toHaveCount(0);
+  sansErreur(page);
+});
+
+test("beaucoup de catégories : les plus utilisées d'abord, « Toutes » montre le reste", async ({ page }) => {
+  await ouvrir(page); await ouvrirOnglet(page);
+  await page.evaluate(() => { for (let i = 0; i < 20; i++) S.meta.categories.push({id: "x" + i, kind: "dep", name: "Autre " + i, parent: "", icon: "📦", color: "#2a78d6"}); });
+  await page.click('[data-act="rep-new"]'); const t = page.locator('[data-kind="dep"] label.rp-tile:visible');
+  await expect(t).toHaveCount(11); await page.click('[data-kind="dep"] .rp-more'); await expect(t).toHaveCount(30);
   sansErreur(page);
 });
 

@@ -56,6 +56,7 @@ $("#view").addEventListener("scroll", () => {
 let first = true;
 function route() {
   const h = location.hash.slice(1), next = TITLES[h] ? h : "accueil", changed = next !== tab;
+  if (changed) repM = ""; /* le mois touché dans un rapport ne dure que le temps de la visite */
   if (changed && tab === "operations" && opCat) catOpsEnd(); /* le filtre par catégorie ne dure que le temps de la visite */
   if (changed && next !== "categories" && !(next === "operations" && opCat)) catQ = ""; /* la recherche reste si on revient des opérations d'une catégorie trouvée */
   const back = changed && next === "categories" && tab === "operations" ? catTop : 0;

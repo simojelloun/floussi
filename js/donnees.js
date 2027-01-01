@@ -104,7 +104,7 @@ function demoStore() {
     {id: "rc-cours", t: "rev", amt: 120000, acc: "a-esp", cat: "r-cours", note: L("Cours particuliers"), unit: "m", every: 1, start: p1 + "-" + pad(Math.max(1, Math.min(15, now.getDate()))), end: "", k: 1, mode: "manual", paused: false}
   ];
   meta.goals = [{id: "goal-demo", name: L("Voyage d'été"), icon: "✈️", color: COLORS[2][0], target: 2500000, date: shiftMonth(cm, 6) + "-01", acc: "a-ep", start: 500000, created: p1 + "-01"}];
-  meta.reports = [{id: "rep-demo", name: L("Courses et loisirs"), icon: "🛒", color: COLORS[0][0], kind: "dep", per: {p: "month"}, cats: ["c-alim", "c-lois"], accs: [], blocks: ["total", "months", "cats", "big"]}];
+  meta.reports = [{id: "rep-demo", name: L("Courses et loisirs"), icon: "🛒", color: COLORS[0][0], kind: "dep", per: {p: "month"}, cats: ["c-alim", "c-lois"], accs: [], blocks: ["months", "cats", "big"]}];
   meta.darets = [{id: "dar-demo", name: L("Daret de la famille"), acc: "a-mad", amt: 100000, freq: "m1", start: p2 + "-05", track: false, got: {},
     members: [L("Fatima"), L("Salma"), L("Moi"), L("Nadia"), L("Khadija"), L("Amina")].map((name, i) => ({name, me: i === 2}))}];
   add(p2, {id: "dp-dar-demo-0", t: "pret", dar: "dar-demo", dir: "out", amt: 100000, acc: "a-mad", cat: "", note: "", date: p2 + "-05"});

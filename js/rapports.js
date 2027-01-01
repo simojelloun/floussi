@@ -6,7 +6,7 @@
    Le rapport ouvert est retenu sur l'appareil (P.rep). Version gratuite : FREE.rep rapport. */
 const REPORTS = () => S.meta.reports || (S.meta.reports = []);
 const REP_ICONS = ["📊", "🛒", "🍽️", "🚗", "🏠", "✈️", "👶", "🎓", "💊", "🎁", "💼", "⭐"];
-const REP_BLOCKS = () => [["total", L("Total et comparaison avec avant")], ["months", L("Mois par mois")], ["cats", L("Catégories")], ["big", L("Plus grosses opérations")], ["week", L("Jours de la semaine")]];
+const REP_BLOCKS = () => [["months", L("Mois par mois")], ["cats", L("Où part l'argent, par catégorie")], ["big", L("Plus grosses opérations")], ["week", L("Jours de la semaine")]];
 const repCur = () => REPORTS().find(r => r.id === P.rep) || REPORTS()[0];
 /* une catégorie fusionnée, ici ou sur un autre appareil, mène à celle qui l'a remplacée (S.meta.merged) ; une catégorie disparue est oubliée */
 function repCats(r) {
@@ -16,7 +16,10 @@ function repCats(r) {
 const repAccs = r => (r.accs || []).filter(id => acc(id));
 /* tout ce que le rapport suivait a disparu : mieux vaut le dire que d'afficher les chiffres de toutes les catégories ou de tous les comptes */
 const repLost = r => (r.cats || []).length && !repCats(r).length ? "cats" : (r.accs || []).length && !repAccs(r).length ? "accs" : "";
-const repRange = r => r.per.p === "custom" ? {from: r.per.from, to: r.per.to} : presetRange(r.per.p);
+/* mois touché dans le graphique : le rapport montre ce mois-là, le temps de la visite ; "" = la période du rapport */
+let repM = "";
+const repBase = r => r.per.p === "custom" ? {from: r.per.from, to: r.per.to} : presetRange(r.per.p);
+const repRange = r => repM ? {from: repM + "-01", to: lastDay(repM)} : repBase(r);
 function repF(r) {
   let ids = repAccs(r); if (!ids.length) ids = S.meta.accounts.map(a => a.id);
   const cs = [...new Set(ids.map(id => acc(id).cur))], F = mkF(ids, cs.length === 1 ? cs[0] : base()), ch = repCats(r);
@@ -33,17 +36,20 @@ function repDetail(id) {
 }
 
 /* ---------- contenu d'un rapport ---------- */
-function repMonths(r, F, R) {
-  const t0 = today().slice(0, 7), endM = R.to.slice(0, 7), many = R.from.slice(0, 7) !== endM, n = many ? 12 : 6;
-  let ms = []; for (let m = many ? R.from.slice(0, 7) : shiftMonth(endM, 1 - n); m <= endM && ms.length < 600; m = shiftMonth(m, 1)) ms.push(m);
-  /* plusieurs mois : bornés aux dates du rapport, pour que leur somme soit le total affiché ; un seul mois : les mois d'avant servent de repère */
-  let d = ms.map(m => { const a = m + "-01", b = lastDay(m); return {m, v: flowsBetween(many && a < R.from ? R.from : a, many && b > R.to ? R.to : b, F)[r.kind]}; });
+/* les mois du graphique : ceux de la période, bornés à ses dates pour que leur somme soit le total ; période d'un seul mois : les mois d'avant servent de repère */
+function repMonths(r, F) {
+  const R = repBase(r), t0 = today().slice(0, 7), endM = R.to.slice(0, 7), many = R.from.slice(0, 7) !== endM;
+  let ms = []; for (let m = many ? R.from.slice(0, 7) : shiftMonth(endM, -5); m <= endM && ms.length < 600; m = shiftMonth(m, 1)) ms.push(m);
+  const d = ms.map(m => { const a = m + "-01", b = lastDay(m); return {m, v: flowsBetween(many && a < R.from ? R.from : a, many && b > R.to ? R.to : b, F)[r.kind]}; });
   while (d.length > 1 && d[d.length - 1].m > t0 && !d[d.length - 1].v) d.pop(); /* mois à venir, encore vides */
   if (!many) while (d.length > 1 && !d[0].v) d.shift(); /* avant la première opération */
-  const cut = d.length > n; d = d.slice(-n);
-  const max = Math.max(1, ...d.map(x => x.v)), on = many ? "" : endM;
-  return `<h2 class="sec-h">${L("Mois par mois")}</h2><div class="card"><p class="sr">${d.map(x => cap1(monthName(x.m)) + " : " + say(x.v, F.out)).join(". ")}.</p>
-    <div class="rp-bars" aria-hidden="true">${d.map((x, i) => `<div class="${!on || x.m === on ? "on" : ""}"><span class="num">${compact(x.v)}</span><i style="height:${x.v > 0 ? Math.max(3, Math.round(x.v / max * 96)) : 2}px;--i:${i}"></i><small>${monthName(x.m, true)}</small></div>`).join("")}</div>${cut ? `<small class="hint">${L("Seuls les 12 derniers mois de la période sont affichés.")}</small>` : ""}</div>`;
+  return {d: d.slice(-12), on: repM || (many ? "" : endM), base: many ? "" : endM};
+}
+/* le graphique du haut : toucher un mois montre tout le rapport pour ce mois, le toucher encore revient à la période */
+function repBars(r, F) {
+  const {d, on, base} = repMonths(r, F); if (d.length < 2) return "";
+  const max = Math.max(1, ...d.map(x => x.v));
+  return `<div class="rp-bars${d.length > 7 ? " many" : ""}" role="group" aria-label="${esc(L("Mois par mois"))}">${d.map((x, i) => `<button type="button" data-act="rep-m" data-m="${x.m === base ? "" : x.m}" class="${!on || x.m === on ? "on" : ""}" aria-pressed="${x.m === on}" aria-label="${esc(cap1(monthName(x.m)) + " : " + say(x.v, F.out))}"><span class="num">${compact(x.v)}</span><i style="height:${x.v > 0 ? Math.max(4, Math.round(x.v / max * 64)) : 3}px;--i:${i}"></i><small>${monthName(x.m, true)}</small></button>`).join("")}</div>`;
 }
 function repWeek(list, dc) {
   const wd = Array(7).fill(0); list.forEach(t => { const [y, m, d] = t.date.split("-").map(Number); wd[(new Date(y, m - 1, d).getDay() + 6) % 7] += conv(t.amt, acc(t.acc).cur, dc); });
@@ -52,81 +58,104 @@ function repWeek(list, dc) {
   return `<h2 class="sec-h">${L("Jours de la semaine")}</h2><div class="card"><p class="sr">${wd.map((x, i) => nm(i, "long") + " : " + say(x, dc)).join(". ")}</p>
     <div class="wk car-wk" aria-hidden="true">${wd.map((x, i) => `<div class="wkc${i === top ? " top" : ""}"><span class="num">${x ? Math.round(x / sum * 100) + "%" : ""}</span><div class="wkb"><i style="height:${Math.max(3, x / max * 100)}%;--i:${i}"></i></div><small>${esc(nm(i, "short").replace(".", ""))}</small></div>`).join("")}</div></div>`;
 }
+const IC_PEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.2L16.2 4.6a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8.2 19 4 20z"/><path d="M14.5 6.3l3.2 3.2"/></svg>';
+/* la carte du haut, à la couleur du rapport : nom, total, comparaison en clair, mois */
+function repHero(r, body) {
+  const n = repCats(r).length, sub = [repM ? cap1(monthName(repM)) : repPerLabel(r), norm(r.name) === norm(repAutoName(r.kind, repCats(r))) || !n && !(r.cats || []).length ? "" : repCatLabel(repCats(r)), repAccs(r).length ? repAccLabel(repAccs(r)) : ""].filter(Boolean).join(" · ");
+  return `<section class="rp-hero" style="--cc:${esc(r.color || "#2a78d6")}" aria-label="${esc(r.name)}">
+    <div class="rp-h"><span class="rp-hi" aria-hidden="true">${svgIcon(r.icon) || esc(r.icon && r.icon !== "img" ? r.icon : "")}</span><div class="rp-t"><h2>${esc(r.name)}</h2><small>${esc(sub)}</small></div><button type="button" class="rp-e" data-act="rep-edit" data-id="${esc(r.id)}" aria-label="${esc(L("Modifier") + " " + r.name)}">${IC_PEN}</button></div>${body}</section>`;
+}
 function repBody(r) {
   const lost = repLost(r);
-  if (lost) return [`<p class="empty card">${lost === "cats" ? L("Les catégories de ce rapport n'existent plus. Touchez « Modifier » pour en choisir d'autres.") : L("Les comptes de ce rapport n'existent plus. Touchez « Modifier » pour en choisir d'autres.")}</p>`, ""];
+  if (lost) return [repHero(r, `<p class="rp-lost">${lost === "cats" ? L("Les catégories de ce rapport n'existent plus. Touchez le crayon pour en choisir d'autres.") : L("Les comptes de ce rapport n'existent plus. Touchez le crayon pour en choisir d'autres.")}</p>`), ""];
   const F = repF(r), dc = F.out, R = repRange(r), f = flowsBetween(R.from, R.to, F), v = f[r.kind], has = k => r.blocks.includes(k), dep = r.kind === "dep";
   const list = statTx(F).filter(t => t.t === r.kind && t.date >= R.from && t.date <= R.to && F.has(acc(t.acc)));
-  let a = "", b = "";
-  if (has("total")) {
-    const pr = prevRange(R), before = r.per.p === "all" ? 0 : flowsBetween(pr.from, pr.to, F)[r.kind], p = before > 0 ? Math.round((v - before) / before * 100) : null;
-    a += `<div class="card rp-tot"><small>${dep ? L("Dépenses") : L("Revenus")}</small><p class="num"${cntA(v, "rep:" + r.id, {cur: dc})}>${fmt(v, dc)}</p>${p == null ? "" : `<p class="rp-cmp"><b class="${!p ? "" : (p > 0) === dep ? "neg" : "pos"}"><bdi>${!p ? "=" : (p > 0 ? "▲ " : "▼ ") + Math.abs(p) + " %"}</bdi></b> ${L("par rapport à la période précédente")} (<bdi class="num">${fmt(before, dc)}</bdi>)</p>`}</div>`;
-  }
-  if (!list.length) a += `<p class="empty card">${dep ? L("Aucune dépense sur cette période pour ce rapport.") : L("Aucun revenu sur cette période pour ce rapport.")}</p>`;
-  if (has("months")) a += repMonths(r, F, R);
-  if (!list.length) return [a, b, F];
-  if (has("cats")) { const sp = Object.entries(f.byTop[r.kind]).sort((x, y) => y[1] - x[1]); b += `<h2 class="sec-h">${L("Catégories")}</h2><div class="card">${rankList(sp, v || 1, dc, catAll ? 0 : 6)}</div>`; }
-  if (has("big")) { const big = bigDeps(list, dc); if (big.length) b += `<h2 class="sec-h">${L("Plus grosses opérations")}</h2><ul class="card rows">${big.map(x => bigRow(x, dc)).join("")}</ul>`; }
+  const pr = prevRange(R), before = r.per.p === "all" && !repM ? 0 : flowsBetween(pr.from, pr.to, F)[r.kind], d = v - before, good = (d > 0) !== dep;
+  const cmp = before > 0 ? `<p class="rp-cmp"><b class="${!d ? "" : good ? "ok" : "ko"}"><span aria-hidden="true">${!d ? "=" : d > 0 ? "▲" : "▼"}</span> <bdi>${Math.abs(Math.round(d / before * 100))} %</bdi></b> <span>${!d ? L("comme la période d'avant") : d > 0 ? Lf("{v} de plus que la période d'avant", {v: fmt(d, dc)}) : Lf("{v} de moins que la période d'avant", {v: fmt(-d, dc)})}</span></p>` : "";
+  const a = repHero(r, `<p class="rp-sum num"${cntA(v, "rep:" + r.id, {cur: dc})}>${fmt(v, dc)}</p>${cmp}${has("months") ? repBars(r, F) : ""}`);
+  let b = "";
+  if (!list.length) return [a, `<p class="empty card">${dep ? L("Aucune dépense sur cette période pour ce rapport.") : L("Aucun revenu sur cette période pour ce rapport.")}</p>`, F];
+  if (has("cats")) { const sp = Object.entries(f.byTop[r.kind]).sort((x, y) => y[1] - x[1]); b += `<h2 class="sec-h">${dep ? L("Où part l'argent") : L("D'où vient l'argent")}</h2><div class="card">${rankList(sp, v || 1, dc, catAll ? 0 : 6)}</div>`; }
+  if (has("big")) { const big = bigDeps(list, dc, 3); if (big.length) b += `<h2 class="sec-h">${L("Plus grosses opérations")}</h2><ul class="card rows">${big.map(x => bigRow(x, dc)).join("")}</ul>`; }
   if (has("week")) b += repWeek(list, dc);
   return [a, b, F];
 }
 
 /* ---------- onglet ---------- */
-const repIcon = r => `<span class="rp-i" style="--cc:${esc(r.color || "var(--accent)")}" aria-hidden="true">${svgIcon(r.icon) || esc(r.icon || "")}</span>`;
+const repIc = (r, cls) => `<span class="${cls}" style="--cc:${esc(r.color || "#2a78d6")}" aria-hidden="true">${svgIcon(r.icon) || esc(r.icon && r.icon !== "img" ? r.icon : "")}</span>`;
 function vRapports() {
   const l = REPORTS(), r = repCur();
-  if (!r) return `<div class="card start-empty"><h2>${L("Vos chiffres, à votre façon")}</h2><p>${L("Choisissez une fois ce que vous voulez suivre : une période, des catégories, des comptes. Votre rapport se rouvre ensuite en un appui, toujours à jour.")}</p><button type="button" class="btn" data-act="rep-new">＋ ${L("Créer mon rapport")}</button></div>`;
-  const [a, b, F] = repBody(r), conv1 = F && F.ids.some(id => acc(id).cur !== F.out);
-  return `${l.length > 1 ? `<div class="rp-chips" role="group" aria-label="${esc(L("Mes rapports"))}">${l.map(x => `<button type="button" class="pill-btn" data-act="rep-open" data-id="${esc(x.id)}" aria-pressed="${x === r}">${repIcon(x)}${esc(x.name)}</button>`).join("")}</div>` : ""}
-    <div class="rp-h">${chipHtml({icon: r.icon, color: r.color, name: r.name})}<div class="rp-t"><h2>${esc(r.name)}</h2><small>${esc([repPerLabel(r), repCatLabel(repCats(r)), repAccLabel(repAccs(r))].join(" · "))}</small></div><button type="button" class="pill-btn" data-act="rep-edit" data-id="${esc(r.id)}" aria-label="${esc(L("Modifier") + " " + r.name)}">${L("Modifier")}</button></div>
-    ${cols(a, b)}${conv1 ? `<p class="hint">${L("Montants convertis en")} ${esc(plural(F.out))} ${L("au cours enregistré dans les Réglages.")}</p>` : ""}
-    ${proLimit(addBtn("rep-new", L("Nouveau rapport")), "＋ " + L("Nouveau rapport"), "rep", l.length, FREE.rep, L("rapport"), L("rapports"))}`;
+  if (!r) return `<div class="card start-empty"><h2>${L("Vos chiffres, à votre façon")}</h2><p>${L("Touchez ce que vous voulez suivre : vos courses, la voiture, la maison… Votre rapport se rouvre ensuite en un appui, toujours à jour.")}</p><button type="button" class="btn" data-act="rep-new">＋ ${L("Créer mon rapport")}</button></div>`;
+  const [a, b, F] = repBody(r), conv1 = F && F.ids.some(id => acc(id).cur !== F.out), lock = !isPro() && l.length >= FREE.rep;
+  return `<div class="rp-tabs" role="group" aria-label="${esc(L("Mes rapports"))}">${l.map(x => `<button type="button" data-act="rep-open" data-id="${esc(x.id)}" aria-pressed="${x === r}">${repIc(x, "rp-i")}<span>${esc(x.name)}</span></button>`).join("")}<button type="button" class="rp-new" ${lock ? 'data-act="pro" data-why="rep"' : 'data-act="rep-new"'} aria-label="${esc(L("Nouveau rapport") + (lock ? ". CozyMoney Premium" : ""))}"><span class="rp-i" aria-hidden="true">＋</span><span>${L("Nouveau")}</span></button></div>
+    ${cols(a, b)}${conv1 ? `<p class="hint">${L("Montants convertis en")} ${esc(plural(F.out))} ${L("au cours enregistré dans les Réglages.")}</p>` : ""}`;
 }
 
-/* ---------- création et modification ---------- */
+/* ---------- création et modification ----------
+   L'essentiel d'abord : toucher des catégories, une période. Le nom et l'icône se remplissent d'après ce choix (tant qu'on n'y touche pas) ; le reste est dans « Plus d'options ». */
+const repAutoName = (kind, ids) => (ids.length ? statCatLabel(ids) : kind === "rev" ? L("Tous mes revenus") : L("Toutes mes dépenses")).slice(0, 30);
+function repAutoIcon(ids) { const c = cat(ids[0]); return c ? {icon: c.icon && c.icon !== "img" ? c.icon : "📊", color: c.color} : {icon: "📊", color: "#2a78d6"}; }
+let repEd = null;
 function openRepEdit(r) {
   if (!r && overLimit("rep", REPORTS().length)) return;
-  const e = r || {name: "", icon: "📊", kind: "dep", per: {p: "month"}, cats: [], accs: [], blocks: ["total", "months", "cats", "big"]};
-  const on = new Set(repCats(e)), onA = new Set(repAccs(e)), names = Object.fromEntries(ICONS), R = repRange(e);
-  const box = (c, up) => `<label class="check hide-op${up ? " sub" : ""}"><input type="checkbox" name="sc" value="${esc(c.id)}"${up ? ` data-up="${esc(up)}"` : ""} ${on.has(c.id) || on.has(up) ? "checked" : ""}>${chipHtml(c)}<span class="t"><b>${esc(c.name)}</b></span></label>`;
-  const part = k => `<div data-kind="${k}"${e.kind === k ? "" : " hidden"}>${catTops(k).map(c => box(c) + kidsSorted(c.id).map(s => box(s, c.id)).join("")).join("")}</div>`;
-  const kindR = (k, t) => `<label><input type="radio" name="rp-kind" id="rp-kind-${k}" value="${k}" ${e.kind === k ? "checked" : ""}><span>${t}</span></label>`;
+  const e = r || {name: "", icon: "", kind: "dep", per: {p: "month"}, cats: [], accs: [], blocks: ["months", "cats", "big"]}, ids = repCats(e);
+  const on = new Set(ids), onA = new Set(repAccs(e)), names = Object.fromEntries(ICONS), R = repBase(e), use = {};
+  allTx().forEach(t => { if (t.cat) { const c = topOf(t.cat); use[c] = (use[c] || 0) + 1; } });
+  repEd = {name: !!r && norm(e.name) !== norm(repAutoName(e.kind, ids)), icon: !!r && e.icon !== repAutoIcon(ids).icon, keep: r ? e.icon : ""};
+  const hit = c => on.has(c.id) || kids(c.id).some(k => on.has(k.id));
+  const tile = (c, more) => `<label class="rp-tile"${more ? " data-more hidden" : ""}><input type="checkbox" name="rp-c" value="${esc(c.id)}" ${hit(c) ? "checked" : ""}><span>${chipHtml(c)}<b>${esc(c.name)}</b></span></label>`;
+  const part = k => {
+    const l = catTops(k).sort((a, b) => hit(b) - hit(a) || (use[b.id] || 0) - (use[a.id] || 0)), cut = l.length > 12 ? 11 : 12;
+    return `<div data-kind="${k}"${e.kind === k ? "" : " hidden"}><div class="rp-grid">${l.map((c, i) => tile(c, i >= cut && !hit(c))).join("")}${l.length > cut ? `<button type="button" class="rp-tile rp-more" data-act="rep-more"><span><i aria-hidden="true">…</i><b>${L("Toutes")}</b></span></button>` : ""}</div>
+      ${l.filter(c => kids(c.id).length).map(c => `<div class="rp-subs" data-top="${esc(c.id)}" role="group" aria-label="${esc(c.name)}" hidden><small>${esc(Lf("{n} : tout, ou seulement", {n: c.name}))}</small>${kidsSorted(c.id).map(s => `<label class="rp-pill"><input type="checkbox" name="rp-s" value="${esc(s.id)}" ${on.has(s.id) ? "checked" : ""}><span>${esc(s.name)}</span></label>`).join("")}</div>`).join("")}</div>`;
+  };
+  const pill = (n, v, t, c) => `<label class="rp-pill"><input type="radio" name="${n}" id="${n}-${v}" value="${v}" ${c ? "checked" : ""}><span>${t}</span></label>`;
+  const icons = [...new Set([e.icon, ...REP_ICONS])].filter(x => x && x !== "img");
   openSheet(head(r ? L("Modifier le rapport") : L("Nouveau rapport")) + `<form novalidate id="rp-form">
-    <label class="f"><span>${L("Nom")}</span><input type="text" id="rp-name" maxlength="30" autocomplete="off" value="${esc(e.name)}" placeholder="${esc(L("Ex. Courses, Voiture, Enfants"))}"></label>
-    <fieldset><legend>${L("Icône")}</legend><div class="icons gl-ics">${REP_ICONS.map((x, i) => `<label><input type="radio" name="rp-ic" id="rp-ic-${i}" value="${x}" ${x === e.icon ? "checked" : ""}><span aria-hidden="true">${svgIcon(x) || x}</span><span class="sr">${esc(L(names[x] || "Rapport"))}</span></label>`).join("")}</div></fieldset>
-    <fieldset><legend>${L("Je veux suivre")}</legend><div class="seg wide">${kindR("dep", L("Dépenses"))}${kindR("rev", L("Revenus"))}</div></fieldset>
-    <label class="f"><span>${L("Période")}</span><select id="rp-per">${[...PRESETS, ["custom", L("Dates au choix")]].map(([k, t]) => `<option value="${k}" ${e.per.p === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+    <div class="seg wide" role="group" aria-label="${esc(L("Je veux suivre"))}">${[["dep", L("Dépenses")], ["rev", L("Revenus")]].map(([k, t]) => `<label><input type="radio" name="rp-kind" id="rp-kind-${k}" value="${k}" ${e.kind === k ? "checked" : ""}><span>${t}</span></label>`).join("")}</div>
+    <fieldset><legend>${L("Touchez ce que vous voulez suivre")}</legend>${part("dep")}${part("rev")}<small class="hint" id="rp-all">${L("Rien de choisi : tout est compté.")}</small></fieldset>
+    <fieldset><legend>${L("Période")}</legend><div class="rp-pills">${[...PRESETS, ["custom", L("Dates au choix")]].map(([k, t]) => pill("rp-per", k, t, e.per.p === k)).join("")}</div></fieldset>
     <div class="f2" id="rp-dates"${e.per.p === "custom" ? "" : " hidden"}><div class="f"><span id="rp-from-lab">${L("Du")}</span>${dateInput("rp-from", R.from, {})}</div><div class="f"><span id="rp-to-lab">${L("Au")}</span>${dateInput("rp-to", R.to, {})}</div></div>
-    <details class="rp-pick"><summary><span>${L("Catégories")}</span><b id="rp-cats-l"></b></summary><p class="hint">${L("Rien de coché : toutes les catégories comptent.")}</p>${part("dep")}${part("rev")}</details>
-    ${S.meta.accounts.length > 1 ? `<details class="rp-pick"><summary><span>${L("Comptes")}</span><b id="rp-accs-l"></b></summary><p class="hint">${L("Rien de coché : tous les comptes comptent.")}</p>${accSorted().map(a => `<label class="check hide-op"><input type="checkbox" name="rp-acc" value="${esc(a.id)}" ${onA.has(a.id) ? "checked" : ""}>${accChip(a)}<span class="t"><b>${esc(a.name)}</b></span></label>`).join("")}</details>` : ""}
-    <fieldset><legend>${L("Ce que je veux voir")}</legend>${REP_BLOCKS().map(([k, t]) => `<label class="check"><input type="checkbox" name="rp-b" id="rp-b-${k}" value="${k}" ${e.blocks.includes(k) ? "checked" : ""}><span>${t}</span></label>`).join("")}</fieldset>
+    <label class="f"><span>${L("Nom")}</span><input type="text" id="rp-name" maxlength="30" autocomplete="off" value="${esc(e.name)}"></label>
+    <details class="rp-opt"><summary>${L("Plus d'options")}</summary>
+      <fieldset><legend>${L("Icône")}</legend><div class="icons gl-ics">${icons.map((x, i) => `<label><input type="radio" name="rp-ic" id="rp-ic-${i}" value="${esc(x)}" ${repEd.icon && x === e.icon ? "checked" : ""}><span aria-hidden="true">${svgIcon(x) || esc(x)}</span><span class="sr">${esc(L(names[x] || "Rapport"))}</span></label>`).join("")}</div></fieldset>
+      ${S.meta.accounts.length > 1 ? `<fieldset><legend>${L("Comptes")}</legend><div class="rp-pills">${accSorted().map(a => `<label class="rp-pill"><input type="checkbox" name="rp-acc" value="${esc(a.id)}" ${onA.has(a.id) ? "checked" : ""}><span>${esc(a.name)}</span></label>`).join("")}</div><small class="hint">${L("Rien de choisi : tous les comptes sont comptés.")}</small></fieldset>` : ""}
+      <fieldset><legend>${L("Afficher aussi")}</legend>${REP_BLOCKS().map(([k, t]) => `<label class="check"><input type="checkbox" name="rp-b" id="rp-b-${k}" value="${k}" ${e.blocks.includes(k) ? "checked" : ""}><span>${t}</span></label>`).join("")}</fieldset>
+    </details>
     <div class="err" id="f-err" role="alert"></div>
-    <div class="actions sticky">${r ? `<button type="button" class="btn danger" data-act="rep-del" data-id="${esc(r.id)}">${L("Supprimer")}</button>` : ""}<button type="submit" class="btn">${L("Enregistrer")}</button></div></form>`, () => {
-    const g = repRead(), name = $("#rp-name").value.trim();
-    if (!name) return err(L("Donnez un nom au rapport."), "rp-name");
-    let per = {p: $("#rp-per").value};
+    <div class="actions sticky">${r ? `<button type="button" class="btn danger" data-act="rep-del" data-id="${esc(r.id)}">${L("Supprimer")}</button>` : ""}<button type="submit" class="btn">${r ? L("Enregistrer") : L("Créer mon rapport")}</button></div></form>`, () => {
+    const g = repRead(), auto = repAutoIcon(g.cats), name = $("#rp-name").value.trim() || repAutoName(g.kind, g.cats);
+    let per = {p: g.per};
     if (per.p === "custom") { let a = $("#rp-from").value, b = $("#rp-to").value; if (!a || !b) return err(L("Choisissez une date de début et une date de fin."), a ? "rp-to" : "rp-from"); if (a > b) [a, b] = [b, a]; per = {p: "custom", from: a, to: b}; }
-    if (!g.blocks.length) return err(L("Cochez au moins une chose à voir."), "rp-b-total");
-    const x = {...(r || {}), id: r ? r.id : "rep-" + uid(), name, icon: ($("#sheet").querySelector('input[name="rp-ic"]:checked') || {}).value || "📊", color: r && r.color || COLORS[(REPORTS().length * 3 + 1) % COLORS.length][0], kind: g.kind, per, cats: g.cats, accs: g.accs, blocks: g.blocks};
+    const x = {...(r || {}), id: r ? r.id : "rep-" + uid(), name, icon: repEd.icon && g.icon || auto.icon, color: auto.color, kind: g.kind, per, cats: g.cats, accs: g.accs, blocks: g.blocks};
     /* retrouvé par son identifiant : la synchronisation a pu remplacer la liste pendant la saisie */
     const i = REPORTS().findIndex(y => y.id === x.id); if (i >= 0) REPORTS()[i] = x; else REPORTS().push(x);
-    P.rep = x.id; savePrefs(); touch("meta"); closeSheet(); render(); $("#view").scrollTop = 0;
+    P.rep = x.id; repM = ""; savePrefs(); touch("meta"); closeSheet(); render(); $("#view").scrollTop = 0; repTabIn();
     toast(r ? L("Rapport modifié") : L("Rapport créé : ") + name);
-  }, "#rp-name");
+  }, "#sheet-title");
   repSum();
 }
-/* ce qui est coché ; une sous-catégorie n'est pas répétée quand sa catégorie l'est */
+/* ce qui est choisi : une catégorie entière, ou seulement les sous-catégories touchées sous elle */
 function repRead() {
-  const q = s => [...$("#sheet").querySelectorAll(s)], kind = (q('input[name="rp-kind"]:checked')[0] || {value: "dep"}).value;
-  const sel = q(`[data-kind="${kind}"] input[name="sc"]:checked`), ids = new Set(sel.map(x => x.value)), accs = q('input[name="rp-acc"]:checked').map(x => x.value);
-  return {kind, cats: sel.filter(x => !ids.has(x.dataset.up)).map(x => x.value), accs: accs.length === S.meta.accounts.length ? [] : accs, blocks: q('input[name="rp-b"]:checked').map(x => x.value)};
+  const q = s => [...$("#sheet").querySelectorAll(s)], kind = (q('input[name="rp-kind"]:checked')[0] || {value: "dep"}).value, one = n => (q(`input[name="${n}"]:checked`)[0] || {value: ""}).value;
+  const cats = q(`[data-kind="${kind}"] input[name="rp-c"]:checked`).flatMap(x => { const s = q('input[name="rp-s"]:checked').filter(y => topOf(y.value) === x.value); return s.length ? s.map(y => y.value) : [x.value]; });
+  const accs = q('input[name="rp-acc"]:checked').map(x => x.value);
+  return {kind, cats, per: one("rp-per") || "month", icon: one("rp-ic"), accs: accs.length === S.meta.accounts.length ? [] : accs, blocks: q('input[name="rp-b"]:checked').map(x => x.value)};
 }
 function repSum() {
-  const g = repRead(), c = $("#rp-cats-l"), a = $("#rp-accs-l");
-  c.textContent = repCatLabel(g.cats); if (a) a.textContent = repAccLabel(g.accs);
-  $("#sheet").querySelectorAll("[data-kind]").forEach(x => x.hidden = x.dataset.kind !== g.kind); $("#rp-dates").hidden = $("#rp-per").value !== "custom";
+  const g = repRead(), q = s => $("#sheet").querySelectorAll(s), tops = new Set(g.cats.map(topOf));
+  q("[data-kind]").forEach(x => x.hidden = x.dataset.kind !== g.kind); q(".rp-subs").forEach(x => x.hidden = !tops.has(x.dataset.top));
+  $("#rp-all").hidden = g.cats.length > 0; $("#rp-dates").hidden = g.per !== "custom";
+  if (!repEd.name) $("#rp-name").value = repAutoName(g.kind, g.cats);
 }
-document.addEventListener("change", e => { if (e.target.closest && e.target.closest("#rp-form")) setTimeout(() => { if ($("#rp-form")) repSum(); }, 0); }); /* après statCatTick, qui coche ou décoche les sous-catégories */
+document.addEventListener("change", e => {
+  const t = e.target; if (!t.closest || !t.closest("#rp-form")) return;
+  if (t.name === "rp-ic") repEd.icon = true;
+  if (t.name === "rp-c" && !t.checked) $("#sheet").querySelectorAll('input[name="rp-s"]').forEach(x => { if (topOf(x.value) === t.value) x.checked = false; });
+  repSum();
+});
+document.addEventListener("input", e => { if (e.target.id === "rp-name") repEd.name = !!e.target.value.trim(); });
+function repTabIn() { const b = $('#view .rp-tabs [aria-pressed="true"]'); if (b) b.scrollIntoView({block: "nearest", inline: "center"}); }
 function repDelete(r) {
   confirmSheet(Lf("Supprimer le rapport « {n} » ? Vos opérations ne changent pas.", {n: r.name}), L("Supprimer"), () => {
     const snap = clone(S); S.meta.reports = REPORTS().filter(x => x.id !== r.id); touch("meta"); render();
@@ -135,8 +164,10 @@ function repDelete(r) {
 }
 function repAction(a, el) {
   if (a === "rep-new") return openRepEdit(null);
+  if (a === "rep-m") { const m = el.dataset.m; repM = m === repM ? "" : m; render(); announce(repM ? monthName(repM) : repPerLabel(repCur())); return; }
+  if (a === "rep-more") { const g = el.closest(".rp-grid"); g.querySelectorAll("[data-more]").forEach(x => x.hidden = false); el.remove(); const f = g.querySelector("[data-more] input"); if (f) f.focus({preventScroll: true}); return; }
   const r = REPORTS().find(x => x.id === el.dataset.id); if (!r) return;
-  if (a === "rep-open") { P.rep = r.id; savePrefs(); catAll = false; render(); const b = $('#view .rp-chips [aria-pressed="true"]'); if (b) b.scrollIntoView({block: "nearest", inline: "center"}); return; }
+  if (a === "rep-open") { P.rep = r.id; repM = ""; savePrefs(); catAll = false; render(); repTabIn(); return; }
   if (a === "rep-edit") return openRepEdit(r);
   if (a === "rep-del") return repDelete(r);
 }
