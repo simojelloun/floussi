@@ -308,7 +308,8 @@ function catEvolution(id, kind, F) {
   const l3 = vals.slice(-3).reduce((a, b) => a + b, 0), p3 = vals.slice(-6, -3).reduce((a, b) => a + b, 0), tr = p3 ? Math.round((l3 - p3) / p3 * 100) : null;
   const short = m => new Intl.DateTimeFormat(LOCALE, {month: "narrow"}).format(new Date(+m.slice(0, 4), +m.slice(5) - 1, 1));
   const lab = i => cap1(monthName(ms[i])) + " : " + fmt(vals[i], dc);
-  const svg = `<svg class="chart ce" viewBox="0 0 340 ${H + 34}" aria-hidden="true"><defs><linearGradient id="gCe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,${col} 82%,#fff)"/><stop offset="1" style="stop-color:${col}"/></linearGradient></defs>
+  const rd = rdOn("ce", {n: 12, x: i => X0 + (i + .5) * gw, band: gw, at: i => ({t: cap1(monthName(ms[i])), r: [{v: fmt(vals[i], dc), c: col}]}), show: (i, el) => ceShow(el.querySelectorAll(".ceb")[i])});
+  const svg = `<svg class="chart ce"${rd} viewBox="0 0 340 ${H + 34}" aria-hidden="true"><defs><linearGradient id="gCe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,${col} 82%,#fff)"/><stop offset="1" style="stop-color:${col}"/></linearGradient></defs>
     ${[0, .5, 1].map(k => `<line class="grid" x1="${X0}" x2="${X0 + W}" y1="${y(max * k)}" y2="${y(max * k)}"/><text x="${X0 - 5}" y="${y(max * k) + 3}" text-anchor="end">${compact(max * k)}</text>`).join("")}
     ${vals.map((v, i) => { const gx = X0 + i * gw; return `<g class="ceb${inR(ms[i]) ? " in" : ""}" data-l="${esc(lab(i))}"><rect x="${gx}" y="${Y0 - 8}" width="${gw}" height="${H + 30}" fill="transparent"/><path class="bar" style="--i:${i}" d="${barPath(gx + (gw - bw) / 2, y(v), bw, v / max * H)}" fill="url(#gCe)"/>${i === hiI ? `<text class="ce-hi" x="${(gx + gw / 2).toFixed(1)}" y="${(y(v) - 4).toFixed(1)}" text-anchor="middle">${compact(v)}</text>` : ""}<text x="${(gx + gw / 2).toFixed(1)}" y="${Y0 + H + 16}" text-anchor="middle">${esc(short(ms[i]))}</text></g>`; }).join("")}
     <line class="avg" x1="${X0}" x2="${X0 + W}" y1="${y(avg).toFixed(1)}" y2="${y(avg).toFixed(1)}"/>
@@ -317,9 +318,9 @@ function catEvolution(id, kind, F) {
     <div class="card ce-card"><p class="sr">${ms.map((m, i) => lab(i)).join(". ")}.</p><div class="cap ce-cap" aria-hidden="true"><span id="ce-l">${esc(cap1(monthName(ms[11])))}</span><b class="num" id="ce-v">${fmt(vals[11], dc)}</b></div>${svg}
     <dl class="kv"><div><dt><span class="avg-k" aria-hidden="true"></span>${L("Moyenne par mois")}</dt><dd>${fmt(avg, dc)}</dd></div><div><dt>${L("Mois le plus élevé")}</dt><dd>${esc(cap1(monthName(ms[hiI])))} · ${fmt(vals[hiI], dc)}</dd></div>
     ${tr != null ? `<div><dt>${L("3 derniers mois, par rapport aux 3 d'avant")}</dt><dd><span class="pct ${(tr > 0) === (kind === "dep") ? "bad" : tr ? "good" : ""}">${tr > 0 ? "▲" : tr < 0 ? "▼" : "="} ${Math.abs(tr)} %</span></dd></div>` : ""}</dl>
-    <small class="hint">${L("Les mois de la période choisie sont en couleur pleine. Touchez une barre pour lire son montant.")}</small></div>`;
+    <small class="hint">${L("Les mois de la période choisie sont en couleur pleine. Glissez le doigt sur les barres pour lire les montants.")}</small></div>`;
 }
-document.addEventListener("pointerover", e => { const g = e.target.closest && e.target.closest(".ce .ceb"); if (!g) return; const [l, v] = g.dataset.l.split(" : "); const a = document.getElementById("ce-l"), b = document.getElementById("ce-v"); if (a) { a.textContent = l; b.textContent = v; } g.parentNode.querySelectorAll(".ceb.on").forEach(x => x.classList.remove("on")); g.classList.add("on"); });
+function ceShow(g) { const [l, v] = g.dataset.l.split(" : "); const a = document.getElementById("ce-l"), b = document.getElementById("ce-v"); if (a) { a.textContent = l; b.textContent = v; } g.parentNode.querySelectorAll(".ceb.on").forEach(x => x.classList.remove("on")); g.classList.add("on"); }
 /* bilan de l'année */
 function vBilanYear(F, dc) {
   const yr = bilY, cy = +today().slice(0, 4), isCur = yr === cy, from = yr + "-01-01", to = yr + "-12-31", end = isCur ? today() : to;
@@ -333,7 +334,8 @@ function vBilanYear(F, dc) {
   const first = data.findIndex(d => d.rev || d.dep), skip = first > 0 ? first : 0; /* on ne montre pas les mois d'avant le début du suivi */
   const data0 = data.slice(); ms.splice(0, skip); data = data.slice(skip);
   const max = niceMax(Math.max(1, ...data.map(d => Math.max(d.rev, d.dep)))), X0 = 36, W = 300, Y0 = 12, H = 110, gw = W / 12, bw = Math.max(4, Math.min(10, gw / 2 - 2)), y = v => Y0 + H - v / max * H;
-  const svg = `<svg class="chart" viewBox="0 0 340 ${H + 34}" aria-hidden="true"><defs><linearGradient id="gRevY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--s1) 82%,#fff)"/><stop offset="1" style="stop-color:var(--s1)"/></linearGradient><linearGradient id="gDepY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--s2) 82%,#fff)"/><stop offset="1" style="stop-color:var(--s2)"/></linearGradient></defs>
+  const rd = rdOn("bilan", {n: ms.length, x: i => X0 + (skip + i + .5) * gw, band: gw, at: i => ({t: cap1(monthName(ms[i])), r: rdFlows(data[i], dc)})});
+  const svg = `<svg class="chart"${rd} viewBox="0 0 340 ${H + 34}" aria-hidden="true"><defs><linearGradient id="gRevY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--s1) 82%,#fff)"/><stop offset="1" style="stop-color:var(--s1)"/></linearGradient><linearGradient id="gDepY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--s2) 82%,#fff)"/><stop offset="1" style="stop-color:var(--s2)"/></linearGradient></defs>
     ${[0, .5, 1].map(k => `<line class="grid" x1="${X0}" x2="${X0 + W}" y1="${y(max * k)}" y2="${y(max * k)}"/><text x="${X0 - 5}" y="${y(max * k) + 3}" text-anchor="end">${compact(max * k)}</text>`).join("")}
     ${[...Array(12)].map((_, i) => { const d = i >= skip ? data0[i] : null, gx = X0 + i * gw, lb = new Intl.DateTimeFormat(LOCALE, {month: "narrow"}).format(new Date(yr, i, 1)); return (d ? `<path class="bar" style="--i:${i}" d="${barPath(gx + gw / 2 - bw - 1, y(d.rev), bw, d.rev / max * H)}" fill="url(#gRevY)"/><path class="bar" style="--i:${i}" d="${barPath(gx + gw / 2 + 1, y(d.dep), bw, d.dep / max * H)}" fill="url(#gDepY)"/>` : "") + `<text x="${(gx + gw / 2).toFixed(1)}" y="${Y0 + H + 16}" text-anchor="middle">${esc(lb)}</text>`; }).join("")}</svg>`;
   const sav = data.map((d, i) => ({m: ms[i], s: d.rev - d.dep, d: d.dep}));
@@ -546,7 +548,7 @@ function fisSave(F, f, dc, rate) {
   const net = f.rev - f.dep, end = range.to.slice(0, 7); let ms = []; for (let i = 5; i >= 0; i--) ms.push(shiftMonth(end, -i));
   const data = ms.map(m => monthFlows(m, F)), max = Math.max(1, ...data.map(d => Math.max(d.rev, d.dep))), h = v => Math.round(v / max * 100);
   return `<section class="card fis-save" aria-labelledby="fis-save-t"><div class="fis-sh"><div><small id="fis-save-t">${L("Épargné sur la période")}</small><b class="num ${net < 0 ? "neg" : ""}">${net < 0 ? "−" : "+"}${fmt(Math.abs(net), dc)}</b></div>${rate !== null ? `<span class="fis-rate">${rate} %${L(" des revenus")}</span>` : ""}</div>
-    <div class="fis-bars" aria-hidden="true">${data.map((d, i) => `<div><span><i class="r" style="height:${h(d.rev)}%"></i><i class="d" style="height:${h(d.dep)}%"></i></span><small>${esc(monthName(ms[i], true).replace(".", ""))}</small></div>`).join("")}</div>
+    <div class="fis-bars"${rdOn("fis", {at: i => ({t: cap1(monthName(ms[i])), r: rdFlows(data[i], dc, "var(--accent)", "var(--rule)")})})} aria-hidden="true">${data.map((d, i) => `<div><span><i class="r" style="height:${h(d.rev)}%"></i><i class="d" style="height:${h(d.dep)}%"></i></span><small>${esc(monthName(ms[i], true).replace(".", ""))}</small></div>`).join("")}</div>
     <div class="fis-tot"><button type="button" class="tb" ${kindAt("rev")}><i class="r" aria-hidden="true"></i>${L("Revenus")} <b class="num">${fmt(f.rev, dc)}</b></button><button type="button" class="tb" ${kindAt("dep")}><i class="d" aria-hidden="true"></i>${L("Dépenses")} <b class="num">${fmt(f.dep, dc)}</b></button></div></section>`;
 }
 
@@ -570,10 +572,10 @@ function statCarousel(F, f, dc, first) {
   const evo = pc === null ? "" : `<span class="evo ${pc > 0 ? "neg" : "pos"}">${pc === 0 ? "=" : (pc > 0 ? "▲ " : "▼ ") + Math.abs(pc) + " %"}<span class="sr"> ${L("par rapport à la même date de la période précédente")}</span></span>`;
   const rythme = head(L("Rythme des dépenses"), evo) + `<p class="car-big num">${fmt(a1, dc)}</p>
     <p class="sr">${L("Dépenses cumulées")} : ${say(a1, dc)}. ${L("Période précédente, à la même date")} : ${say(same, dc)}.</p>
-    <svg class="chart" viewBox="0 0 340 ${H + 24}" aria-hidden="true">${[0, .5, 1].map(k => `<line class="grid" x1="${X0}" x2="${X0 + W}" y1="${py(mx * k)}" y2="${py(mx * k)}"/><text x="${X0 - 5}" y="${py(mx * k) + 3}" text-anchor="end">${compact(mx * k)}</text>`).join("")}
+    <svg class="chart"${rdOn("rythme", {n: len, x: px, at: i => ({t: dm(addDays(range.from, i)), r: rdCumul(cur, prv, i, py, dc)})})} viewBox="0 0 340 ${H + 24}" aria-hidden="true">${[0, .5, 1].map(k => `<line class="grid" x1="${X0}" x2="${X0 + W}" y1="${py(mx * k)}" y2="${py(mx * k)}"/><text x="${X0 - 5}" y="${py(mx * k) + 3}" text-anchor="end">${compact(mx * k)}</text>`).join("")}
       <path d="${line(prv)}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4"/>${cur.length ? `<path class="line" pathLength="1" d="${line(cur)}" fill="none" stroke="var(--s2)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${px(cur.length - 1).toFixed(1)}" cy="${py(a1).toFixed(1)}" r="3.5" fill="var(--s2)"/>` : ""}
       <text x="${X0}" y="${Y0 + H + 16}">${dm(range.from).slice(0, 5)}</text><text x="${X0 + W}" y="${Y0 + H + 16}" text-anchor="end">${dm(range.to).slice(0, 5)}</text></svg>
-    <div class="legend" aria-hidden="true"><span><i style="background:var(--s2)"></i>${L("Cette période")}</span><span><i style="background:var(--muted)"></i>${L("Période précédente")}</span></div>`;
+    <div class="legend" aria-hidden="true"><span><i style="background:var(--s2)"></i>${L("Cette période")}</span><span><i style="background:var(--muted)"></i>${L("Période précédente")}</span></div>${isBig() ? "" : `<small class="hint" aria-hidden="true">${L("Gardez le doigt appuyé sur la courbe, puis glissez pour lire les montants.")}</small>`}`;
   /* 3. principales catégories de dépenses, en une barre */
   const sp = Object.entries(f.byTop.dep).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), tot = sp.reduce((z, x) => z + x[1], 0) || 1;
   const segs = sp.slice(0, 4).map(([c, x]) => ({c, x, col: cat(c)?.color || "var(--s1)", n: catName(c)})), rest = sp.slice(4).reduce((z, x) => z + x[1], 0);
@@ -584,7 +586,7 @@ function statCarousel(F, f, dc, first) {
   const wd = Array(7).fill(0); deps.forEach(t => { const [y, m, d] = t.date.split("-").map(Number); wd[(new Date(y, m - 1, d).getDay() + 6) % 7] += v(t); }); for (let i = 0; i < 7; i++) wd[i] = Math.max(0, wd[i]);
   const wsum = wd.reduce((z, x) => z + x, 0), wmax = Math.max(...wd, 1), wtop = wd.indexOf(Math.max(...wd));
   const wn = [...Array(7)].map((_, i) => new Intl.DateTimeFormat(LOCALE, {weekday: "short"}).format(new Date(2024, 0, 1 + i)).replace(".", "")), wl = [...Array(7)].map((_, i) => new Intl.DateTimeFormat(LOCALE, {weekday: "long"}).format(new Date(2024, 0, 1 + i)));
-  const week = head(L("Jours de la semaine")) + (wsum ? `<p class="sr">${wl.map((n, i) => n + " : " + say(wd[i], dc)).join(". ")}</p><div class="wk car-wk" aria-hidden="true">${wd.map((x, i) => `<div class="wkc${i === wtop ? " top" : ""}"><span class="num">${x ? Math.round(x / wsum * 100) + "%" : ""}</span><div class="wkb"><i style="height:${Math.max(3, x / wmax * 100)}%;--i:${i}"></i></div><small>${esc(wn[i])}</small></div>`).join("")}</div>
+  const week = head(L("Jours de la semaine")) + (wsum ? `<p class="sr">${wl.map((n, i) => n + " : " + say(wd[i], dc)).join(". ")}</p><div class="wk car-wk"${rdOn("wk1", {at: i => ({t: cap1(wl[i]), r: [{v: fmt(wd[i], dc), c: "var(--s2)"}]})})} aria-hidden="true">${wd.map((x, i) => `<div class="wkc${i === wtop ? " top" : ""}"><span class="num">${x ? Math.round(x / wsum * 100) + "%" : ""}</span><div class="wkb"><i style="height:${Math.max(3, x / wmax * 100)}%;--i:${i}"></i></div><small>${esc(wn[i])}</small></div>`).join("")}</div>
     <small class="hint">${L("Jour le plus dépensier :")} <b>${esc(wl[wtop])}</b></small>` : none);
   const S_ = [[L("Résumé"), first], [L("Rythme des dépenses"), `<section class="card car-card">${rythme}</section>`], [L("Principales catégories"), `<section class="card car-card">${cats}</section>`], [L("Jours de la semaine"), `<section class="card car-card">${week}</section>`]];
   /* grand écran : pas de carrousel, les graphiques sont tous visibles, l'un sous l'autre (les catégories y sont déjà dans l'autre colonne) */
@@ -909,7 +911,7 @@ function insights(F, f, dc) {
       <small class="hint">${dm(pFrom)} – ${dm(pTo)}</small></div>
     <!--s:chg-->${changesBlock(f, pf, dc)}
     <!--s:wk--><h2 class="sec-h">${L("Dépenses par jour de la semaine")}</h2>
-    <div class="card">${f.dep ? `<p class="sr">${wlong.map((n, i) => n + " : " + say(wd[i], dc)).join(". ")}</p><div class="wk" aria-hidden="true">${wd.map((x, i) => `<div class="wkc${i === wtop ? " top" : ""}"><span class="num">${x ? Math.round(x / f.dep * 100) + "%" : ""}</span><div class="wkb"><i style="height:${Math.max(3, x / wmax * 100)}%;--i:${i}"></i></div><small>${esc(wnames[i])}</small></div>`).join("")}</div>
+    <div class="card">${f.dep ? `<p class="sr">${wlong.map((n, i) => n + " : " + say(wd[i], dc)).join(". ")}</p><div class="wk"${rdOn("wk2", {at: i => ({t: cap1(wlong[i]), r: [{v: fmt(wd[i], dc), c: "var(--s2)"}]})})} aria-hidden="true">${wd.map((x, i) => `<div class="wkc${i === wtop ? " top" : ""}"><span class="num">${x ? Math.round(x / f.dep * 100) + "%" : ""}</span><div class="wkb"><i style="height:${Math.max(3, x / wmax * 100)}%;--i:${i}"></i></div><small>${esc(wnames[i])}</small></div>`).join("")}</div>
       <small class="hint">${L("Jour le plus dépensier :")} <b>${esc(wlong[wtop])}</b></small>` : `<p class="empty">${L("Aucune dépense")}</p>`}</div>
     ${accRows.length > 1 ? `<!--s:acc--><h2 class="sec-h">${L("Dépenses par compte")}</h2><div class="card"><ul class="rows">${accRows.map(([id, x]) => { const a = acc(id); return `<li><div class="rank" style="--cc:${esc(a.color || "var(--s1)")}">${accChip(a)}<span>${esc(a.name)} <small class="num">${Math.round(x / f.dep * 100)} %</small></span><span class="amt">${fmt(x, dc)}</span><span class="track"><i style="width:${Math.max(2, x / amax * 100)}%"></i></span></div></li>`; }).join("")}</ul></div>` : ""}
     ${top.length ? `<!--s:top--><h2 class="sec-h">${L("Les 5 plus grosses dépenses")}</h2><div class="card"><ul class="rows">${top.map(x => bigRow(x, dc)).join("")}</ul></div>` : ""}` + insights2(F, f, dc);
@@ -927,7 +929,7 @@ function insights2(F, f, dc) {
   for (let i = 0; i < n; i++) { const d = addD(range.from, i); a2 += perPrev[addD(pFrom, i)] || 0; prv.push(a2); if (d <= end) { a1 += perDay[d] || 0; cur.push(a1); } }
   const cmax = niceMax(Math.max(a1, a2, 1)), X0 = 40, W = 290, Y0 = 8, H = fsH("cumul", 100), px = i => n === 1 ? X0 + W / 2 : X0 + i / (n - 1) * W, py = y => Y0 + H - y / cmax * H;
   const line = arr => arr.map((y, i) => (i ? "L" : "M") + px(i).toFixed(1) + " " + py(y).toFixed(1)).join(" ");
-  const cumul = `<svg class="chart" viewBox="0 0 340 ${H + 28}" aria-hidden="true">${[0, .5, 1].map(k => `<line class="grid" x1="${X0}" x2="${X0 + W}" y1="${py(cmax * k)}" y2="${py(cmax * k)}"/><text x="${X0 - 5}" y="${py(cmax * k) + 3}" text-anchor="end">${compact(cmax * k)}</text>`).join("")}
+  const cumul = `<svg class="chart"${rdOn("cumul", {n, x: px, at: i => ({t: dm(addD(range.from, i)), r: rdCumul(cur, prv, i, py, dc)})})} viewBox="0 0 340 ${H + 28}" aria-hidden="true">${[0, .5, 1].map(k => `<line class="grid" x1="${X0}" x2="${X0 + W}" y1="${py(cmax * k)}" y2="${py(cmax * k)}"/><text x="${X0 - 5}" y="${py(cmax * k) + 3}" text-anchor="end">${compact(cmax * k)}</text>`).join("")}
     <path d="${line(prv)}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4"/><path class="line" pathLength="1" d="${line(cur)}" fill="none" stroke="var(--s2)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
     <text x="${X0}" y="${Y0 + H + 16}">${dm(range.from).slice(0, 5)}</text><text x="${X0 + W}" y="${Y0 + H + 16}" text-anchor="end">${dm(range.to).slice(0, 5)}</text></svg>`;
   // calendrier du dernier mois de la période
@@ -1197,7 +1199,8 @@ function savingsChart(F, title) {
   const done = nowI > 0 ? ser.slice(0, -1) : ser, avg = Math.round(done.reduce((a, p) => a + p.v, 0) / done.length), best = done.reduce((a, p) => p.v > a.v ? p : a), worst = done.reduce((a, p) => p.v < a.v ? p : a), loss = done.filter(p => p.v < 0).length;
   const side = (k, col) => `<g clip-path="url(#sv-${k})"><polygon class="area" points="${x(0).toFixed(1)},${z.toFixed(1)} ${all.join(" ")} ${x(n - 1).toFixed(1)},${z.toFixed(1)}" fill="${col}" fill-opacity=".17"/>${full.length > 1 ? `<path class="line" pathLength="1" d="M${full.join(" L")}" fill="none" stroke="${col}" stroke-linejoin="round" stroke-linecap="round"/>` : ""}${nowI > 0 ? `<path class="sv-now" d="M${all[n - 2]} L${all[n - 1]}" fill="none" stroke="${col}"/>` : ""}</g>`;
   const ticks = [hi, 0, lo].filter((v, i, a) => a.indexOf(v) === i && (v === 0 || Math.abs(y(v) - z) > 11));
-  const svg = `<svg class="chart sv" viewBox="0 0 340 ${H + 42}" aria-hidden="true"><defs><clipPath id="sv-up"><rect x="0" y="0" width="340" height="${z.toFixed(1)}"/></clipPath><clipPath id="sv-dn"><rect x="0" y="${z.toFixed(1)}" width="340" height="${(H + 42 - z).toFixed(1)}"/></clipPath></defs>
+  const rd = rdOn("save", {n, x, at: i => ({t: cap1(monthName(ser[i].m)), r: [{n: ser[i].v < 0 ? L("Pertes") : L("Économies"), v: (ser[i].v < 0 ? "−" : "+") + fmt(Math.abs(ser[i].v), dc), c: ser[i].v < 0 ? "var(--neg)" : "var(--pos)", y: y(ser[i].v)}]}), show: (i, el) => savShow(el.querySelectorAll(".svm")[i])});
+  const svg = `<svg class="chart sv"${rd} viewBox="0 0 340 ${H + 42}" aria-hidden="true"><defs><clipPath id="sv-up"><rect x="0" y="0" width="340" height="${z.toFixed(1)}"/></clipPath><clipPath id="sv-dn"><rect x="0" y="${z.toFixed(1)}" width="340" height="${(H + 42 - z).toFixed(1)}"/></clipPath></defs>
     ${ticks.map(v => `<line class="${v ? "grid" : "sv-0"}" x1="${X0}" x2="${X0 + W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text x="${X0 - 5}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end">${compact(v)}</text>`).join("")}
     ${side("up", "var(--pos)")}${side("dn", "var(--neg)")}
     ${ser.map((p, i) => { const ext = p === best || p === worst && worst !== best, below = p === worst && p !== best; return `<g class="svm ${p.v < 0 ? "lo" : "hi"}${i === n - 1 ? " on" : ""}" data-act="sav-m" data-i="${i}"><rect x="${(X0 + i * gw).toFixed(1)}" y="0" width="${gw.toFixed(1)}" height="${H + 42}" fill="transparent"/><circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3.2"/>${ext ? `<text class="sv-x" x="${x(i).toFixed(1)}" y="${(y(p.v) + (below ? 14 : -7)).toFixed(1)}" text-anchor="middle">${compact(p.v)}</text>` : ""}<text x="${x(i).toFixed(1)}" y="${Y0 + H + 24}" text-anchor="middle">${monthName(p.m, true)}</text></g>`; }).join("")}
@@ -1206,14 +1209,13 @@ function savingsChart(F, title) {
   return `<p class="sr">${ser.map(p => `${cap1(monthName(p.m))} : ${p.v < 0 ? L("Pertes") : L("Économies")} ${say(Math.abs(p.v), dc)}`).join(". ")}.</p>
     <div class="cap" id="sav-cap" aria-hidden="true">${savLab(ser[n - 1], dc)}</div>${zoomWrap(svg, "save", title)}
     <dl class="kv sv-kv"><div><dt>${L("Moyenne par mois")}</dt><dd class="${avg < 0 ? "neg" : "pos"}">${avg < 0 ? "−" : "+"}${fmt(Math.abs(avg), dc)}</dd></div><div><dt>${L("Meilleur mois")}</dt><dd>${esc(cap1(monthName(best.m)))}</dd></div><div><dt>${L("Mois à perte")}</dt><dd><bdi dir="auto">${Lf("{n} sur {t}", {n: loss, t: done.length})}</bdi></dd></div></dl>
-    <small class="hint">${L("Revenus moins dépenses, sur 12 mois au plus. Touchez un mois pour lire son montant.")}${nowI > 0 ? L(" Le mois en cours est en pointillé et ne compte pas dans la moyenne.") : ""}</small>`;
+    <small class="hint">${L("Revenus moins dépenses, sur 12 mois au plus. Glissez le doigt sur la courbe pour lire chaque mois.")}${nowI > 0 ? L(" Le mois en cours est en pointillé et ne compte pas dans la moyenne.") : ""}</small>`;
 }
 let sav = null;
 function savShow(g) {
   const p = sav && sav.ser[+g.dataset.i], c = document.getElementById("sav-cap"); if (!p || !c) return;
   c.innerHTML = savLab(p, sav.dc); g.parentNode.querySelectorAll(".svm.on").forEach(x => x.classList.remove("on")); g.classList.add("on");
 }
-document.addEventListener("pointerover", e => { const g = e.target.closest && e.target.closest(".svm"); if (g) savShow(g); });
 /* nw : patrimoine net. Prêter ou emprunter ne change pas ce que l'on possède (l'argent sorti devient une créance, l'argent reçu une dette) :
    le patrimoine net, c'est donc le solde des comptes sans les mouvements de prêts, ce qui revient à ajouter ce qu'on vous doit et retirer ce que vous devez. */
 function balanceSeries(F, nw, rg = range) {
@@ -1243,7 +1245,7 @@ function balanceChart(F, o = {}) {
   return modeSeg + `<h2 class="sr">${T}</h2>
   <p class="sr">${L("Du ")}${longDate(ser[0].d)}${L(" au ")}${longDate(e.d)}${L(" : solde de départ ")}${say(ser.start, dc)}${L(", solde final ")}${say(e.v, dc)}${L(", soit une variation de ")}${diff < 0 ? L("moins") : L("plus")} ${say(Math.abs(diff), dc)}${L(". Le plus bas : ")}${say(minP.v, dc)}${L(" le ")}${longDate(minP.d)}${L(". Le plus haut : ")}${say(maxP.v, dc)}${L(" le ")}${longDate(maxP.d)}.</p>
   <div id="bal-cap" class="cap" aria-live="polite"><span>${atL}${dm(e.d)}</span><b class="num">${fmt(e.v, dc)}</b></div>
-  ${zoomWrap(`<svg class="chart" id="bal" viewBox="0 0 340 ${H + 36}" aria-hidden="true">
+  ${zoomWrap(`<svg class="chart" id="bal"${rdOn("bal", {n, x, own: 1, at: i => ({t: dm(ser[i].d), r: [{n: nw ? L("Patrimoine net") : L("Solde"), v: fmt(ser[i].v, dc), c: "var(--s1)"}]}), show: balShow})} viewBox="0 0 340 ${H + 36}" aria-hidden="true">
     ${[0, .5, 1].map(k => { const v = lo + (hi - lo) * k; return `<line class="grid" x1="${X0}" x2="${X0 + W}" y1="${y(v)}" y2="${y(v)}"/><text x="${X0 - 5}" y="${y(v) + 3}" text-anchor="end">${compact(v)}</text>`; }).join("")}
     ${lo < 0 && hi > 0 ? `<line x1="${X0}" x2="${X0 + W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)" stroke-dasharray="3 3"/>` : ""}
     <defs><linearGradient id="gBal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--s1);stop-opacity:.32"/><stop offset="1" style="stop-color:var(--s1);stop-opacity:0"/></linearGradient></defs>
@@ -1256,7 +1258,7 @@ function balanceChart(F, o = {}) {
   </svg>`, fk, T)}
   ${nw ? `<dl class="kv nw-kv"><div><dt>${L("Comptes")}</dt><dd>${fmt(e.v - sumBase(lentM, dc) + sumBase(borM, dc), dc)}</dd></div><div><dt>${L("On vous doit")}</dt><dd class="pos">+${fmt(sumBase(lentM, dc), dc)}</dd></div><div><dt>${L("Vous devez")}</dt><dd class="neg">−${fmt(sumBase(borM, dc), dc)}</dd></div></dl>` : ""}
   <div class="f inline"><span id="bal-date-lab">${nw ? L("Lire le patrimoine au") : L("Lire le solde au")}</span>${dateInput("bal-date", e.d, {min: ser[0].d, max: e.d})}</div>
-  <small class="hint" aria-hidden="true">${L("Variation sur la période : ")}<b class="num">${diff < 0 ? "−" : "+"}${fmt(Math.abs(diff), dc)}${ser.start ? ` (${diff < 0 ? "−" : "+"}${Math.abs(Math.round(diff / Math.abs(ser.start) * 1000) / 10).toString().replace(".", DEC)} %)` : ""}</b>${nw ? L(". Le patrimoine net ajoute aux comptes l'argent qu'on vous doit et retire celui que vous devez.") : L(". Touchez la courbe pour lire le solde à une date, pincez pour zoomer.")}</small>`;
+  <small class="hint" aria-hidden="true">${L("Variation sur la période : ")}<b class="num">${diff < 0 ? "−" : "+"}${fmt(Math.abs(diff), dc)}${ser.start ? ` (${diff < 0 ? "−" : "+"}${Math.abs(Math.round(diff / Math.abs(ser.start) * 1000) / 10).toString().replace(".", DEC)} %)` : ""}</b>${nw ? L(". Le patrimoine net ajoute aux comptes l'argent qu'on vous doit et retire celui que vous devez.") : L(". Glissez le doigt sur la courbe pour lire le solde à chaque date, pincez pour zoomer.")}</small>`;
 }
 function balShow(i) {
   if (!bal) return; const n = bal.ser.length, p = bal.ser[i];
@@ -1264,11 +1266,6 @@ function balShow(i) {
   const l = document.getElementById("bal-x"), d = document.getElementById("bal-dot"); if (!l) return;
   l.setAttribute("x1", px); l.setAttribute("x2", px); l.setAttribute("visibility", "visible"); d.setAttribute("cx", px); d.setAttribute("cy", py);
   document.getElementById("bal-cap").innerHTML = `<span>${bal.at || L("Solde au ")}${dm(p.d)}</span><b class="num">${fmt(p.v, bal.cur)}</b>`;
-}
-function balHover(e) {
-  if (!bal) return; const svg = document.getElementById("bal"); if (!svg) return;
-  const r = svg.getBoundingClientRect(), vx = (e.clientX - r.left) / r.width * 340, n = bal.ser.length;
-  balShow(Math.max(0, Math.min(n - 1, Math.round((vx - bal.X0) / bal.W * (n - 1)))));
 }
 /* teinte éclaircie (k > 0) ou assombrie (k < 0) d'une couleur, pour les faces du camembert */
 const pieTone = (c, k) => `color-mix(in srgb,${c} ${Math.round((1 - Math.abs(k)) * 100)}%,${k >= 0 ? "#fff" : "#05040f"})`;
@@ -1336,7 +1333,8 @@ function vStats() {
   const data = ms.map(m => flowsBetween(m + "-01" < range.from ? range.from : m + "-01", lastDay(m) > range.to ? range.to : lastDay(m), F));
   const max = niceMax(Math.max(...data.map(d => Math.max(d.rev, d.dep)))), X0 = 36, W = 300, Y0 = 12, H = fsH("months", 120), gw = W / ms.length, bw = Math.max(4, Math.min(14, gw / 2 - 3));
   const y = v => Y0 + H - v / max * H;
-  const svg = `<svg class="chart" viewBox="0 0 340 ${H + 38}" aria-hidden="true"><defs><linearGradient id="gRev" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--s1) 82%,#fff)"/><stop offset="1" style="stop-color:var(--s1)"/></linearGradient><linearGradient id="gDep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--s2) 82%,#fff)"/><stop offset="1" style="stop-color:var(--s2)"/></linearGradient></defs>
+  const rd = rdOn("months", {n: ms.length, x: i => X0 + (i + .5) * gw, band: gw, at: i => ({t: cap1(monthName(ms[i])), r: rdFlows(data[i], dc)})});
+  const svg = `<svg class="chart"${rd} viewBox="0 0 340 ${H + 38}" aria-hidden="true"><defs><linearGradient id="gRev" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--s1) 82%,#fff)"/><stop offset="1" style="stop-color:var(--s1)"/></linearGradient><linearGradient id="gDep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--s2) 82%,#fff)"/><stop offset="1" style="stop-color:var(--s2)"/></linearGradient></defs>
     ${[0, .5, 1].map(k => `<line class="grid" x1="${X0}" x2="${X0 + W}" y1="${y(max * k)}" y2="${y(max * k)}"/><text x="${X0 - 5}" y="${y(max * k) + 3}" text-anchor="end">${compact(max * k)}</text>`).join("")}
     ${data.map((d, i) => { const gx = X0 + i * gw; return `<g class="m" data-act="pick-month" data-m="${ms[i]}"><rect x="${gx}" y="${Y0 - 6}" width="${gw}" height="${H + 26}" fill="transparent"/><path d="${barPath(gx + gw / 2 - bw - 1, y(d.rev), bw, d.rev / max * H)}" fill="url(#gRev)" class="bar" style="--i:${i}"/><path d="${barPath(gx + gw / 2 + 1, y(d.dep), bw, d.dep / max * H)}" fill="url(#gDep)" class="bar" style="--i:${i}"/><text x="${gx + gw / 2}" y="${Y0 + H + 14}" text-anchor="middle">${monthName(ms[i], true)}</text></g>`; }).join("")}
   </svg>`;
@@ -1356,7 +1354,7 @@ function vStats() {
   else if (statView === "more") body = anaView(F, f, dc);
   else body = `<h2 class="sr">${L("Revenus et dépenses par mois")}</h2><div class="card fsw" ${fsA("months", L("Revenus et dépenses par mois"))}><div class="legend" aria-hidden="true"><span><i style="background:var(--s1)"></i>${L("Revenus")}</span><span><i style="background:var(--s2)"></i>${L("Dépenses")}</span></div>${zoomWrap(svg, "months", L("Revenus et dépenses par mois"))}
       <details class="tbl-more"${fsKey === "months" ? " open" : ""}><summary>${L("Voir le détail en tableau")}</summary><table class="mini"><caption class="sr">${L("Revenus, dépenses et solde par mois, en ")}${esc(word)}</caption><thead><tr><th scope="col">${L("Mois")}</th><th scope="col">${L("Revenus")}</th><th scope="col">${L("Dépenses")}</th><th scope="col">${L("Solde")}</th><th scope="col">${L("Épargne")}</th></tr></thead><tbody>${ms.map((m, i) => `<tr><th scope="row"><button type="button" class="linkbtn" data-act="pick-month" data-m="${m}" aria-label="${esc(monthName(m))}${L(", limiter la période à ce mois")}">${monthName(m, true)}${ms.length > 1 && m.slice(5) === "01" || i === 0 ? " " + m.slice(0, 4) : ""}</button></th><td>${NF.format(data[i].rev / 100)}</td><td>${NF.format(data[i].dep / 100)}</td><td>${NF.format((data[i].rev - data[i].dep) / 100)}</td><td class="${data[i].rev && data[i].rev >= data[i].dep ? "pos" : "neg"}">${data[i].rev ? Math.round((data[i].rev - data[i].dep) / data[i].rev * 100) + " %" : "–"}</td></tr>`).join("")}</tbody></table></details>
-      <small class="hint">${L("Choisissez un mois pour limiter la période à ce mois.")}${cut ? L(" Seuls les 12 derniers mois de la période sont affichés.") : ""}</small></div>
+      <small class="hint">${L("Glissez le doigt sur les barres pour lire les montants.")} ${L("Choisissez un mois pour limiter la période à ce mois.")}${cut ? L(" Seuls les 12 derniers mois de la période sont affichés.") : ""}</small></div>
       <h2 class="sec-h">${L("Économies et pertes par mois")}</h2><div class="card fsw" ${fsA("save", L("Économies et pertes par mois"))}>${savingsChart(F, L("Économies et pertes par mois"))}</div>`;
   if (!isPro() && (statView === "bal" || statView === "months")) body = proPeek(statView === "bal" ? L("Évolution du solde") : L("Revenus et dépenses par mois"), statView === "bal" ? balanceChart(F) : svg, L("Ce graphique est calculé avec vos opérations. CozyMoney Premium l'affiche en entier.") + " " + L("La répartition par catégorie reste gratuite."), L("Voir mon graphique avec Premium"), "stats");
   const al = statAccLabel(F);
