@@ -45,6 +45,7 @@ jobs:
           app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
           m="$app/Metadata.appintents/extract.actionsdata"
           grep -q AjouterDepenseIntent "$m"
+          grep -q NoterBanqueIntent "$m"
           for l in en fr es ar; do plutil -lint "$app/$l.lproj/AppShortcuts.strings" "$app/$l.lproj/Localizable.strings"; done
           ls "$app/Metadata.appintents"; plutil -p "$app/fr.lproj/AppShortcuts.strings"
           ruby -rjson -e 'puts JSON.pretty_generate(JSON.parse(File.read(ARGV[0]))["autoShortcuts"] || {})' "$m" | head -80

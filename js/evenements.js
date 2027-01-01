@@ -17,7 +17,7 @@ document.addEventListener("click", e => {
   if (a === "pin") return pinPress(el.dataset.k);
   if (a === "pin-forgot") return renderLock("forgot");
   if (a === "lock-back") { renderLock(); return $("#lock-t").focus(); }
-  if (a === "lock-erase") { try { localStorage.removeItem(LS); delete P.lock; savePrefs(); indexedDB.deleteDatabase("flousi"); } catch (x) {} return (NATIVE ? syForget().then(() => NFS.del("floussi/donnees.json")).then(() => NFS.del(WIDGET_FILE)).then(() => NFS.list("floussi/instantanes")).then(ls => Promise.all(ls.map(n => NFS.del("floussi/instantanes/" + n)))).then(() => NFS.list("floussi/photos")).then(ls => Promise.all(ls.map(n => NFS.del("floussi/photos/" + n)))) : Promise.resolve()).finally(() => location.reload()); }
+  if (a === "lock-erase") { try { localStorage.removeItem(LS); delete P.lock; delete P.bank; savePrefs(); indexedDB.deleteDatabase("flousi"); } catch (x) {} return (NATIVE ? syForget().then(bankForget).then(() => NFS.del("floussi/donnees.json")).then(() => NFS.del(WIDGET_FILE)).then(() => NFS.list("floussi/instantanes")).then(ls => Promise.all(ls.map(n => NFS.del("floussi/instantanes/" + n)))).then(() => NFS.list("floussi/photos")).then(ls => Promise.all(ls.map(n => NFS.del("floussi/photos/" + n)))) : Promise.resolve()).finally(() => location.reload()); }
   if (a === "pin-on" || a === "pin-change" || a === "pin-off") return openPin(a.slice(4));
   if (a === "lock-now") return showLock();
   if (a === "copy-stop") { P.autoCopy = false; savePrefs(); closeSheet(); render(); return toast(L("Copie quotidienne désactivée. Les copies déjà rangées restent dans Fichiers : supprimez-les si vous le souhaitez.")); }
@@ -138,6 +138,8 @@ document.addEventListener("click", e => {
   else if (a === "calc-k") calcKey(el.dataset.k);
   else if (a === "dit") ditToggle();
   else if (a === "dit-go") ditApply();
+  else if (a === "bank-open") bankOpen(el.dataset.id);
+  else if (a === "bank-drop") { const was = bankP().list; bankDrop(el.dataset.id); render(); toastUndo(L("Proposition ignorée"), () => { bankP().list = was; savePrefs(); render(); }); }
   else if (a === "dit-mic") ditMic();
   else if (a === "part-add") { readTx(); const l = draft.parts[draft.parts.length - 1]; draft.parts.push({amtS: "", cat: l.cat, acc: l.acc}); renderTx("p-amt-" + (draft.parts.length - 1)); }
   else if (a === "part-del") { readTx(); draft.parts.splice(+el.dataset.i, 1); renderTx("p-amt-0"); }
@@ -236,7 +238,7 @@ document.addEventListener("click", e => {
   else if (a === "tuto-end") tutoClose();
   else if (a === "steps-off") { P.stepsOff = 1; savePrefs(); render(); $("#title").focus(); }
   else if (a === "reset") confirmSheet(L("Effacer tous les comptes, opérations, prêts, récurrences et budgets, ainsi que les copies de sécurité et les photos de tickets ? Cette action est définitive. Pensez à enregistrer une sauvegarde avant.") + (NATIVE ? " " + L("Les sauvegardes rangées dans Fichiers ne sont pas effacées.") : "") + (syOn() ? " " + L("La synchronisation s'arrête sur cet appareil ; vos autres appareils gardent leurs données.") : ""), L("Tout effacer"), () => {
-    syForget();
+    syForget(); bankForget();
     const ids = Object.keys(S.months).map(m => "tx-" + m), ph = [...new Set(rawTx().filter(t => t.ph).map(phKeyOf))];
     ids.forEach(i => getDoc(i).items = []); S.meta = startMeta(base()); cur = base(); undoSnap = null; flowsDirty(); render(); toast(L("Données effacées"));
     /* les copies de sécurité et les photos d'abord, l'enregistrement ensuite : la copie du jour repart ainsi des données vides */
@@ -257,6 +259,7 @@ document.addEventListener("change", async e => {
   if (draft && id === "f-cat") { draft.catTouched = true; draft.cat = e.target.value; markTiles(); const tb = $("#f-cat-btn"); if (tb) tb.focus(); announce(L("Catégorie : ") + catLabel(draft.cat)); return; }
   if (draft && id === "f-date") { setDateField("f-date", e.target.value); draft.date = e.target.value; const tm = document.getElementById("f-date-tm"); if (tm) draft.time = tm.value; }
   if (id === "yr-hide") { yrHide = e.target.checked; render(); const b = $("#yr-hide"); if (b) b.focus(); announce(yrHide ? L("Montants cachés") : L("Montants affichés")); return; }
+  if (id === "bank-acc") { bankP().acc = e.target.value; savePrefs(); return; }
   if (e.target.name === "sc") { statCatTick(e.target); return; }
   if (id === "yr-loans") { P.yrLoan = e.target.checked; savePrefs(); render(); announce(P.yrLoan ? L("Prêts et emprunts comptés") : L("Prêts et emprunts non comptés")); return; }
   if (id === "cat-az") { P.catMan = !e.target.checked; savePrefs(); render(); return; }
