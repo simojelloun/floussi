@@ -1488,3 +1488,5 @@ h2.period{margin:0;font:inherit}
 .rd-g{pointer-events:none}.rd-l{stroke:var(--muted);stroke-width:1}.rd-b{fill:var(--ink);fill-opacity:.08}
 .wkc.rd-on i{background:var(--s2)}.fis-bars > .rd-on small,.wkc.rd-on small{color:var(--ink);font-weight:700}
 @media print{.rd-tip{display:none}}
+/* Statistiques : catégories choisies */
+.st-cats{margin-block:-4px}.st-cats .period.on{border-color:var(--accent)}.st-cats .period:not(.on) b{grid-row:1 / span 2}.check.hide-op.sub{padding-inline-start:30px}
