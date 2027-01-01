@@ -17,6 +17,12 @@ final class EssaiSiriUITests: XCTestCase {
         raccourcis.launch(); sleep(8)
         for t in ["Continuer", "Continue", "Plus tard"] where raccourcis.buttons[t].exists { raccourcis.buttons[t].tap(); sleep(2) }
         photo("raccourcis")
+        // iOS 27 s'ouvre sur « Tous les raccourcis » (ceux de l'utilisateur) : ceux des applis sont un cran plus haut, dans « Bibliothèque ».
+        if !element(raccourcis).exists, raccourcis.navigationBars.buttons["BackButton"].exists {
+            raccourcis.navigationBars.buttons["BackButton"].tap(); sleep(4); photo("raccourcis-bibliotheque")
+            for _ in 0..<4 where !raccourcis.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'CozyMoney'")).firstMatch.exists { raccourcis.swipeUp(); sleep(1) }
+            print("ARBRE bibliotheque\n" + raccourcis.debugDescription)
+        }
         let dossier = raccourcis.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'CozyMoney'")).firstMatch
         if !element(raccourcis).exists, dossier.exists { dossier.tap(); sleep(3); photo("raccourcis-cozymoney") }
         essayer(raccourcis, "raccourcis")
