@@ -1146,6 +1146,18 @@ function presetRange(p) {
   return {from: ym + "-01", to: lastDay(ym)};
 }
 function setPreset(p) { preset = p; range = presetRange(p); }
+/* Période des Stats : la dernière choisie reste, même après fermeture de l'appli (P.statPer). Une période toute faite (« Ce mois »,
+   « Cette année »…) est gardée par son nom et suit donc le calendrier ; des dates choisies restent telles quelles. */
+function perLoad() {
+  const o = P.statPer, d = x => /^\d{4}-\d\d-\d\d$/.test(x || "");
+  if (o && o.p === "custom" && d(o.from) && d(o.to) && o.from <= o.to) { preset = "custom"; range = {from: o.from, to: o.to}; }
+  else setPreset(o && PRESETS.some(x => x[0] === o.p) ? o.p : "month");
+}
+function statPer(p, r) { preset = p; range = r || presetRange(p); P.statPer = p === "custom" ? {p, from: range.from, to: range.to} : {p}; savePrefs(); }
+/* données remplacées (fin de l'exemple) : on repart du mois en cours */
+function perReset() { delete P.statPer; setPreset("month"); }
+/* avant chaque affichage : le jour a pu changer, ou des opérations plus anciennes arriver */
+function perFresh() { if (preset !== "custom") range = presetRange(preset); }
 let opRange = null, opPreset = "month", opAcc = "", opCat = "", opMax = 300, periodTarget = "stats";
 const fullMonth = r => r.from.slice(8) === "01" && r.to === lastDay(r.from.slice(0, 7));
 const rangeLabel = (pr, r) => { const f = PRESETS.find(x => x[0] === pr); return f ? f[1] : fullMonth(r) ? cap1(monthName(r.from.slice(0, 7))) : L("Période choisie"); };

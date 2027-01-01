@@ -129,6 +129,6 @@ function smAction(a, el) {
   if (a === "sm-open") { smYm = shiftMonth(today().slice(0, 7), -1); P.eomSeen = smYm; savePrefs(); location.hash = "questions"; }
   else if (a === "sm-month") { smYm = shiftMonth(smYm, +el.dataset.n); render(); announce(cap1(monthName(smYm))); }
   /* une phrase sur une catégorie mène à son détail, sur le mois résumé */
-  else if (a === "sm-cat") { preset = "custom"; range = {from: smYm + "-01", to: lastDay(smYm)}; statKind = "dep"; openCatDetail(el.dataset.id); }
+  else if (a === "sm-cat") { const r = range; range = {from: smYm + "-01", to: lastDay(smYm)}; statKind = "dep"; openCatDetail(el.dataset.id); range = r; /* la période choisie dans Stats ne change pas */ }
 }
 TITLES.questions = L("Résumé et questions"); PARENT.questions = "stats";
