@@ -21,7 +21,7 @@ function render() {
   /* Accueil : les boutons Dépense, Revenu et Virement remplacent le +.
      le bouton + ne sert pas dans les Statistiques ni dans les Réglages : on n'y cache pas les chiffres pour rien.
      Sur « Opérations récurrentes », il créerait une opération ordinaire alors qu'on attend une récurrence : l'ajout se fait par le bouton de la liste. */
-  $("#fab").hidden = tab === "accueil" || navTab === "stats" || IN_SETTINGS.includes(tab) || tab === "recurrentes";
+  $("#fab").hidden = tab === "accueil" || navTab === "stats" || navTab === "rapports" || IN_SETTINGS.includes(tab) || tab === "recurrentes";
   $("#title").textContent = TITLES[tab];
   /* Accueil : petite marque « Premium » à côté du nom quand Premium est actif ; elle ouvre l'écran « Premium est actif » */
   const pm = $("#pro-mark"); pm.hidden = tab !== "accueil" || loading || !isPro(); if (!pm.hidden) pm.setAttribute("aria-label", L("CozyMoney Premium est actif"));
@@ -57,6 +57,7 @@ $("#view").addEventListener("scroll", () => {
 let first = true;
 function route() {
   const h = location.hash.slice(1), next = TITLES[h] ? h : "accueil", changed = next !== tab;
+  if (changed) repM = repOpen = ""; /* le mois touché dans un rapport ne dure que le temps de la visite */
   if (changed && tab === "operations" && opCat) catOpsEnd(); /* le filtre par catégorie ne dure que le temps de la visite */
   if (changed && next !== "categories" && !(next === "operations" && opCat)) catQ = ""; /* la recherche reste si on revient des opérations d'une catégorie trouvée */
   const back = changed && next === "categories" && tab === "operations" ? catTop : 0;
@@ -67,7 +68,7 @@ function route() {
 }
 
 function applyStatic() {
-  const lab = {accueil: L("Accueil"), operations: L("Opérations"), prets: L("Prêts"), budgets: L("Budgets"), stats: L("Stats"), comptes: L("Comptes")};
+  const lab = {accueil: L("Accueil"), operations: L("Opérations"), prets: L("Prêts"), budgets: L("Budgets"), stats: L("Stats"), rapports: L("Rapports"), comptes: L("Comptes")};
   document.querySelectorAll("nav.tabs a").forEach(a => { const k = a.getAttribute("href").slice(1), tn = [...a.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (tn) tn.textContent = lab[k]; });
   $("nav.tabs").setAttribute("aria-label", L("Sections")); $(".skip").textContent = L("Aller au contenu"); $("#fab .sr").textContent = L("Ajouter une opération");
   $("#gear").setAttribute("aria-label", L("Réglages")); $("#fs-close").setAttribute("aria-label", L("Quitter le plein écran")); $("#fs-back").textContent = L("Retour"); $("#sync").setAttribute("aria-label", L("État de la sauvegarde"));
