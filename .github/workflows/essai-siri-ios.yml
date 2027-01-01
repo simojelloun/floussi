@@ -8,7 +8,12 @@ on:
       - "mobile/natif/ios/EssaiSiri/**"
       - "mobile/scripts/*siri-ios.rb"
       - "mobile/scripts/configurer-natif.mjs"
+      - "mobile/package.json"
       - ".github/workflows/essai-siri-ios.yml"
+      - ".github/workflows/verifier-iphone.yml"
+      - "outils/empreinte-mac.mjs"
+  schedule:
+    - cron: "17 3 * * *"   # chaque nuit, si main a changé (verifier-iphone.yml)
   workflow_dispatch:
 
 permissions:
@@ -23,7 +28,15 @@ defaults:
     working-directory: mobile
 
 jobs:
+  besoin:
+    name: Mac nécessaire ?
+    uses: ./.github/workflows/verifier-iphone.yml
+    with:
+      nom: siri
+
   siri:
+    needs: besoin
+    if: needs.besoin.outputs.mac == 'true'
     # iOS 27.2 avec Xcode 27.2 : même outil que les builds envoyés à Apple, et même système que les iPhone récents.
     strategy:
       fail-fast: false
@@ -96,3 +109,11 @@ jobs:
             sips -Z 760 -s format jpeg -s formatOptions 50 "$fichier" --out "petit-$nom.jpg" > /dev/null 2>&1 || continue
             echo "=====CAPTURE $nom====="; base64 -b 76 -i "petit-$nom.jpg"; echo "=====FIN====="
           done < liste.txt
+
+  noter:
+    name: Réussite
+    needs: [besoin, siri]
+    uses: ./.github/workflows/verifier-iphone.yml
+    with:
+      nom: siri
+      noter: ${{ needs.besoin.outputs.cle }}

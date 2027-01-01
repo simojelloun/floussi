@@ -1,13 +1,23 @@
-# Compile les versions iPhone et Android (sans signature, rien n'est publié) quand une pull request touche à mobile/.
+# Compile les versions iPhone et Android (sans signature, rien n'est publié) quand une pull request touche à mobile/, et chaque nuit sur main.
 # Les projets natifs sont recréés à neuf, comme avec « npm run preparer-android » et « preparer-ios ».
 # Chaque plateforme est compilée deux fois : telle que publiée (sans la synchronisation), puis avec son module
 # (« npm run avec-synchro », NOTICE.md section 7 ter), pour que ce code reste prêt pour une mise à jour.
-# Sur iPhone, la version avec synchronisation est aussi compilée pour iPad (« npm run avec-ipad ») et ouverte dans un simulateur iPad.
+# Sur iPhone, les deux versions se suivent sur une seule machine, car les Mac de GitHub sont rares. La version avec synchronisation est aussi compilée pour iPad (« npm run avec-ipad ») et ouverte dans un simulateur iPad.
 name: Compiler iPhone et Android
 
 on:
   pull_request:
-    paths: ["mobile/**", ".github/workflows/compiler-natif.yml"]
+    paths:
+      - "mobile/**"
+      - "!mobile/**/*.md"
+      - "!mobile/natif/ios/Essai*/**"
+      - "!mobile/scripts/essai-*"
+      - "tests/tickets/**"
+      - "outils/empreinte-mac.mjs"
+      - ".github/workflows/compiler-natif.yml"
+      - ".github/workflows/verifier-iphone.yml"
+  schedule:
+    - cron: "17 1 * * *"   # chaque nuit, si main a changé (verifier-iphone.yml)
   workflow_dispatch:
 
 permissions:
@@ -22,8 +32,16 @@ defaults:
     working-directory: mobile
 
 jobs:
+  besoin:
+    name: Mac nécessaire ?
+    uses: ./.github/workflows/verifier-iphone.yml
+    with:
+      nom: ios
+
   android:
     name: android (${{ matrix.synchro }} synchronisation)
+    needs: besoin
+    if: github.event_name != 'schedule' || needs.besoin.outputs.mac == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -60,13 +78,11 @@ jobs:
           grep 'android:fullBackupContent="@xml/floussi_sauvegarde_11"' "$m"
 
   ios:
-    name: ios (${{ matrix.synchro }} synchronisation)
+    name: ios (sans puis avec synchronisation)
+    needs: besoin
+    if: needs.besoin.outputs.mac == 'true'
     runs-on: macos-latest
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        synchro: [sans, avec]
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -74,52 +90,56 @@ jobs:
           node-version: 22
       - run: npm install
       - name: Lire des tickets fictifs avec le moteur de l'iPhone (Vision)
-        if: matrix.synchro == 'sans'
         run: |
           swiftc plugins/floussi-ticket/ios/Sources/FloussiTicketPlugin/TicketReader.swift plugins/floussi-ticket/essai/main.swift -o "$RUNNER_TEMP/essai-ticket"
           "$RUNNER_TEMP/essai-ticket" ../tests/tickets/*.jpg > "$RUNNER_TEMP/tickets.jsonl"
           node plugins/floussi-ticket/essai/verifier.mjs < "$RUNNER_TEMP/tickets.jsonl"
-      - run: npm run copier-web && npx cap add ios && npm run mettre-a-jour
-      # iCloud s'ajoute aux autorisations créées avec le widget : mêmes commandes que sur le Mac
-      - if: matrix.synchro == 'avec'
-        run: gem install --user-install xcodeproj && npm run widget-ios && npm run avec-synchro
-      - if: matrix.synchro == 'sans'
-        run: npm run sans-synchro
-      - name: Vérifier que le module de synchronisation est ${{ matrix.synchro == 'avec' && 'installé, iCloud réglé' || 'absent' }}
+
+      # ---------- telle que publiée : sans synchronisation, iPhone seulement ----------
+      - name: Préparer la version sans synchronisation
+        run: npm run copier-web && npx cap add ios && npm run mettre-a-jour && npm run sans-synchro
+      - name: Vérifier que la synchronisation est absente, et l'appli pour iPhone seulement
         run: |
           n=$(grep -c "floussi-sync" ios/App/CapApp-SPM/Package.swift || true)
           echo "lignes floussi-sync : $n"
-          if [ "${{ matrix.synchro }}" = avec ]; then
-            [ "$n" -gt 0 ]
-            plutil -lint ios/App/App/Info.plist ios/App/App/App.entitlements
-            [ "$(/usr/libexec/PlistBuddy -c 'Print :FloussiICloud' ios/App/App/Info.plist)" = iCloud.io.github.simojelloun.floussi ]
-            [ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.icloud-services:0' ios/App/App/App.entitlements)" = CloudKit ]
-            [ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.icloud-container-identifiers:0' ios/App/App/App.entitlements)" = iCloud.io.github.simojelloun.floussi ]
-          else
-            [ "$n" -eq 0 ]
-            ! grep -q FloussiICloud ios/App/App/Info.plist
-          fi
-      - if: matrix.synchro == 'avec'
-        run: npm run avec-ipad
-      - name: Vérifier que l'appli est ${{ matrix.synchro == 'avec' && 'pour iPhone et iPad' || 'pour iPhone seulement' }}
-        run: |
-          grep TARGETED_DEVICE_FAMILY ios/App/App.xcodeproj/project.pbxproj | sort | uniq -c
+          [ "$n" -eq 0 ]
           plutil -lint ios/App/App/Info.plist
-          if [ "${{ matrix.synchro }}" = avec ]; then
-            ! grep TARGETED_DEVICE_FAMILY ios/App/App.xcodeproj/project.pbxproj | grep -v '"1,2"'
-            [ "$(/usr/libexec/PlistBuddy -c 'Print :UISupportedInterfaceOrientations~ipad' ios/App/App/Info.plist | grep -c UIInterfaceOrientation)" = 4 ]
-          else
-            ! grep -q '"1,2"' ios/App/App.xcodeproj/project.pbxproj
-          fi
-      - name: Vérifier que la lecture des tickets est installée
-        run: grep "floussi-ticket" ios/App/CapApp-SPM/Package.swift
-      - run: xcodebuild -version && xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build
+          if grep FloussiICloud ios/App/App/Info.plist; then exit 1; fi
+          grep TARGETED_DEVICE_FAMILY ios/App/App.xcodeproj/project.pbxproj | sort | uniq -c
+          if grep '"1,2"' ios/App/App.xcodeproj/project.pbxproj; then exit 1; fi
+          grep "floussi-ticket" ios/App/CapApp-SPM/Package.swift
+      - name: Compiler la version sans synchronisation
+        run: xcodebuild -version && xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd-sans" CODE_SIGNING_ALLOWED=NO build
+        working-directory: mobile/ios/App
+
+      # ---------- avec synchronisation, iPhone et iPad : projet recréé à neuf ----------
+      # iCloud s'ajoute aux autorisations créées avec le widget : mêmes commandes que sur le Mac
+      - name: Préparer la version avec synchronisation
+        run: |
+          rm -rf ios "$RUNNER_TEMP/dd-sans"
+          git checkout -- package.json
+          npx cap add ios && npm run mettre-a-jour
+          gem install --user-install xcodeproj && npm run widget-ios && npm run avec-synchro && npm run avec-ipad
+      - name: Vérifier que la synchronisation est installée, iCloud réglé, et l'appli pour iPhone et iPad
+        run: |
+          n=$(grep -c "floussi-sync" ios/App/CapApp-SPM/Package.swift || true)
+          echo "lignes floussi-sync : $n"
+          [ "$n" -gt 0 ]
+          plutil -lint ios/App/App/Info.plist ios/App/App/App.entitlements
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :FloussiICloud' ios/App/App/Info.plist)" = iCloud.io.github.simojelloun.floussi ]
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.icloud-services:0' ios/App/App/App.entitlements)" = CloudKit ]
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.icloud-container-identifiers:0' ios/App/App/App.entitlements)" = iCloud.io.github.simojelloun.floussi ]
+          grep TARGETED_DEVICE_FAMILY ios/App/App.xcodeproj/project.pbxproj | sort | uniq -c
+          if grep TARGETED_DEVICE_FAMILY ios/App/App.xcodeproj/project.pbxproj | grep -v '"1,2"'; then exit 1; fi
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :UISupportedInterfaceOrientations~ipad' ios/App/App/Info.plist | grep -c UIInterfaceOrientation)" = 4 ]
+          grep "floussi-ticket" ios/App/CapApp-SPM/Package.swift
+      - name: Compiler la version avec synchronisation
+        run: xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd-avec" CODE_SIGNING_ALLOWED=NO build
         working-directory: mobile/ios/App
       - name: Ouvrir l'appli dans un simulateur iPad
-        if: matrix.synchro == 'avec'
         timeout-minutes: 15
         run: |
-          app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          app="$RUNNER_TEMP/dd-avec/Build/Products/Debug-iphonesimulator/App.app"
           /usr/libexec/PlistBuddy -c 'Print :UIDeviceFamily' "$app/Info.plist"
           id=$(xcrun simctl list devices available -j | ruby -rjson -e 'd = JSON.parse(STDIN.read)["devices"].select { |k, _| k.include?("iOS") }.values.flatten.select { |x| x["name"].start_with?("iPad") }; puts (d.find { |x| x["name"].include?("13") } || d.last)["udid"]')
           xcrun simctl bootstatus "$id" -b
@@ -137,8 +157,16 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Delete :UISupportedInterfaceOrientations~ipad' -c 'Add :UISupportedInterfaceOrientations~ipad array' -c 'Add :UISupportedInterfaceOrientations~ipad:0 string UIInterfaceOrientationLandscapeRight' "$app/Info.plist"
           xcrun simctl install "$id" "$app" && photo ipad-paysage
       - uses: actions/upload-artifact@v4
-        if: always() && matrix.synchro == 'avec'
+        if: always()
         with:
           name: simulateur-ipad
           path: ${{ runner.temp }}/ipad-*.png
           if-no-files-found: ignore
+
+  noter:
+    name: Réussite
+    needs: [besoin, android, ios]
+    uses: ./.github/workflows/verifier-iphone.yml
+    with:
+      nom: ios
+      noter: ${{ needs.besoin.outputs.cle }}
