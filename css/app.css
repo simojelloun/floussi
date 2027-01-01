@@ -1447,3 +1447,12 @@ h2.period{margin:0;font:inherit}
 .sv-kv{margin-top:12px}svg.chart .sv-x{font-weight:700;fill:var(--ink-2);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}svg.chart .svm.on text{fill:var(--ink);font-weight:700}
 .sv-0{stroke:var(--muted);stroke-width:1}.sv-now{stroke-width:2;stroke-dasharray:3 4;stroke-linecap:round}
 .cap b.pos,.kv dd.pos{color:var(--pos)}.cap b.neg,.kv dd.neg{color:var(--neg)}
+/* ---------- lire un graphique au doigt (js/lecture.js) ---------- */
+[data-rd]{touch-action:pan-y}
+.rd-tip{position:fixed;z-index:60;pointer-events:none;display:grid;gap:3px;max-width:calc(100vw - 16px);padding:8px 11px;border-radius:12px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.22);font-size:13px;white-space:nowrap}
+.rd-tip[hidden]{display:none}
+.rd-tip > span{display:flex;align-items:center;gap:7px}.rd-tip i{width:9px;height:9px;border-radius:3px;flex:none}
+.rd-tip .rd-t{font-size:12px;font-weight:600;color:var(--ink-2)}.rd-tip .rd-n{color:var(--ink-2)}.rd-tip .num{margin-inline-start:auto;font-size:15px}
+.rd-g{pointer-events:none}.rd-l{stroke:var(--muted);stroke-width:1}.rd-b{fill:var(--ink);fill-opacity:.08}
+.wkc.rd-on i{background:var(--s2)}.fis-bars > .rd-on small,.wkc.rd-on small{color:var(--ink);font-weight:700}
+@media print{.rd-tip{display:none}}
