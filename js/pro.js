@@ -105,7 +105,7 @@ function eomCard() {
   if (isPro() || demo) return "";
   const t = today(); if (+t.slice(8) > 5) return "";
   const ym = shiftMonth(t.slice(0, 7), -1); if (P.eomSeen === ym) return "";
-  const F = statF(), dc = F.out, f = flowsBetween(ym + "-01", lastDay(ym), F); if (!(f.dep > 0)) return "";
+  const F = statF(true), dc = F.out, f = flowsBetween(ym + "-01", lastDay(ym), F); if (!(f.dep > 0)) return "";
   const sp = Object.entries(f.byTop.dep).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3); if (!sp.length) return "";
   const rate = f.rev > 0 ? Math.round((f.rev - f.dep) / f.rev * 100) : null;
   return `<section class="card eom" aria-label="${esc(L("Bilan du mois"))}"><h2>${esc(Lf("{m} est bouclé", {m: cap1(monthName(ym))}))}</h2>

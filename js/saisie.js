@@ -749,7 +749,7 @@ function openStatHide() {
 }
 function openCatDetail(id) {
   const F = statF(), dc = F.out, c = cat(id), ks = kids(id);
-  const list = allTx().filter(t => t.t === statKind && topOf(t.cat) === id && t.date >= range.from && t.date <= range.to && F.has(acc(t.acc)));
+  const list = statTx(F).filter(t => t.t === statKind && topOf(t.cat) === id && t.date >= range.from && t.date <= range.to && F.has(acc(t.acc)));
   const v = t => conv(t.amt, acc(t.acc).cur, dc), total = list.reduce((s, t) => s + v(t), 0);
   let subs = "";
   if (ks.length) {
