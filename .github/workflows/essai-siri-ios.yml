@@ -79,6 +79,8 @@ jobs:
           if [ "$ok" = 0 ]; then
             echo "----- journal du simulateur -----"
             xcrun simctl spawn "$id" log show --last 6m --info --style compact --predicate '(process IN {"linkd","Shortcuts","BackgroundShortcutRunner","siriactionsd","App"}) AND (eventMessage CONTAINS[c] "AjouterDepense" OR eventMessage CONTAINS[c] "AppShortcut" OR eventMessage CONTAINS[c] "Auto Shortcut" OR eventMessage CONTAINS[c] "team" OR subsystem == "com.apple.appintents")' 2>/dev/null | cut -c1-500 | tail -n 150
+            echo "----- journal de l'appli -----"
+            xcrun simctl spawn "$id" log show --last 8m --info --style compact --predicate 'process == "App" OR (process BEGINSWITH "com.apple.WebKit" AND messageType >= 16)' 2>/dev/null | cut -c1-400 | tail -n 400
             exit 1
           fi
       - name: Captures d'écran de l'essai
