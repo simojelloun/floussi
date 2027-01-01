@@ -1445,3 +1445,5 @@ h2.period{margin:0;font:inherit}
 .cap b.pos,.kv dd.pos{color:var(--pos)}.cap b.neg,.kv dd.neg{color:var(--neg)}
 /* Statistiques et bilans : compter ou non les prêts */
 .st-loans{margin-block:-8px}.st-loans .check{min-height:44px;margin:0 2px}.st-loans .hint{margin:0 2px 8px}
+/* Statistiques : catégories choisies */
+.st-cats{margin-block:-4px}.st-cats .period.on{border-color:var(--accent)}.st-cats .period:not(.on) b{grid-row:1 / span 2}.check.hide-op.sub{padding-inline-start:30px}

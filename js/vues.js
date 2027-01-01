@@ -208,7 +208,7 @@ function countUp(el, from, to) {
   tn.nodeValue = cntFmt(el, from); requestAnimationFrame(step);
 }
 function animNumbers(root) {
-  const key = tab + "|" + (tab === "stats" ? [statView, catView, statKind, range.from, range.to, JSON.stringify(statAccs), [...statHide].join(","), [...statHideCat].join(",")].join("|") : "");
+  const key = tab + "|" + (tab === "stats" ? [statView, catView, statKind, range.from, range.to, JSON.stringify(statAccs), [...statCats].join(","), [...statHide].join(","), [...statHideCat].join(",")].join("|") : "");
   const fresh = key !== animKey; animKey = key;
   root.classList.toggle("still", !fresh);
   const fsb = document.getElementById("fs"); if (fsb) fsb.classList.toggle("still", !fresh);
@@ -548,7 +548,7 @@ function fisActions() {
 function fisSave(F, f, dc, rate) {
   const net = f.rev - f.dep, end = range.to.slice(0, 7); let ms = []; for (let i = 5; i >= 0; i--) ms.push(shiftMonth(end, -i));
   const data = ms.map(m => monthFlows(m, F)), max = Math.max(1, ...data.map(d => Math.max(d.rev, d.dep))), h = v => Math.round(v / max * 100);
-  return `<section class="card fis-save" aria-labelledby="fis-save-t"><div class="fis-sh"><div><small id="fis-save-t">${L("Épargné sur la période")}</small><b class="num ${net < 0 ? "neg" : ""}">${net < 0 ? "−" : "+"}${fmt(Math.abs(net), dc)}</b></div>${rate !== null ? `<span class="fis-rate">${rate} %${L(" des revenus")}</span>` : ""}</div>
+  return `<section class="card fis-save" aria-labelledby="fis-save-t"><div class="fis-sh">${F.cats ? `<div><small id="fis-save-t">${esc(statCatLabel())}</small><b class="num">${fmt(f[statKind], dc)}</b></div><span class="fis-rate">${statPart(F, f).pc} % ${statKind === "dep" ? L("des dépenses") : L("des revenus")}</span>` : `<div><small id="fis-save-t">${L("Épargné sur la période")}</small><b class="num ${net < 0 ? "neg" : ""}">${net < 0 ? "−" : "+"}${fmt(Math.abs(net), dc)}</b></div>${rate !== null ? `<span class="fis-rate">${rate} %${L(" des revenus")}</span>` : ""}`}</div>
     <div class="fis-bars" aria-hidden="true">${data.map((d, i) => `<div><span><i class="r" style="height:${h(d.rev)}%"></i><i class="d" style="height:${h(d.dep)}%"></i></span><small>${esc(monthName(ms[i], true).replace(".", ""))}</small></div>`).join("")}</div>
     <div class="fis-tot"><button type="button" class="tb" ${kindAt("rev")}><i class="r" aria-hidden="true"></i>${L("Revenus")} <b class="num">${fmt(f.rev, dc)}</b></button><button type="button" class="tb" ${kindAt("dep")}><i class="d" aria-hidden="true"></i>${L("Dépenses")} <b class="num">${fmt(f.dep, dc)}</b></button></div></section>`;
 }
@@ -1108,6 +1108,20 @@ let range = null, preset = "month", catView = "bars", statView = "cat", statKind
 const statHide = new Set();
 /* catégories principales masquées de la même façon (le temps de la visite) : pour voir la répartition sans le loyer, par exemple */
 const statHideCat = new Set();
+/* catégories et sous-catégories choisies (le temps de la visite, comme les comptes) ; vide = toutes. Une catégorie principale vaut pour toutes ses sous-catégories.
+   Le filtre ne vaut que dans l'écran Stats : statF() le donne à statTx par F.cats. Les bilans, l'année en résumé et l'Accueil comptent toujours tout. */
+const statCats = new Set();
+const statCatIds = () => [...statCats].filter(id => cat(id) && (id !== LOAN_CAT || P.statLoan));
+function statCatLabel(ids = statCatIds()) { return !ids.length ? L("Toutes les catégories") : ids.length < 3 ? ids.map(catName).join(", ") : Lf("{n} catégories", {n: ids.length}); }
+/* applique un choix : une catégorie choisie n'est plus masquée, et Revenus / Dépenses suit s'il n'y a que l'un des deux */
+function statCatSet(ids) {
+  statCats.clear(); ids.forEach(id => { statCats.add(id); statHideCat.delete(topOf(id)); });
+  const ks = new Set(ids.filter(id => id !== LOAN_CAT).map(id => cat(id).kind)); if (ks.size === 1 && !ids.includes(LOAN_CAT)) statKind = [...ks][0];
+}
+function statCatBar() {
+  const ids = statCatIds(), l = statCatLabel(ids);
+  return `<div class="bar-line nowrap st-cats"><button type="button" class="period${ids.length ? " on" : ""}" id="st-cats" data-act="stat-cats" aria-label="${esc(L("Catégories") + " : " + l + L(". Changer"))}"><b>${esc(l)}</b>${ids.length ? `<small>${L("Chiffres limités à ce choix")}</small>` : ""}<span aria-hidden="true">${CHEV}</span></button>${ids.length ? `<button type="button" class="navb" data-act="stat-cats-off" aria-label="${esc(L("Revenir à toutes les catégories"))}">×</button>` : ""}</div>`;
+}
 const hideKindL = (one, n) => statKind === "dep" ? (one ? L("dépense masquée") : L("dépenses masquées")) : (one ? L("revenu masqué") : L("revenus masqués"));
 /* opérations de la période, du type affiché et des comptes choisis, de la plus grosse à la plus petite */
 const statOps = F => statTx(F).filter(t => t.t === statKind && t.date >= range.from && t.date <= range.to && F.has(acc(t.acc))).sort((a, b) => conv(b.amt, acc(b.acc).cur, F.out) - conv(a.amt, acc(a.acc).cur, F.out));
@@ -1171,7 +1185,9 @@ function statF(plain) {
   if (!ids.length) ids = S.meta.accounts.map(a => a.id);
   const cs = [...new Set(ids.map(id => acc(id).cur))];
   const F = mkF(ids, statCur && S.meta.currencies.some(c => c.code === statCur) ? statCur : cs.length === 1 ? cs[0] : base());
-  F.loans = !plain && !!P.statLoan; return F;
+  F.loans = !plain && !!P.statLoan;
+  const cs2 = !plain && tab === "stats" ? statCatIds() : []; if (cs2.length) F.cats = new Set(cs2);
+  return F;
 }
 /* « Compter les prêts et emprunts » : le même réglage dans les Statistiques, le bilan (mois et année) et l'année en résumé ; absent si l'on n'a aucun prêt */
 function loanSwitch() {
@@ -1336,6 +1352,11 @@ function rankList(sp, tot, dc, lim) {
   const top = sp.length ? sp[0][1] : 1, more = lim && sp.length > lim + 1 ? sp.length - lim : 0;
   return `<ul class="rows">${(more ? sp.slice(0, lim) : sp).map(([c, v]) => { const n = catName(c), pc = Math.round(v / tot * 100), cc = cat(c); return `<li><button type="button" class="rank" data-act="cat-detail" data-id="${esc(c)}" style="--cc:${esc(cc?.color || "var(--s1)")}" aria-label="${esc(n + ", " + pc + " %, " + say(v, dc) + L(". Voir le détail"))}">${chipHtml(cc)}<span class="rk-n">${esc(n)}</span><span class="amt">${fmt(v, dc)} <span class="chev" aria-hidden="true">›</span></span><span class="rk-b"><span class="track"><i style="width:${Math.max(2, v / top * 100)}%"></i></span><span class="pct num">${pc} %</span></span></button></li>`; }).join("")}</ul>${more ? `<button type="button" class="btn ghost more-b" data-act="cat-all" data-v="1">${L("Afficher les")} ${more} ${L("autres catégories")}</button>` : lim === 0 && catAll && sp.length > 7 && !fsKey ? `<button type="button" class="btn ghost more-b" data-act="cat-all" data-v="0">${L("Afficher moins")}</button>` : ""}`;
 }
+/* des catégories choisies n'ont pas d'épargne : le résumé montre à la place la part de ce choix dans toutes les dépenses (ou tous les revenus) de la période */
+function statPart(F, f) {
+  const all = flowsBetween(range.from, range.to, {...F, cats: null})[statKind], v = f[statKind];
+  return {v, pc: all > 0 ? Math.round(v / all * 100) : 0};
+}
 function vStats() {
   if (!allTx().length) return emptyStart(L("Pas encore de statistiques"), L("Dès votre première opération, vous verrez ici où part votre argent."));
   const F = statF(), dc = F.out, word = plural(dc), f = flowsBetween(range.from, range.to, F), net = f.rev - f.dep;
@@ -1355,24 +1376,24 @@ function vStats() {
   const evo = (now, before, goodUp) => { if (!before) return ""; const p = Math.round((now - before) / before * 100); if (!p) return `<span class="evo">= ${L("comme avant")}</span>`;
     const good = goodUp ? p > 0 : p < 0; return `<span class="evo ${good ? "pos" : "neg"}" title="${esc(L("Par rapport à la période précédente"))}">${p > 0 ? "▲" : "▼"} ${Math.abs(p)} %<span class="sr"> ${L("par rapport à la période précédente")}</span></span>`; };
   const rate = f.rev > 0 ? Math.round(net / f.rev * 100) : null;
-  const tiles = `<div class="tiles"><button type="button" class="tile tb" ${kindAt("rev")}><small>${L("Revenus")}</small><b data-count="${f.rev}" data-f="int">${fmtInt(f.rev)}<span>${esc(sym(dc))}</span></b>${evo(f.rev, pf.rev, true)}</button><button type="button" class="tile tb" ${kindAt("dep")}><small>${L("Dépenses")}</small><b data-count="${f.dep}" data-f="int">${fmtInt(f.dep)}<span>${esc(sym(dc))}</span></b>${evo(f.dep, pf.dep, false)}</button><div class="tile"><small>${L("Solde")}</small><b data-count="${net}" data-sign="1" data-f="int">${net < 0 ? "−" : "+"}${fmtInt(Math.abs(net))}<span>${esc(sym(dc))}</span></b>${rate !== null ? `<span class="evo ${rate >= 0 ? "pos" : "neg"}">${L("Épargne")} ${rate} %</span>` : ""}</div></div>`;
+  const tiles = `<div class="tiles"><button type="button" class="tile tb" ${kindAt("rev")}><small>${L("Revenus")}</small><b data-count="${f.rev}" data-f="int">${fmtInt(f.rev)}<span>${esc(sym(dc))}</span></b>${evo(f.rev, pf.rev, true)}</button><button type="button" class="tile tb" ${kindAt("dep")}><small>${L("Dépenses")}</small><b data-count="${f.dep}" data-f="int">${fmtInt(f.dep)}<span>${esc(sym(dc))}</span></b>${evo(f.dep, pf.dep, false)}</button>${F.cats ? `<div class="tile"><small>${statKind === "dep" ? L("Part des dépenses") : L("Part des revenus")}</small><b>${statPart(F, f).pc}<span>%</span></b></div>` : `<div class="tile"><small>${L("Solde")}</small><b data-count="${net}" data-sign="1" data-f="int">${net < 0 ? "−" : "+"}${fmtInt(Math.abs(net))}<span>${esc(sym(dc))}</span></b>${rate !== null ? `<span class="evo ${rate >= 0 ? "pos" : "neg"}">${L("Épargne")} ${rate} %</span>` : ""}</div>`}</div>`;
   const V = [["cat", L("Catégories")], ["bal", L("Solde")], ["months", L("Par mois")], ["more", L("Analyse")]];
   let body;
-  const fsS = presetLabel() + " · " + dm(range.from) + " – " + dm(range.to) + " · " + statAccLabel(F), fsA = (k, t) => `data-fs="${k}" data-fs-t="${esc(t)}" data-fs-s="${esc(fsS)}"`;
+  const fsS = presetLabel() + " · " + dm(range.from) + " – " + dm(range.to) + " · " + statAccLabel(F) + (F.cats ? " · " + statCatLabel() : ""), fsA = (k, t) => `data-fs="${k}" data-fs-t="${esc(t)}" data-fs-s="${esc(fsS)}"`;
   const catT = statKind === "dep" ? L("Dépenses par catégorie") : L("Revenus par catégorie");
   if (statView === "cat") body = `<div class="fsw" ${fsA("cat", catT)}><h2 class="sr">${catT}</h2>${fsKey !== "cat" ? "" : `<div class="stat-bar"><div class="seg" role="group" aria-label="${L("Dépenses ou revenus")}"><button type="button" data-act="statkind" data-v="dep" aria-pressed="${statKind === "dep"}">${L("Dépenses")}</button><button type="button" data-act="statkind" data-v="rev" aria-pressed="${statKind === "rev"}">${L("Revenus")}</button></div>
       <div class="seg icseg" role="group" aria-label="${L("Type de graphique")}"><button type="button" data-act="catview" data-v="bars" aria-pressed="${catView === "bars"}" aria-label="${esc(L("Barres"))}">${IC_BARS}</button><button type="button" data-act="catview" data-v="pie" aria-pressed="${catView === "pie"}" aria-label="${esc(L("Camembert"))}">${IC_PIE}</button></div></div>`}
-    <div class="card">${!sp.length ? `<p class="empty">${statKind === "dep" ? L("Aucune dépense") : L("Aucun revenu")}${L(" sur cette période pour ces comptes.")}</p>` : (catView === "pie" ? pieChart(sp.filter(x => x[1] > 0), sp.reduce((z, x) => z + Math.max(0, x[1]), 0) || 1, dc) : "") + rankList(sp, tot, dc, fsKey === "cat" || catAll ? 0 : 6) + `<small class="hint" aria-hidden="true">${L("Touchez une catégorie pour voir ses sous-catégories et ses opérations.")}</small>`}${f.byTop[statKind] && Object.keys(f.byTop[statKind]).length ? hideBar(F, dc) : ""}</div></div>`;
-  else if (statView === "bal") body = `<div class="card fsw" ${fsA("bal", balMode === "nw" && S.meta.loans.length ? L("Patrimoine net") : L("Évolution du solde"))}>${balanceChart(F)}</div>`;
+    <div class="card">${!sp.length ? `<p class="empty">${statKind === "dep" ? L("Aucune dépense") : L("Aucun revenu")}${F.cats ? L(" sur cette période pour ces catégories.") : L(" sur cette période pour ces comptes.")}</p>` : (catView === "pie" ? pieChart(sp.filter(x => x[1] > 0), sp.reduce((z, x) => z + Math.max(0, x[1]), 0) || 1, dc) : "") + rankList(sp, tot, dc, fsKey === "cat" || catAll ? 0 : 6) + `<small class="hint" aria-hidden="true">${L("Touchez une catégorie pour voir ses sous-catégories et ses opérations.")}</small>`}${f.byTop[statKind] && Object.keys(f.byTop[statKind]).length ? hideBar(F, dc) : ""}</div></div>`;
+  else if (statView === "bal") body = `<div class="card fsw" ${fsA("bal", balMode === "nw" && S.meta.loans.length ? L("Patrimoine net") : L("Évolution du solde"))}>${F.cats ? `<p class="hint" style="margin-top:0">${L("Le solde d'un compte tient compte de toutes ses opérations : le choix de catégories ne le change pas.")}</p>` : ""}${balanceChart(F)}</div>`;
   else if (statView === "more") body = anaView(F, f, dc);
-  else body = `<h2 class="sec-h">${L("Économies et pertes par mois")}</h2><div class="card fsw" ${fsA("save", L("Économies et pertes par mois"))}>${savingsChart(F, L("Économies et pertes par mois"))}</div>
+  else body = `${F.cats ? "" : `<h2 class="sec-h">${L("Économies et pertes par mois")}</h2><div class="card fsw" ${fsA("save", L("Économies et pertes par mois"))}>${savingsChart(F, L("Économies et pertes par mois"))}</div>`}
       <h2 class="sec-h">${L("Revenus et dépenses par mois")}</h2><div class="card fsw" ${fsA("months", L("Revenus et dépenses par mois"))}><div class="legend" aria-hidden="true"><span><i style="background:var(--s1)"></i>${L("Revenus")}</span><span><i style="background:var(--s2)"></i>${L("Dépenses")}</span></div>${zoomWrap(svg, "months", L("Revenus et dépenses par mois"))}
-      <details class="tbl-more"${fsKey === "months" ? " open" : ""}><summary>${L("Voir le détail en tableau")}</summary><table class="mini"><caption class="sr">${L("Revenus, dépenses et solde par mois, en ")}${esc(word)}</caption><thead><tr><th scope="col">${L("Mois")}</th><th scope="col">${L("Revenus")}</th><th scope="col">${L("Dépenses")}</th><th scope="col">${L("Solde")}</th><th scope="col">${L("Épargne")}</th></tr></thead><tbody>${ms.map((m, i) => `<tr><th scope="row"><button type="button" class="linkbtn" data-act="pick-month" data-m="${m}" aria-label="${esc(monthName(m))}${L(", limiter la période à ce mois")}">${monthName(m, true)}${ms.length > 1 && m.slice(5) === "01" || i === 0 ? " " + m.slice(0, 4) : ""}</button></th><td>${NF.format(data[i].rev / 100)}</td><td>${NF.format(data[i].dep / 100)}</td><td>${NF.format((data[i].rev - data[i].dep) / 100)}</td><td class="${data[i].rev && data[i].rev >= data[i].dep ? "pos" : "neg"}">${data[i].rev ? Math.round((data[i].rev - data[i].dep) / data[i].rev * 100) + " %" : "–"}</td></tr>`).join("")}</tbody></table></details>
+      <details class="tbl-more"${fsKey === "months" ? " open" : ""}><summary>${L("Voir le détail en tableau")}</summary><table class="mini"><caption class="sr">${L("Revenus, dépenses et solde par mois, en ")}${esc(word)}</caption><thead><tr><th scope="col">${L("Mois")}</th><th scope="col">${L("Revenus")}</th><th scope="col">${L("Dépenses")}</th>${F.cats ? "" : `<th scope="col">${L("Solde")}</th><th scope="col">${L("Épargne")}</th>`}</tr></thead><tbody>${ms.map((m, i) => `<tr><th scope="row"><button type="button" class="linkbtn" data-act="pick-month" data-m="${m}" aria-label="${esc(monthName(m))}${L(", limiter la période à ce mois")}">${monthName(m, true)}${ms.length > 1 && m.slice(5) === "01" || i === 0 ? " " + m.slice(0, 4) : ""}</button></th><td>${NF.format(data[i].rev / 100)}</td><td>${NF.format(data[i].dep / 100)}</td>${F.cats ? "" : `<td>${NF.format((data[i].rev - data[i].dep) / 100)}</td><td class="${data[i].rev && data[i].rev >= data[i].dep ? "pos" : "neg"}">${data[i].rev ? Math.round((data[i].rev - data[i].dep) / data[i].rev * 100) + " %" : "–"}</td>`}</tr>`).join("")}</tbody></table></details>
       <small class="hint">${L("Choisissez un mois pour limiter la période à ce mois.")}${cut ? L(" Seuls les 12 derniers mois de la période sont affichés.") : ""}</small></div>`;
   if (!isPro() && (statView === "bal" || statView === "months")) body = proPeek(statView === "bal" ? L("Évolution du solde") : L("Revenus et dépenses par mois"), statView === "bal" ? balanceChart(F) : svg, L("Ce graphique est calculé avec vos opérations. CozyMoney Premium l'affiche en entier.") + " " + L("La répartition par catégorie reste gratuite."), L("Voir mon graphique avec Premium"), "stats");
   const al = statAccLabel(F);
   return cols(`<div class="bar-line"><button type="button" class="period" data-act="period" aria-label="${esc(presetLabel() + L(", du ") + longDate(range.from) + L(" au ") + longDate(range.to) + L(". Changer"))}"><b>${esc(presetLabel())}</b><small>${esc(rangeShort(range.from, range.to))}</small><span aria-hidden="true">${CHEV}</span></button>
-      <button type="button" class="period" data-act="stat-accs" aria-label="${esc(al + L(". Changer"))}"><b>${esc(al)}</b><small>${plur(F.ids.length, L("compte"), L("comptes"))} · ${esc(sym(dc))}</small><span aria-hidden="true">${CHEV}</span></button></div>${loanSwitch()}
+      <button type="button" class="period" data-act="stat-accs" aria-label="${esc(al + L(". Changer"))}"><b>${esc(al)}</b><small>${plur(F.ids.length, L("compte"), L("comptes"))} · ${esc(sym(dc))}</small><span aria-hidden="true">${CHEV}</span></button></div>${statCatBar()}${loanSwitch()}
     <h2 class="sr">${L("Résumé de la période, en ")}${esc(word)}</h2>${statCarousel(F, f, dc, isFissa() ? fisSave(F, f, dc, rate) : tiles)}${askEntry()}`,
     `<div class="stat-v"><div class="seg wide" role="group" aria-label="${L("Vue")}">${V.map(([k, l]) => `<button type="button" data-act="statview" data-v="${k}" aria-pressed="${statView === k}">${l}</button>`).join("")}</div>${statView === "cat" ? statMore(catT, sp.length, Object.keys(f.byTop[statKind]).length && !statHide.size && !statHideCat.size) : ""}</div>
     ${body}
@@ -1398,7 +1419,7 @@ function anaInfo(F, f, dc) {
   const fp = f.dep > 0 ? Math.max(0, Math.min(100, Math.round(deps.filter(t => t.rec).reduce((z, t) => z + v(t), 0) / f.dep * 100))) : null;
   const rv = Object.entries(f.byTop.rev).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1])[0], net = f.rev - f.dep;
   return {
-    save: rate == null ? [L("Aucun revenu sur la période"), ""] : [`${L("Épargne")} ${rate} % · ${net < 0 ? "−" : "+"}${fmt(Math.abs(net), dc)}`, rate < 0 ? "neg" : "pos"],
+    save: F.cats ? [`${statCatLabel()} · ${statPart(F, f).pc} % ${statKind === "dep" ? L("des dépenses") : L("des revenus")}`, ""] : rate == null ? [L("Aucun revenu sur la période"), ""] : [`${L("Épargne")} ${rate} % · ${net < 0 ? "−" : "+"}${fmt(Math.abs(net), dc)}`, rate < 0 ? "neg" : "pos"],
     chg: dp == null ? [L("Rien à comparer sur la période d'avant"), ""] : [`${L("Dépenses")} ${dp > 0 ? "▲" : dp < 0 ? "▼" : "="} ${Math.abs(dp)} % ${L("par rapport à avant")}`, dp > 0 ? "neg" : dp < 0 ? "pos" : ""],
     when: f.dep ? [`${L("Jour le plus dépensier :")} ${new Intl.DateTimeFormat(LOCALE, {weekday: "long"}).format(new Date(2024, 0, 1 + wtop))}`, ""] : [L("Aucune dépense"), ""],
     where: big ? [`${big.g.length > 1 ? (big.t.note || L("Opération répartie")) : txInfo(big.t).title} · ${fmt(big.v, dc)}`, ""] : [L("Aucune dépense"), ""],
@@ -1407,7 +1428,7 @@ function anaInfo(F, f, dc) {
   };
 }
 function anaView(F, f, dc) {
-  const th = ANA(), pro = isPro(), cur = pro && th.find(x => x.k === anaSel);
+  const th = ANA().map(x => F.cats && x.k === "save" ? {...x, t: L("Chiffres clés"), s: x.s.filter(k => k !== "epargne")} : x), pro = isPro(), cur = pro && th.find(x => x.k === anaSel);
   if (!cur) {
     const info = pro ? anaInfo(F, f, dc) : null;
     const item = x => { const [t, cl] = info ? info[x.k] : [x.d, ""];

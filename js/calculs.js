@@ -76,7 +76,10 @@ function mkF(ids, out) { const set = new Set(ids); return {has: a => !!a && set.
 const curF = c => mkF(S.meta.accounts.filter(a => a.cur === c).map(a => a.id), c);
 /* opérations lues par les Statistiques, les bilans et l'année en résumé. F.loans (statF, réglage P.statLoan) : les prêts, emprunts et darets comptent aussi,
    l'argent sorti en dépense, l'argent entré en revenu, dans la catégorie fictive LOAN_CAT. pr = la vraie opération. Budgets, Accueil et questions : jamais. */
-const statTx = F => F.loans ? allTx().map(t => t.t === "pret" ? {...t, t: isIn(t) ? "rev" : "dep", cat: LOAN_CAT, pr: t} : t) : allTx();
+const statTx = F => {
+  const l = F.loans ? allTx().map(t => t.t === "pret" ? {...t, t: isIn(t) ? "rev" : "dep", cat: LOAN_CAT, pr: t} : t) : allTx();
+  return F.cats ? l.filter(t => F.cats.has(t.cat) || F.cats.has(topOf(t.cat))) : l; /* F.cats : catégories choisies dans les Statistiques (statCats) */
+};
 /* hide : opérations à laisser de côté (dépenses exceptionnelles masquées dans les statistiques) */
 function flowsBetween(from, to, F, hide) {
   let rev = 0, dep = 0; const byTop = {dep: {}, rev: {}}, byCat = {};
