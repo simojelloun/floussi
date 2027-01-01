@@ -591,6 +591,10 @@ div.rank{display:grid}
 .tk{display:flex;flex-direction:column;gap:8px}.tk>.filebtn{align-self:center}.tk .filebtn .btn{gap:8px}
 .tk-r{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line))}
 .tk-m{margin:0;font-size:14px;color:var(--ink)}.tk>.tk-m{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;color:var(--ink-2)}.tk-w{font-weight:600}
+.bk{display:contents}.bk .rows>li{display:flex;align-items:center}.bk .row{flex:1;min-width:0}.bk-tw{color:var(--ink-2);font-weight:600}
+.bk-x{flex:none;width:44px;min-height:44px;border:0;background:none;color:var(--muted);font:inherit;font-size:22px;cursor:pointer}
+.bk-box{padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line))}.bk-box small{color:var(--muted);font-size:12px}.bk-box p{margin:2px 0 0;font-size:14px;overflow-wrap:anywhere}
+.bk-s{display:flex;flex-direction:column;gap:12px}.bk-s ol{margin:0;padding:0;display:flex;flex-direction:column;gap:14px}.bk-s .tr-step .hint{margin:2px 0 0}
 .tk-alts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tk-alts small{width:100%;color:var(--muted);font-size:12px}
 .tk-b{display:flex;flex-wrap:wrap;gap:8px}
 .tk-spin{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--accent)}

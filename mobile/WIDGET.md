@@ -71,3 +71,11 @@ Pour l'App Store, rien de plus : le widget part avec l'appli, et la déclaration
 - Le code et les textes en quatre langues sont dans `natif/ios/Siri/`. Une phrase à dire doit toujours contenir le nom de l'appli (règle d'Apple). Siri écoute dans **sa** langue, celle de Réglages › Siri, pas celle de CozyMoney.
 - C'est Siri qui écoute, avec les règles d'Apple ; l'appli ne reçoit que le texte. Le micro de « Dire ou écrire », lui, reste limité à la reconnaissance sur l'appareil.
 - Essai automatique dans un simulateur : `.github/workflows/essai-siri-ios.yml` (`scripts/essai-siri-ios.rb`, `natif/ios/EssaiSiri/`).
+
+## Dépense proposée depuis une notification de la banque (iPhone, iOS 27 et plus)
+
+CozyMoney ne peut pas lire les notifications des autres applis, ni créer elle-même une automatisation. L'app Raccourcis transmet le texte de la notification à l'action « Proposer une dépense depuis ma banque » (`natif/ios/Siri/NoterBanque.swift`), qui le range dans `Library/floussi/banque/` sans ouvrir l'appli. `js/banque.js` le lit à l'ouverture suivante, propose la dépense sur l'Accueil et efface le fichier (Premium).
+
+- **Sur le Mac, relancer une fois** `npm run siri-ios` depuis `mobile/` : le fichier `NoterBanque.swift` doit être ajouté au projet, `npm run mettre-a-jour` seul ne suffit pas.
+- **Raccourci tout prêt** : un raccourci partagé par lien iCloud peut contenir son automatisation (iOS 27), qui arrive désactivée. Il se crée sur un iPhone où cette version est installée : Raccourcis › Automatisation › + › « Notification » › appli de la banque › « Exécuter immédiatement » › action de CozyMoney avec la variable « Notification ». Puis Partager › « Copier le lien iCloud », et coller le lien dans `BANK_LINK` (`js/banque.js`) : l'écran affiche alors le bouton « Installer le raccourci ». Tant que `BANK_LINK` est vide, il explique la création à la main.
+- À vérifier sur un vrai iPhone : le lancement téléphone verrouillé et sans confirmation, et le lien iCloud. L'essai automatique vérifie seulement que l'action est compilée dans l'appli.

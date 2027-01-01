@@ -157,6 +157,7 @@ const PRO_LIST = () => [
   [L("Bilan du mois en PDF"), L("À imprimer ou à partager.")],
   [L("Lecture des tickets"), L("Montant, date et commerçant remplis depuis la photo, sur l'appareil.")],
   [L("Saisie en une phrase"), L("« 45 dirhams de taxi hier », dite ou écrite, remplit l'opération.")],
+  ...(PLATFORM === "ios" ? [[L("Dépenses proposées par votre banque"), L("D'après ses notifications, à vérifier avant d'enregistrer (iOS 27 ou plus).")]] : []),
   [L("Photo du ticket"), L("Gardez la preuve de chaque achat.")],
   [L("Répartir une dépense"), L("Une addition entre catégories, comptes et amis.")],
   [L("Étiquettes"), L("Retrouvez tout un voyage ou des travaux.")],
