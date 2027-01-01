@@ -85,7 +85,7 @@ document.addEventListener("click", e => {
   }
   else if (a === "plan-pay-form") { const c = $("#f-plan"); if (!draft || !c) return; c.checked = false; if ($("#f-date").value > today()) setDateField("f-date", today()); saveTx(); }
   else if (a === "month") { month = shiftMonth(month, +el.dataset.n); dayFilter = ""; render(); announce(cap1(monthName(month))); }
-  else if (a === "pick-month") { const m = el.dataset.m; preset = "custom"; range = {from: m + "-01", to: lastDay(m)}; render(); announce(L("Période : ") + monthName(m)); }
+  else if (a === "pick-month") { const m = el.dataset.m; statPer("custom", {from: m + "-01", to: lastDay(m)}); render(); announce(L("Période : ") + monthName(m)); }
   else if (a === "cur") { cur = el.dataset.c; render(); }
   else if (a === "filter") { filter = el.dataset.f; render(); announce(plur(opsList().length, L("opération"), L("opérations"))); }
   else if (a === "loan") openLoanDetail(id);
@@ -141,10 +141,11 @@ document.addEventListener("click", e => {
   else if (a === "dit-mic") ditMic();
   else if (a === "part-add") { readTx(); const l = draft.parts[draft.parts.length - 1]; draft.parts.push({amtS: "", cat: l.cat, acc: l.acc}); renderTx("p-amt-" + (draft.parts.length - 1)); }
   else if (a === "part-del") { readTx(); draft.parts.splice(+el.dataset.i, 1); renderTx("p-amt-0"); }
-  else if (a === "preset") { const pp = el.dataset.p; if (periodTarget === "ops") { opPreset = pp; opRange = presetRange(pp); } else setPreset(pp); closeSheet(); render(); announce(L("Période : ") + (PRESETS.find(x => x[0] === pp) || [0, ""])[1]); }
+  else if (a === "preset") { const pp = el.dataset.p; if (periodTarget === "ops") { opPreset = pp; opRange = presetRange(pp); } else statPer(pp); closeSheet(); render(); announce(L("Période : ") + (PRESETS.find(x => x[0] === pp) || [0, ""])[1]); }
   else if (a === "stat-accs") openStatAccs();
   else if (a === "sa-pick") { const c = el.dataset.c; document.querySelectorAll('input[name="sa"]').forEach(x => x.checked = c === "ALL" || acc(x.value).cur === c); announce(c === "ALL" ? L("Tous les comptes cochés") : Lf("Comptes en {n} cochés", {n: plural(c)})); }
   else if (a === "catview") { catView = el.dataset.v; render(); }
+  else if (a === "sav-m") savShow(el);
   else if (a === "balmode") { balMode = el.dataset.v; render(); }
   else if (a === "bilmode") { bilMode = el.dataset.v; render(); }
   else if (a === "yr-year") { const ny = yrY + (+el.dataset.n); if (ny > +today().slice(0, 4)) return; yrY = ny; render(); announce(String(yrY)); }
