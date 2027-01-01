@@ -16,6 +16,7 @@ CozyMoney est une application web sans serveur ni compte à créer : les donnée
 - **Opérations récurrentes** : loyer, salaire, factures… Chaque échéance apparaît « À payer » et n'est comptée qu'une fois marquée payée (ou automatiquement pour un prélèvement).
 - **Calendrier** des opérations et des échéances, avec filtre par compte.
 - **Budgets** par catégorie, mensuels ou sur une période, avec une alerte à 80 % et en cas de dépassement.
+- **Rapports personnalisés** : période, catégories, comptes et contenu au choix, rouverts en un appui.
 - **Objectifs d'épargne** : montant visé, date et versements.
 - **Prêts et emprunts** : montant prêté ou emprunté, remboursements partiels, reste dû et échéance. **Daret** : tours, cotisations et cagnottes.
 - **Zakat** : aide au calcul.

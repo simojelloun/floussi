@@ -38,6 +38,7 @@ document.addEventListener("click", e => {
   else if (a === "zakat-pay") zakatPay();
   else if (a.startsWith("dar-")) darAction(a, el);
   else if (a.startsWith("goal-")) goalAction(a, el);
+  else if (a.startsWith("rep-")) repAction(a, el);
   else if (a === "cat-open") { if (!draft) return; readTx(); const c = cat(draft.cat); openPick("f-cat", c && c.parent ? c.parent : ""); }
   else if (a === "cat-tile") { if (!draft) return; const c = el.dataset.id;
     if (kids(c).length) { readTx(); draft.catTile = c; openPick("f-cat", c); }
@@ -184,6 +185,7 @@ document.addEventListener("click", e => {
     const nb = $("#sheet").querySelector(`[data-act="mv-cat"][data-v="${v}"]:not([disabled])`) || $("#sheet").querySelector('[data-act="mv-cat"]:not([disabled])'); if (nb) nb.focus();
     announce(c.name + " " + L("en position") + " " + (j + 1) + " / " + sib.length);
   }
+  else if (a === "cat-detail" && tab === "rapports") repDetail(id);
   else if (a === "cat-detail") { if (el.dataset.k) statKind = el.dataset.k; openCatDetail(id); }
   else if (a === "fs") fsOpen(el.dataset.k);
   else if (a.startsWith("sync-")) syAction(a, el);

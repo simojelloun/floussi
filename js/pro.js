@@ -13,7 +13,7 @@ const PLATFORM = NATIVE && typeof window.Capacitor.getPlatform === "function" ? 
 const PRO_TERMS = PLATFORM === "android" ? "https://simojelloun.github.io/floussi/conditions.html" : "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/", PRO_PRIVACY = "https://simojelloun.github.io/floussi/confidentialite.html";
 const PRO_GRACE = 3 * 864e5;
 /* limites de la version gratuite (appli installée) */
-const FREE = {acc: 3, cur: 2, bud: 3, dar: 1};
+const FREE = {acc: 3, cur: 2, bud: 3, dar: 1, rep: 1};
 /* budgets comptés dans la limite gratuite : le budget mensuel « Toutes les dépenses » est offert en plus */
 const isBudAll = b => !b.per && !b.cat, budCount = () => S.meta.budgets.filter(b => !isBudAll(b)).length;
 /* adresse affichée aux utilisateurs qui changent de marque de téléphone ; vide : renvoi vers la politique de confidentialité */
@@ -145,12 +145,12 @@ const proIco = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const PRO_TOP = () => [
   ...(NP("FloussiSync") ? [["sync", L("Synchronisation entre vos appareils"), L("Vos comptes à jour partout, même après une saisie hors connexion.")]] : []),
   ["eye", L("Prévisions et statistiques avancées"), L("Solde prévu, évolution, analyse et bilan PDF.")],
-  ["inf", L("Aucune limite"), L("Comptes, devises, budgets et darets illimités.")],
+  ["inf", L("Aucune limite"), L("Comptes, devises, budgets, darets et rapports illimités.")],
   ["pal", L("Votre appli, à votre goût"), L("Styles, couleurs et images de catégories.")]
 ].slice(0, 3);
 const PRO_LIST = () => [
   ...(NP("FloussiSync") ? [[L("Synchronisation entre vos appareils"), PLATFORM === "android" ? L("Entre vos appareils Android, avec votre compte Google.") : L("Entre vos appareils Apple, avec votre compte iCloud.")]] : []),
-  [L("Comptes, devises, budgets et darets illimités"), L("Version gratuite : 3 comptes, 2 devises, 3 budgets, 1 daret.")],
+  [L("Comptes, devises, budgets, darets et rapports illimités"), L("Version gratuite : 3 comptes, 2 devises, 3 budgets, 1 daret, 1 rapport.")],
   [L("Statistiques avancées"), L("Évolution du solde, mois par mois, analyse et taux d'épargne.")],
   [L("Prévisions de solde"), L("Voyez venir la fin du mois.")],
   [L("Résumé du mois et questions"), L("Le mois en quelques phrases, et des réponses sur vos dépenses.")],
@@ -180,7 +180,7 @@ function proActiveHtml() {
     <div class="pro-hero pro-act"><span class="pa-i" aria-hidden="true">${svgIcon("s:pro")}</span><div><p class="pro-h">${L("Premium est actif")}</p><p class="pro-lead">${esc(plan)}</p></div></div>
     <h3 class="pro-sub">${L("Vos outils Premium")}</h3>
     <ul class="plain pro-top pro-go">${PRO_GO().map(([i, h, t, w]) => `<li><button type="button" data-act="pro-go" data-h="${h}"><span class="pi">${proIco(i)}</span><span><b>${t}</b><small>${w}</small></span><span class="chev" aria-hidden="true">›</span></button></li>`).join("")}</ul>
-    <p class="pro-free">${L("Aussi avec Premium : photo du ticket, répartition et étiquettes dans la saisie d'une opération, images de catégories, et aucune limite de comptes, de devises, de budgets ni de darets.")}</p>
+    <p class="pro-free">${L("Aussi avec Premium : photo du ticket, répartition et étiquettes dans la saisie d'une opération, images de catégories, et aucune limite de comptes, de devises, de budgets, de darets ni de rapports.")}</p>
     ${sub ? `<button type="button" class="btn ghost" data-act="pro-manage">${L("Gérer mon abonnement")}</button>` : ""}
     ${NATIVE ? `<button type="button" class="link pro-rest" data-act="go-transfer">${L("Vous changez de téléphone ?")}</button>
     <p class="pro-legal">${sub ? `${L("Abonnement annuel renouvelé automatiquement, payé avec votre compte")} ${PLATFORM === "android" ? "Google Play" : "Apple"}. ${L("Résiliable à tout moment dans les réglages de votre compte, au plus tard 24 heures avant la date de renouvellement.")} ` : ""}<a href="${PRO_TERMS}" target="_blank" rel="noopener">${L("Conditions d'utilisation")}</a> · <a href="${PRO_PRIVACY}" target="_blank" rel="noopener">${L("Confidentialité")}</a></p>` : ""}
@@ -197,7 +197,7 @@ function proGo(h) {
 }
 function proHtml(why) {
   if (isPro()) return proActiveHtml();
-  const lim = {acc: L("La version gratuite est limitée à 3 comptes."), cur: L("La version gratuite est limitée à 2 devises."), bud: L("La version gratuite est limitée à 3 budgets, en plus du budget pour toutes les dépenses."), dar: L("La version gratuite est limitée à 1 daret.")}[why];
+  const lim = {acc: L("La version gratuite est limitée à 3 comptes."), cur: L("La version gratuite est limitée à 2 devises."), bud: L("La version gratuite est limitée à 3 budgets, en plus du budget pour toutes les dépenses."), dar: L("La version gratuite est limitée à 1 daret."), rep: L("La version gratuite est limitée à 1 rapport.")}[why];
   const store = PLATFORM === "android" ? "Google Play" : "Apple";
   return head("CozyMoney Premium") + `<div class="pro-sheet">
     ${lim ? `<p class="pro-why">${lim}</p>` : ""}<div class="pro-hero"><p class="pro-h">${L("Voyez venir la fin du mois")}</p><p class="pro-lead">${L("CozyMoney reste gratuit. Premium ajoute les outils avancés et la personnalisation.")}</p></div>

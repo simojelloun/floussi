@@ -65,17 +65,18 @@ main{flex:1;overflow-y:auto;padding:4px 16px 108px;display:flex;flex-direction:c
 main > *,.col > *{flex-shrink:0}
 /* deux colonnes sur grand écran (voir cols() dans js/vues.js et la fin de ce fichier) ; ailleurs, elles s'effacent */
 .cols,.col{display:contents}
-nav.tabs{display:grid;grid-template-columns:repeat(6,1fr);background:var(--surface);border-top:1px solid var(--line);padding:6px 2px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(16,32,48,.06)}
-nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;font-size:12px;font-weight:500;color:var(--muted);text-decoration:none;letter-spacing:-.01em}
-nav.tabs .ti{display:grid;place-items:center;width:52px;height:30px;border-radius:15px;transition:background .2s}
+nav.tabs{display:grid;grid-template-columns:repeat(7,auto);justify-content:space-between;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(16,32,48,.06)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;font-size:11px;white-space:nowrap;font-weight:500;color:var(--muted);text-decoration:none;letter-spacing:-.01em}
+nav.tabs .ti{display:grid;place-items:center;width:44px;height:30px;border-radius:15px;transition:background .2s}
 nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs a[aria-current]{color:var(--accent);font-weight:700}
 nav.tabs a[aria-current] .ti{background:color-mix(in srgb,var(--accent) 16%,transparent)}
-@media (max-width:370px){nav.tabs a{font-size:11px}nav.tabs .ti{width:44px}}
-/* espagnol : libellés plus longs (Operaciones, Presupuestos) : chaque onglet prend la largeur de son mot */
-:root[lang="es"] nav.tabs{grid-template-columns:repeat(6,auto);justify-content:space-between;padding-inline:6px}
-:root[lang="es"] nav.tabs a{font-size:11.5px;letter-spacing:-.02em;white-space:nowrap}
-@media (max-width:370px){:root[lang="es"] nav.tabs a{font-size:10.5px}:root[lang="es"] nav.tabs .ti{width:40px}}
+@media (max-width:370px){nav.tabs a{font-size:10px}nav.tabs .ti{width:36px}}
+/* sept onglets : chacun prend la largeur de son mot ; en espagnol, les mots sont plus longs (Operaciones, Presupuestos) */
+:root[lang="es"] nav.tabs{padding-inline:4px}
+:root[lang="es"] nav.tabs a{font-size:10px;letter-spacing:-.03em}
+:root[lang="es"] nav.tabs .ti{width:40px}
+@media (max-width:370px){:root[lang="es"] nav.tabs a{font-size:9px}:root[lang="es"] nav.tabs .ti{width:34px}}
 .fab{position:absolute;inset-inline-end:16px;bottom:calc(92px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:20px;background:var(--accent);color:var(--accent-ink);font-size:30px;line-height:1;box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 45%,transparent);display:grid;place-items:center}
 .fab:active{transform:scale(.96)}.fab[hidden]{display:none}
 /* le bouton + s'efface quand on fait défiler vers le bas (il cachait des montants) et revient dès qu'on remonte ou qu'on arrive en bas */
@@ -637,7 +638,7 @@ div.rank{display:grid}
 .chip.ic{background:color-mix(in srgb,var(--cc) 14%,var(--surface));color:color-mix(in srgb,var(--cc) 88%,var(--ink));box-shadow:none}
 .chip.ic svg{width:54%;height:54%}
 .icons label > span:first-of-type svg{width:22px;height:22px;color:var(--ink-2)}
-.icons input:checked + span svg{color:var(--accent-ink,#fff)}
+.icons input:checked + span svg{color:var(--accent)}
 /* formulaire de saisie */
 .txf{gap:14px}
 .seg.big{display:flex;width:100%;padding:4px;border-radius:14px}
@@ -1189,7 +1190,7 @@ svg.ce .ce-hi{font-weight:800;fill:var(--text)}
 :root[data-style="fissa"] .btn.sm{font-size:13px}
 /* Majorelle : un bouton en contour posé sur le zellige reçoit un fond, sinon il se perd dans le motif */
 :root[data-style="fissa"] :is(main,.col) > .btn.ghost{background:color-mix(in srgb,var(--surface) 90%,transparent)}
-:root[data-style="fissa"] nav.tabs a{font-size:11.5px}
+:root[data-style="fissa"]:not([lang="es"]) nav.tabs a{font-size:10.5px}
 
 /* objectifs d'épargne */
 .goal .gl-n{display:flex;align-items:center;gap:10px;min-width:0}
@@ -1490,3 +1491,19 @@ h2.period{margin:0;font:inherit}
 @media print{.rd-tip{display:none}}
 /* Statistiques : catégories choisies */
 .st-cats{margin-block:-4px}.st-cats .period.on{border-color:var(--accent)}.st-cats .period:not(.on) b{grid-row:1 / span 2}.check.hide-op.sub{padding-inline-start:30px}
+
+/* ===== rapports personnalisés (js/rapports.js) ===== */
+.rp-chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px;scrollbar-width:none}.rp-chips::-webkit-scrollbar{display:none}
+.rp-chips .pill-btn{flex:none;min-height:44px}
+.rp-i{display:grid;place-items:center;color:var(--cc);font-size:15px}.rp-i svg{width:18px;height:18px}.pill-btn[aria-pressed="true"] .rp-i{color:inherit}
+.rp-h{display:flex;align-items:center;gap:12px}.rp-h .chip,.rp-h .pill-btn{flex:none}.rp-h .pill-btn{min-height:44px}
+.rp-t{flex:1;min-width:0}.rp-t h2{margin:0;font-family:var(--display);font-size:19px;overflow-wrap:anywhere}.rp-t small{color:var(--muted);font-size:13px}
+.rp-tot small{color:var(--muted);font-weight:600}.rp-tot p{margin:0}.rp-tot p.num{font-family:var(--display);font-size:32px;font-weight:700;line-height:1.25}.rp-tot .rp-cmp{margin-top:4px;color:var(--ink-2);font-size:14px}
+.rp-bars{display:flex;gap:6px;align-items:flex-end;height:142px}.rp-bars > div{flex:1 1 0;min-width:0;text-align:center;font-size:11px;color:var(--muted)}
+.rp-bars i{display:block;width:30px;max-width:76%;margin:4px auto 6px;border-radius:7px 7px 2px 2px;background:color-mix(in srgb,var(--s2) 45%,var(--track))}.rp-bars .on i{background:var(--s2)}.rp-bars .on .num{color:var(--ink);font-weight:700}
+.rp-bars small{font-size:11px;white-space:nowrap}
+.rp-pick{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 12px}.rp-pick summary{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;list-style:none}.rp-pick summary::-webkit-details-marker{display:none}
+.rp-pick summary span{color:var(--ink-2);font-size:14px;flex:none}.rp-pick summary b{flex:1;min-width:0;text-align:end;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rp-pick summary::after{content:"";width:8px;height:8px;border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);flex:none}.rp-pick[open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+#rp-dates[hidden],.rp-pick [hidden]{display:none}
+@media (prefers-reduced-motion:no-preference){.rp-bars i{transform-origin:50% 100%;animation:barup .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 50ms)}}

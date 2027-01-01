@@ -1179,8 +1179,10 @@ function perFresh() { if (preset !== "custom") range = presetRange(preset); }
 let opRange = null, opPreset = "month", opAcc = "", opCat = "", opMax = 300, periodTarget = "stats";
 const fullMonth = r => r.from.slice(8) === "01" && r.to === lastDay(r.from.slice(0, 7));
 const rangeLabel = (pr, r) => { const f = PRESETS.find(x => x[0] === pr); return f ? f[1] : fullMonth(r) ? cap1(monthName(r.from.slice(0, 7))) : L("Période choisie"); };
-let statCur = null;
+/* filtre imposé le temps d'ouvrir une fenêtre depuis un rapport (js/rapports.js, repDetail) */
+let statCur = null, statForce = null;
 function statF() {
+  if (statForce) return statForce;
   let ids = (statAccs || []).filter(id => acc(id));
   if (!ids.length) ids = S.meta.accounts.map(a => a.id);
   const cs = [...new Set(ids.map(id => acc(id).cur))];

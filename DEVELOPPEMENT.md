@@ -51,6 +51,7 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 | `plein-ecran.js` | graphiques en plein écran |
 | `lecture.js` | lire un graphique au doigt : glisser sur une courbe ou des barres affiche la date ou le mois et les montants. Un nouveau graphique se déclare avec `rdOn("clé", {…})` dans sa balise (voir l'en-tête du fichier) |
 | `questions.js` | questions en une phrase (« combien en restaurants depuis le Ramadan ? ») : mots, périodes, catégories, comptes et libellés reconnus par des règles en 4 langues (`qParse`), puis calcul (`qAnswer`). Un mot incompris est toujours signalé. Ajouter une tournure = compléter les listes, puis un cas dans `tests/questions.spec.js` |
+| `rapports.js` | onglet Rapports : rapports personnalisés (`S.meta.reports`), qui gardent des réglages et se recalculent à chaque ouverture ; 1 gratuit (`FREE.rep`), illimités avec Premium |
 | `resume.js` | écran « Résumé et questions » : le mois en phrases et où économiser (`monthSummary`), carte de l'Accueil en début de mois (`eomRead`) ; Premium, réglé par `ASK_PRO` |
 | `routes.js` | table des écrans (`#accueil` → `vAccueil`) |
 | `evenements.js` | clics, saisies, clavier (`data-act="…"`) |
