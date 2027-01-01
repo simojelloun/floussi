@@ -145,6 +145,7 @@ document.addEventListener("click", e => {
   else if (a === "stat-accs") openStatAccs();
   else if (a === "sa-pick") { const c = el.dataset.c; document.querySelectorAll('input[name="sa"]').forEach(x => x.checked = c === "ALL" || acc(x.value).cur === c); announce(c === "ALL" ? L("Tous les comptes cochés") : Lf("Comptes en {n} cochés", {n: plural(c)})); }
   else if (a === "catview") { catView = el.dataset.v; render(); }
+  else if (a === "sav-m") savShow(el);
   else if (a === "balmode") { balMode = el.dataset.v; render(); }
   else if (a === "bilmode") { bilMode = el.dataset.v; render(); }
   else if (a === "yr-year") { const ny = yrY + (+el.dataset.n); if (ny > +today().slice(0, 4)) return; yrY = ny; render(); announce(String(yrY)); }
