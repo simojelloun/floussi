@@ -6,7 +6,7 @@
    Le rapport ouvert est retenu sur l'appareil (P.rep). Version gratuite : FREE.rep rapport. */
 const REPORTS = () => S.meta.reports || (S.meta.reports = []);
 const REP_ICONS = ["📊", "🛒", "🍽️", "🚗", "🏠", "✈️", "👶", "🎓", "💊", "🎁", "💼", "⭐"];
-const REP_BLOCKS = () => [["months", L("Mois par mois")], ["cats", L("Où part l'argent, par catégorie")], ["big", L("Plus grosses opérations")], ["week", L("Jours de la semaine")]];
+const REP_BLOCKS = () => [["months", L("Mois par mois")], ["pie", L("Camembert")], ["cats", L("Où part l'argent, par catégorie")], ["big", L("Plus grosses opérations")], ["week", L("Jours de la semaine")]];
 const repCur = () => REPORTS().find(r => r.id === P.rep) || REPORTS()[0];
 /* une catégorie fusionnée, ici ou sur un autre appareil, mène à celle qui l'a remplacée (S.meta.merged) ; une catégorie disparue est oubliée */
 function repCats(r) {
@@ -32,7 +32,7 @@ const repAccLabel = ids => !ids.length ? L("Tous les comptes") : ids.length < 3 
 /* détail d'une catégorie : la fenêtre des Stats, avec la période, le type et les filtres du rapport, sans toucher à ceux choisis dans Stats */
 function repDetail(id) {
   const r = repCur(), keep = [range, statKind, statForce]; if (!r) return;
-  try { range = repRange(r); statKind = r.kind; statForce = repF(r); openCatDetail(id); } finally { [range, statKind, statForce] = keep; }
+  try { range = repRange(r); statKind = r.kind; statForce = repF(r); openCatDetail(topOf(id)); } finally { [range, statKind, statForce] = keep; }
 }
 
 /* ---------- contenu d'un rapport ---------- */
@@ -50,6 +50,11 @@ function repBars(r, F) {
   const {d, on, base} = repMonths(r, F); if (d.length < 2) return "";
   const max = Math.max(1, ...d.map(x => x.v));
   return `<div class="rp-bars${d.length > 7 ? " many" : ""}" role="group" aria-label="${esc(L("Mois par mois"))}">${d.map((x, i) => `<button type="button" data-act="rep-m" data-m="${x.m === base ? "" : x.m}" class="${!on || x.m === on ? "on" : ""}" aria-pressed="${x.m === on}" aria-label="${esc(cap1(monthName(x.m)) + " : " + say(x.v, F.out))}"><span class="num">${compact(x.v)}</span><i style="height:${x.v > 0 ? Math.max(4, Math.round(x.v / max * 64)) : 3}px;--i:${i}"></i><small>${monthName(x.m, true)}</small></button>`).join("")}</div>`;
+}
+/* le camembert des Stats ; il lit statKind pour écrire « dépensés » ou « reçus » */
+function repPie(r, sp, dc, col) {
+  const keep = statKind, l = sp.filter(x => x[1] > 0); if (!l.length) return "";
+  statKind = r.kind; try { return pieChart(l, l.reduce((z, x) => z + x[1], 0), dc, col); } finally { statKind = keep; }
 }
 function repWeek(list, dc) {
   const wd = Array(7).fill(0); list.forEach(t => { const [y, m, d] = t.date.split("-").map(Number); wd[(new Date(y, m - 1, d).getDay() + 6) % 7] += conv(t.amt, acc(t.acc).cur, dc); });
@@ -75,7 +80,12 @@ function repBody(r) {
   const a = repHero(r, `<p class="rp-sum num"${cntA(v, "rep:" + r.id, {cur: dc})}>${fmt(v, dc)}</p>${cmp}${has("months") ? repBars(r, F) : ""}`);
   let b = "";
   if (!list.length) return [a, `<p class="empty card">${dep ? L("Aucune dépense sur cette période pour ce rapport.") : L("Aucun revenu sur cette période pour ce rapport.")}</p>`, F];
-  if (has("cats")) { const sp = Object.entries(f.byTop[r.kind]).sort((x, y) => y[1] - x[1]); b += `<h2 class="sec-h">${dep ? L("Où part l'argent") : L("D'où vient l'argent")}</h2><div class="card">${rankList(sp, v || 1, dc, catAll ? 0 : 6)}</div>`; }
+  if (has("cats") || has("pie")) {
+    const sort = o => Object.entries(o).sort((x, y) => y[1] - x[1]); let sp = sort(f.byTop[r.kind]), col = null;
+    /* une seule catégorie : on montre ses sous-catégories, chacune avec sa couleur (elles ont toutes celle de la catégorie) */
+    if (sp.length === 1) { const s = sort(f.byCat); if (s.length > 1) { sp = s; const at = new Map(s.map(([c], i) => [c, COLORS[i % COLORS.length][0]])); col = c => at.get(c); } }
+    b += `<h2 class="sec-h">${dep ? L("Où part l'argent") : L("D'où vient l'argent")}</h2><div class="card rp-cats">${has("pie") ? repPie(r, sp, dc, col) : ""}${has("cats") ? rankList(sp, v || 1, dc, catAll ? 0 : 6, col) : ""}</div>`;
+  }
   if (has("big")) { const big = bigDeps(list, dc, 3); if (big.length) b += `<h2 class="sec-h">${L("Plus grosses opérations")}</h2><ul class="card rows">${big.map(x => bigRow(x, dc)).join("")}</ul>`; }
   if (has("week")) b += repWeek(list, dc);
   return [a, b, F];
@@ -98,7 +108,7 @@ function repAutoIcon(ids) { const c = cat(ids[0]); return c ? {icon: c.icon && c
 let repEd = null;
 function openRepEdit(r) {
   if (!r && overLimit("rep", REPORTS().length)) return;
-  const e = r || {name: "", icon: "", kind: "dep", per: {p: "month"}, cats: [], accs: [], blocks: ["months", "cats", "big"]}, ids = repCats(e);
+  const e = r || {name: "", icon: "", kind: "dep", per: {p: "month"}, cats: [], accs: [], blocks: ["months", "pie", "cats", "big"]}, ids = repCats(e);
   const on = new Set(ids), onA = new Set(repAccs(e)), names = Object.fromEntries(ICONS), R = repBase(e), use = {};
   allTx().forEach(t => { if (t.cat) { const c = topOf(t.cat); use[c] = (use[c] || 0) + 1; } });
   repEd = {name: !!r && norm(e.name) !== norm(repAutoName(e.kind, ids)), icon: !!r && e.icon !== repAutoIcon(ids).icon, keep: r ? e.icon : ""};

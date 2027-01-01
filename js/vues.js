@@ -1292,8 +1292,9 @@ const pieTone = (c, k) => `color-mix(in srgb,${c} ${Math.round((1 - Math.abs(k))
 /* Camembert en 3D : un anneau épais vu en perspective. Chaque catégorie est faite de plusieurs faces (dessus, bord extérieur, bord intérieur,
    tranches) qui portent toutes la classe « arc » et le même data-k ; le total est écrit dessous, les pourcentages sur les parts. */
 let pieId = 0;
-function pieChart(sp, total, dc) {
-  const segs = sp.slice(0, 8).map(([c, v]) => ({id: c, v, color: cat(c)?.color || "var(--other)", n: catName(c)}));
+/* col (facultatif) : couleur d'une part, quand les catégories montrées ont toutes la même (sous-catégories, dans un rapport) */
+function pieChart(sp, total, dc, col) {
+  const segs = sp.slice(0, 8).map(([c, v]) => ({id: c, v, color: col && col(c) || cat(c)?.color || "var(--other)", n: catName(c)}));
   const rest = sp.slice(8).reduce((x, y) => x + y[1], 0); if (rest > 0) segs.push({v: rest, color: "var(--other)", n: L("Autres")});
   const CX = 150, CY = 92, R = 124, R0 = 66, KY = .6, TH = 30, T = 2 * Math.PI, u = "pg" + ++pieId, RY = R * KY, YB = CY + RY + TH + 40;
   const pcs = v => { const p = v / total * 100; return p >= 10 || p < 1 ? Math.round(p) : Math.round(p * 10) / 10; };
@@ -1338,9 +1339,9 @@ function donutFocus(arc) {
 }
 document.addEventListener("pointerover", e => { const a = e.target.closest && e.target.closest(".donut .arc"); if (a) donutFocus(a); });
 document.addEventListener("pointerout", e => { const a = e.target.closest && e.target.closest(".donut .arc"); if (a && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".donut .arc"))) donutFocus(a.closest("svg")); });
-function rankList(sp, tot, dc, lim) {
+function rankList(sp, tot, dc, lim, col) {
   const top = sp.length ? sp[0][1] : 1, more = lim && sp.length > lim + 1 ? sp.length - lim : 0;
-  return `<ul class="rows">${(more ? sp.slice(0, lim) : sp).map(([c, v]) => { const n = catName(c), pc = Math.round(v / tot * 100), cc = cat(c); return `<li><button type="button" class="rank" data-act="cat-detail" data-id="${esc(c)}" style="--cc:${esc(cc?.color || "var(--s1)")}" aria-label="${esc(n + ", " + pc + " %, " + say(v, dc) + L(". Voir le détail"))}">${chipHtml(cc)}<span class="rk-n">${esc(n)}</span><span class="amt">${fmt(v, dc)} <span class="chev" aria-hidden="true">›</span></span><span class="rk-b"><span class="track"><i style="width:${Math.max(2, v / top * 100)}%"></i></span><span class="pct num">${pc} %</span></span></button></li>`; }).join("")}</ul>${more ? `<button type="button" class="btn ghost more-b" data-act="cat-all" data-v="1">${L("Afficher les")} ${more} ${L("autres catégories")}</button>` : lim === 0 && catAll && sp.length > 7 && !fsKey ? `<button type="button" class="btn ghost more-b" data-act="cat-all" data-v="0">${L("Afficher moins")}</button>` : ""}`;
+  return `<ul class="rows">${(more ? sp.slice(0, lim) : sp).map(([c, v]) => { const n = catName(c), pc = Math.round(v / tot * 100), cc = col && cat(c) ? {...cat(c), color: col(c)} : cat(c); return `<li><button type="button" class="rank" data-act="cat-detail" data-id="${esc(c)}" style="--cc:${esc(cc?.color || "var(--s1)")}" aria-label="${esc(n + ", " + pc + " %, " + say(v, dc) + L(". Voir le détail"))}">${chipHtml(cc)}<span class="rk-n">${esc(n)}</span><span class="amt">${fmt(v, dc)} <span class="chev" aria-hidden="true">›</span></span><span class="rk-b"><span class="track"><i style="width:${Math.max(2, v / top * 100)}%"></i></span><span class="pct num">${pc} %</span></span></button></li>`; }).join("")}</ul>${more ? `<button type="button" class="btn ghost more-b" data-act="cat-all" data-v="1">${L("Afficher les")} ${more} ${L("autres catégories")}</button>` : lim === 0 && catAll && sp.length > 7 && !fsKey ? `<button type="button" class="btn ghost more-b" data-act="cat-all" data-v="0">${L("Afficher moins")}</button>` : ""}`;
 }
 /* des catégories choisies n'ont pas d'épargne : le résumé montre à la place la part de ce choix dans toutes les dépenses (ou tous les revenus) de la période */
 function statPart(F, f) {

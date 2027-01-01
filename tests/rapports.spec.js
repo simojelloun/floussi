@@ -26,11 +26,14 @@ test("créer un rapport en touchant une catégorie et une période ; le nom et l
   expect(await page.evaluate(() => { const r = repCur(); return [r.cats, r.icon === cat("c-trans").icon, r.color === cat("c-trans").color]; })).toEqual([["c-trans"], true, true]);
   const v = await total(page); expect(v).toBeGreaterThan(0); expect(v).toBe(await attendu(page, "dep", ["c-trans"]));
   await expect(page.locator("#view .rp-bars button")).toHaveCount(3);
-  await expect(page.locator("#view .rank")).toHaveCount(1);
+  // une seule catégorie : le camembert et la liste montrent ses sous-catégories, de couleurs différentes
+  const parts = await page.evaluate(() => new Set([...document.querySelectorAll("#view .donut .arc")].map(x => x.dataset.id)).size); expect(parts).toBe(2);
+  await expect(page.locator("#view .rank")).toHaveCount(2);
+  expect(await page.evaluate(() => new Set([...document.querySelectorAll("#view .rank")].map(x => x.style.getPropertyValue("--cc"))).size)).toBe(2);
   await expect(page.locator("#view .wk")).toHaveCount(1);
   // Stats garde ses propres choix, même après le détail d'une catégorie
   const n = await page.evaluate(() => { const r = repCur(), R = repRange(r); return allTx().filter(t => t.t === "dep" && topOf(t.cat) === "c-trans" && t.date >= R.from && t.date <= R.to).length; });
-  await page.click("#view .rank"); await expect(page.locator("#sheet .cap").first()).toContainText(String(n)); await page.click('#sheet [data-act="close"]');
+  await page.locator("#view .rank").first().click(); await expect(page.locator("#sheet .cap").first()).toContainText(String(n)); await page.click('#sheet [data-act="close"]');
   expect(await page.evaluate(() => [preset, statKind, statCats.size, range.from === presetRange("month").from, statForce])).toEqual(["month", "dep", 0, true, null]);
   await page.reload(); await expect(page.locator(".rp-t h2")).toHaveText("Transport");
   expect(await total(page)).toBe(v);
@@ -59,10 +62,10 @@ test("sous-catégorie, nom écrit à la main gardé, revenus, suppression annul�
   expect(await page.evaluate(() => repCur().cats)).toEqual(["c-alim-rest"]); expect(await total(page)).toBe(await attendu(page, "dep", ["c-alim-rest"]));
   await page.click('[data-act="rep-edit"]'); await expect(tuile(page, "c-alim").locator("input")).toBeChecked(); await expect(page.locator('input[value="c-alim-rest"]')).toBeChecked();
   await page.locator("label:has(#rp-kind-rev)").click(); await page.click(".rp-opt > summary");
-  for (const b of ["months", "cats", "big"]) await page.locator("#rp-b-" + b).uncheck();
+  for (const b of ["months", "pie", "cats", "big"]) await page.locator("#rp-b-" + b).uncheck();
   await page.click('#sheet button[type="submit"]');
   expect(await total(page)).toBe(await attendu(page, "rev", []));
-  await expect(page.locator("#view .rank, #view .rp-bars")).toHaveCount(0);
+  await expect(page.locator("#view .rank, #view .rp-bars, #view .donut")).toHaveCount(0);
   await page.click('[data-act="rep-edit"]'); await page.click('[data-act="rep-del"]'); await page.click('#sheet button[type="submit"]');
   await expect(page.locator('[data-act="rep-new"]')).toHaveText(/Créer mon rapport/);
   await page.click("#toast button"); await expect(page.locator(".rp-t h2")).toHaveText("Courses et loisirs");
