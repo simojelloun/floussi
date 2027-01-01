@@ -1482,6 +1482,9 @@ h2.period{margin:0;font:inherit}
 .rp-bars.many button{font-size:10px}.rp-bars.many small{font-size:10px}.rp-bars.many button:not([aria-pressed="true"]) .num{visibility:hidden}
 .rp-tabs ~ .cols .sec-h{font-size:15px}.rp-tabs ~ .cols :is(.rank,.row,.row b,.amt){font-size:13px}.rp-tabs ~ .cols .row small{font-size:11.5px}
 .rp-cats .donut{width:82%;margin:0 auto 6px}.rp-cats .donut .c1{font-size:18px}.rp-cats .zbar{display:none}
+.rp-tip{display:block;text-align:center;margin:0 0 10px}
+.rp-cats .rp-sub{margin:2px 0 10px;padding-inline-start:38px;display:flex;flex-direction:column}.rp-sub li{display:flex;align-items:center;gap:8px;min-height:32px;font-size:13px;border:0;padding:0}.rp-sub i{flex:none;width:11px;height:11px;border-radius:4px}.rp-sub span{flex:1;min-width:0;overflow-wrap:anywhere}.rp-sub small{color:var(--muted);font-size:12px}.rp-sub b{font-weight:600}
+@media (prefers-reduced-motion:no-preference){.rp-sub{animation:tilein .3s cubic-bezier(.2,.8,.2,1) both}}
 /* création */
 .rp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.rp-tile{position:relative;cursor:pointer;padding:0;border:0;background:none;color:inherit;font:inherit}.rp-tile[hidden],#rp-form [hidden]{display:none}
 .rp-tile input,.rp-pill input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}

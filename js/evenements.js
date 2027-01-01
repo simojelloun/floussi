@@ -187,7 +187,7 @@ document.addEventListener("click", e => {
     const nb = $("#sheet").querySelector(`[data-act="mv-cat"][data-v="${v}"]:not([disabled])`) || $("#sheet").querySelector('[data-act="mv-cat"]:not([disabled])'); if (nb) nb.focus();
     announce(c.name + " " + L("en position") + " " + (j + 1) + " / " + sib.length);
   }
-  else if (a === "cat-detail" && tab === "rapports") repDetail(id);
+  else if (a === "cat-detail" && tab === "rapports") el.closest(".donut") ? repSlice(id) : repDetail(id);
   else if (a === "cat-detail") { if (el.dataset.k) statKind = el.dataset.k; openCatDetail(id); }
   else if (a === "fs") fsOpen(el.dataset.k);
   else if (a.startsWith("sync-")) syAction(a, el);

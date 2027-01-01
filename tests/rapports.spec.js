@@ -72,6 +72,24 @@ test("sous-catégorie, nom écrit à la main gardé, revenus, suppression annul�
   sansErreur(page);
 });
 
+test("toucher une part du camembert déplie ses sous-catégories, la toucher encore la replie", async ({ page }) => {
+  await ouvrir(page); await ouvrirOnglet(page);
+  const parts = () => page.evaluate(() => new Set([...document.querySelectorAll("#view .donut .arc")].map(x => x.dataset.id)).size);
+  const toucher = id => page.evaluate(id => document.querySelector(`#view .donut .arc[data-id="${id}"] path`).dispatchEvent(new MouseEvent("click", {bubbles: true})), id);
+  const n = await parts(); await expect(page.locator(".rp-sub")).toHaveCount(0);
+  await toucher("c-alim");
+  const att = await page.evaluate(() => { const r = repCur(), R = repRange(r), f = flowsBetween(R.from, R.to, repF(r)); return repSubs("c-alim", f.byCat).map(x => fmt(x[1], "MAD")); });
+  expect(att.length).toBeGreaterThan(1); await expect(page.locator(".rp-sub li")).toHaveCount(att.length);
+  await expect(page.locator(".rp-sub b").first()).toHaveText(att[0]); expect(await parts()).toBe(n - 1 + att.length);
+  await expect(page.locator("#wrap")).toBeHidden();
+  await toucher(await page.evaluate(() => document.querySelector('#view .donut .arc[data-id^="c-alim"]').dataset.id));
+  await expect(page.locator(".rp-sub")).toHaveCount(0); expect(await parts()).toBe(n);
+  // sans sous-catégorie : le détail s'ouvre
+  await page.evaluate(() => { const r = repCur(); r.cats = ["c-log", "c-alim"]; render(); }); await toucher("c-log");
+  await expect(page.locator("#sheet")).toContainText("Logement");
+  sansErreur(page);
+});
+
 test("dates au choix, catégorie fusionnée suivie, catégories disparues signalées", async ({ page }) => {
   await ouvrir(page); await ouvrirOnglet(page);
   const r = await page.evaluate(() => {

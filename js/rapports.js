@@ -18,6 +18,8 @@ const repAccs = r => (r.accs || []).filter(id => acc(id));
 const repLost = r => (r.cats || []).length && !repCats(r).length ? "cats" : (r.accs || []).length && !repAccs(r).length ? "accs" : "";
 /* mois touché dans le graphique : le rapport montre ce mois-là, le temps de la visite ; "" = la période du rapport */
 let repM = "";
+/* catégorie dépliée en touchant sa part du camembert, le temps de la visite */
+let repOpen = "";
 const repBase = r => r.per.p === "custom" ? {from: r.per.from, to: r.per.to} : presetRange(r.per.p);
 const repRange = r => repM ? {from: repM + "-01", to: lastDay(repM)} : repBase(r);
 function repF(r) {
@@ -51,10 +53,18 @@ function repBars(r, F) {
   const max = Math.max(1, ...d.map(x => x.v));
   return `<div class="rp-bars${d.length > 7 ? " many" : ""}" role="group" aria-label="${esc(L("Mois par mois"))}">${d.map((x, i) => `<button type="button" data-act="rep-m" data-m="${x.m === base ? "" : x.m}" class="${!on || x.m === on ? "on" : ""}" aria-pressed="${x.m === on}" aria-label="${esc(cap1(monthName(x.m)) + " : " + say(x.v, F.out))}"><span class="num">${compact(x.v)}</span><i style="height:${x.v > 0 ? Math.max(4, Math.round(x.v / max * 64)) : 3}px;--i:${i}"></i><small>${monthName(x.m, true)}</small></button>`).join("")}</div>`;
 }
+/* sous-catégories d'une catégorie sur la période, [] s'il n'y en a pas ; ce qui est rangé directement dans la catégorie garde son identifiant */
+function repSubs(id, byCat) { const l = Object.entries(byCat).filter(x => x[1] > 0 && topOf(x[0]) === id).sort((a, b) => b[1] - a[1]); return l.some(x => x[0] !== id) ? l : []; }
+/* toucher une part : déplier ou replier sa catégorie ; sans sous-catégorie, le détail s'ouvre comme depuis la liste */
+function repSlice(id) {
+  const r = repCur(), R = repRange(r), F = repF(r), top = topOf(id), f = flowsBetween(R.from, R.to, F);
+  if (Object.keys(f.byTop[r.kind]).length < 2 || !repSubs(top, f.byCat).length) return repDetail(id);
+  repOpen = repOpen === top ? "" : top; render(); announce(repOpen ? catName(top) + " : " + repSubs(top, f.byCat).map(x => (x[0] === top ? L("Sans sous-catégorie") : catName(x[0])) + " " + say(x[1], F.out)).join(", ") : L("Replié"));
+}
 /* le camembert des Stats ; il lit statKind pour écrire « dépensés » ou « reçus » */
-function repPie(r, sp, dc, col) {
+function repPie(r, sp, dc, o) {
   const keep = statKind, l = sp.filter(x => x[1] > 0); if (!l.length) return "";
-  statKind = r.kind; try { return pieChart(l, l.reduce((z, x) => z + x[1], 0), dc, col); } finally { statKind = keep; }
+  statKind = r.kind; try { return pieChart(l, l.reduce((z, x) => z + x[1], 0), dc, o); } finally { statKind = keep; }
 }
 function repWeek(list, dc) {
   const wd = Array(7).fill(0); list.forEach(t => { const [y, m, d] = t.date.split("-").map(Number); wd[(new Date(y, m - 1, d).getDay() + 6) % 7] += conv(t.amt, acc(t.acc).cur, dc); });
@@ -84,7 +94,13 @@ function repBody(r) {
     const sort = o => Object.entries(o).sort((x, y) => y[1] - x[1]); let sp = sort(f.byTop[r.kind]), col = null;
     /* une seule catégorie : on montre ses sous-catégories, chacune avec sa couleur (elles ont toutes celle de la catégorie) */
     if (sp.length === 1) { const s = sort(f.byCat); if (s.length > 1) { sp = s; const at = new Map(s.map(([c], i) => [c, COLORS[i % COLORS.length][0]])); col = c => at.get(c); } }
-    b += `<h2 class="sec-h">${dep ? L("Où part l'argent") : L("D'où vient l'argent")}</h2><div class="card rp-cats">${has("pie") ? repPie(r, sp, dc, col) : ""}${has("cats") ? rankList(sp, v || 1, dc, catAll ? 0 : 6, col) : ""}</div>`;
+    /* catégorie dépliée : sa part se divise en sous-catégories, dans des teintes de sa couleur, et elles s'affichent sous sa ligne */
+    const subs = !col && sp.some(x => x[0] === repOpen) ? repSubs(repOpen, f.byCat) : [], open = subs.length > 0, tint = new Map(subs.map(([c], i) => [c, `color-mix(in srgb,${cat(repOpen).color || "#2a78d6"} ${Math.max(34, 100 - i * 22)}%,#fff)`]));
+    const pieSp = open ? sp.slice(0, 8).concat(sp.slice(8).filter(x => x[0] === repOpen)).flatMap(x => x[0] === repOpen ? subs : [x]).concat(sp.slice(8).filter(x => x[0] !== repOpen)) : sp;
+    const o = open ? {n: sp.length, col: c => tint.get(c), name: c => c === repOpen ? L("Sans sous-catégorie") : "", max: 7 + subs.length + (sp.findIndex(x => x[0] === repOpen) > 7 ? 1 : 0)} : {col};
+    const tot = open ? sp.find(x => x[0] === repOpen)[1] : 0, subL = open ? `<ul class="plain rp-sub" aria-label="${esc(catName(repOpen) + " : " + L("Par sous-catégorie"))}">${subs.map(([c, x]) => `<li><i style="background:${esc(tint.get(c))}" aria-hidden="true"></i><span>${esc(c === repOpen ? L("Sans sous-catégorie") : catName(c))}</span><small class="num">${Math.round(x / tot * 100)} %</small><b class="num">${fmt(x, dc)}</b></li>`).join("")}</ul>` : "";
+    const hint = has("pie") && !col && sp.some(x => repSubs(x[0], f.byCat).length) ? `<small class="hint rp-tip" aria-hidden="true">${open ? L("Touchez encore la part pour replier.") : L("Touchez une part pour déplier ses sous-catégories.")}</small>` : "";
+    b += `<h2 class="sec-h">${dep ? L("Où part l'argent") : L("D'où vient l'argent")}</h2><div class="card rp-cats">${has("pie") ? repPie(r, pieSp, dc, o) + hint : ""}${has("cats") ? rankList(sp, v || 1, dc, catAll || open ? 0 : 6, col, open ? c => c === repOpen ? subL : "" : null) : subL}</div>`;
   }
   if (has("big")) { const big = bigDeps(list, dc, 3); if (big.length) b += `<h2 class="sec-h">${L("Plus grosses opérations")}</h2><ul class="card rows">${big.map(x => bigRow(x, dc)).join("")}</ul>`; }
   if (has("week")) b += repWeek(list, dc);
@@ -140,7 +156,7 @@ function openRepEdit(r) {
     const x = {...(r || {}), id: r ? r.id : "rep-" + uid(), name, icon: repEd.icon && g.icon || auto.icon, color: auto.color, kind: g.kind, per, cats: g.cats, accs: g.accs, blocks: g.blocks};
     /* retrouvé par son identifiant : la synchronisation a pu remplacer la liste pendant la saisie */
     const i = REPORTS().findIndex(y => y.id === x.id); if (i >= 0) REPORTS()[i] = x; else REPORTS().push(x);
-    P.rep = x.id; repM = ""; savePrefs(); touch("meta"); closeSheet(); render(); $("#view").scrollTop = 0; repTabIn();
+    P.rep = x.id; repM = repOpen = ""; savePrefs(); touch("meta"); closeSheet(); render(); $("#view").scrollTop = 0; repTabIn();
     toast(r ? L("Rapport modifié") : L("Rapport créé : ") + name);
   }, "#sheet-title");
   repSum();
@@ -177,7 +193,7 @@ function repAction(a, el) {
   if (a === "rep-m") { const m = el.dataset.m; repM = m === repM ? "" : m; render(); announce(repM ? monthName(repM) : repPerLabel(repCur())); return; }
   if (a === "rep-more") { const g = el.closest(".rp-grid"); g.querySelectorAll("[data-more]").forEach(x => x.hidden = false); el.remove(); const f = g.querySelector("[data-more] input"); if (f) f.focus({preventScroll: true}); return; }
   const r = REPORTS().find(x => x.id === el.dataset.id); if (!r) return;
-  if (a === "rep-open") { P.rep = r.id; repM = ""; savePrefs(); catAll = false; render(); repTabIn(); return; }
+  if (a === "rep-open") { P.rep = r.id; repM = repOpen = ""; savePrefs(); catAll = false; render(); repTabIn(); return; }
   if (a === "rep-edit") return openRepEdit(r);
   if (a === "rep-del") return repDelete(r);
 }
