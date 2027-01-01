@@ -13,10 +13,20 @@ final class EssaiSiriUITests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
     func test_Raccourcis() {
-        app.launch(); sleep(8); app.terminate()
+        // lancement normal d'abord : si la page reste blanche ici aussi, le simulateur est en cause, pas la commande
+        let debut = Date(); app.launch()
+        let normale = app.webViews.buttons.firstMatch.waitForExistence(timeout: 120)
+        print("LANCEMENT NORMAL page affichée : \(normale), après \(Int(Date().timeIntervalSince(debut))) s"); photo("lancement-normal")
+        XCTAssertTrue(normale, "l'appli lancée normalement reste blanche"); app.terminate()
         raccourcis.launch(); sleep(8)
         for t in ["Continuer", "Continue", "Plus tard"] where raccourcis.buttons[t].exists { raccourcis.buttons[t].tap(); sleep(2) }
         photo("raccourcis")
+        // iOS 27 s'ouvre sur « Tous les raccourcis » (ceux de l'utilisateur) : ceux des applis sont un cran plus haut, dans « Bibliothèque ».
+        if !element(raccourcis).exists, raccourcis.navigationBars.buttons["BackButton"].exists {
+            raccourcis.navigationBars.buttons["BackButton"].tap(); sleep(4); photo("raccourcis-bibliotheque")
+            for _ in 0..<4 where !raccourcis.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'CozyMoney'")).firstMatch.exists { raccourcis.swipeUp(); sleep(1) }
+            print("ARBRE bibliotheque\n" + raccourcis.debugDescription)
+        }
         let dossier = raccourcis.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'CozyMoney'")).firstMatch
         if !element(raccourcis).exists, dossier.exists { dossier.tap(); sleep(3); photo("raccourcis-cozymoney") }
         essayer(raccourcis, "raccourcis")
@@ -34,7 +44,10 @@ final class EssaiSiriUITests: XCTestCase {
         champ.tap(); champ.typeText("45 dirhams de taxi hier"); sleep(1); photo(nom + "-reponse")
         springboard.buttons.matching(NSPredicate(format: "label IN {'Done', 'OK', 'Terminé'}")).firstMatch.tap()  // celui de la question, pas la touche du clavier
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20), "\(nom) : CozyMoney ne s'est pas ouvert")
-        let ouverte = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Restaurer mes achats'")).firstMatch.waitForExistence(timeout: 25)
+        let debut = Date()
+        let ouverte = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Restaurer mes achats'")).firstMatch.waitForExistence(timeout: 90)
+        print("LANCEMENT PAR LA COMMANDE phrase arrivée : \(ouverte), après \(Int(Date().timeIntervalSince(debut))) s")
+        if !ouverte { print("ARBRE appli\n" + app.debugDescription) }
         photo(nom + "-appli"); XCTAssertTrue(ouverte, "\(nom) : la phrase n'est pas arrivée dans l'appli")
     }
 

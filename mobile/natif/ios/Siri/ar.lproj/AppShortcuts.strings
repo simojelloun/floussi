@@ -4,3 +4,11 @@
 "New expense in ${applicationName}" = "مصروف جديد في ${applicationName}";
 "Log an expense in ${applicationName}" = "سجل مصروفا في ${applicationName}";
 "Expense ${applicationName}" = "مصروف ${applicationName}";
+"Enter an expense in ${applicationName}" = "أدخل مصروفا في ${applicationName}";
+"Enter a new expense in ${applicationName}" = "إدخال مصروف في ${applicationName}";
+"Add an expense with ${applicationName}" = "أضف مصروفا مع ${applicationName}";
+"Add an expense on ${applicationName}" = "أضف مصروفا إلى ${applicationName}";
+"Add a new expense to ${applicationName}" = "أضف مصروفا جديدا في ${applicationName}";
+"New expense with ${applicationName}" = "مصروف جديد مع ${applicationName}";
+"${applicationName} new expense" = "${applicationName} مصروف جديد";
+"${applicationName} add an expense" = "${applicationName} أضف مصروفا";
