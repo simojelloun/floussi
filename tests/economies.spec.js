@@ -13,6 +13,7 @@ test("économies et pertes par mois : montants justes, mois touché, plein écra
   expect(r.n).toBeGreaterThan(2); // même quand la période est d'un seul mois
   expect(r.ok && r.now).toBe(true);
   await expect(page.locator("#view .svm")).toHaveCount(r.n);
+  expect(await page.locator("#view .fsw").evaluateAll(l => l.map(x => x.dataset.fs))).toEqual(["save", "months"]); // la courbe avant les barres
   await page.locator("#view .svm").nth(r.i).click();
   await expect(page.locator("#sav-cap")).toContainText("Pertes");
   await expect(page.locator("#sav-cap b")).toHaveClass(/neg/);
