@@ -1,9 +1,9 @@
 // Création d'une catégorie pendant la saisie, et graphiques en plein écran.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, commencer, compte, toast, sansErreur, menuStats } = require("./aide");
+const { ouvrir, commencer, compte, toast, sansErreur, menuStats, nouvelle } = require("./aide");
 
 async function ouvrirSaisie(page) {
-  await page.click("#fab");
+  await nouvelle(page);
   await expect(page.locator("#f-cat-btn")).toBeVisible();
   await page.fill("#f-amt", "42");
   await page.fill("#f-note", "Croquettes");
@@ -28,7 +28,7 @@ test("nouvelle catégorie principale depuis la saisie : créée, choisie, la sai
   expect(await page.evaluate(() => draft.cat)).toBe(c.id);
   await expect(page.locator("#f-amt")).toHaveValue("42");
   await expect(page.locator("#f-note")).toHaveValue("Croquettes");
-  await expect(page.locator("#f-cat-btn")).toContainText("Chat");
+  await expect(page.locator("#f-cat-v")).toContainText("Chat");
   expect(await toast(page)).toContain("Catégorie ajoutée");
   await compte(page); await page.click('#sheet button[type="submit"]');
   expect(await page.evaluate(id => allTx().some(t => t.cat === id && t.amt === 4200), c.id)).toBe(true);
@@ -46,7 +46,7 @@ test("sous-catégorie : choisir la catégorie principale dans « Placer dans »"
   await page.click('#pk-new button[type="submit"]');
   const c = await page.evaluate(() => S.meta.categories.at(-1));
   expect(c).toMatchObject({name: "Bio", parent: parent.id, color: parent.color});
-  await expect(page.locator("#f-cat-btn")).toContainText(parent.name);
+  await expect(page.locator("#f-cat-v")).toContainText(parent.name);
   // la catégorie principale a maintenant un sous-menu, ouvert sur la sous-catégorie choisie
   await page.click("#f-cat-btn");
   await expect(page.locator('#pick [aria-selected="true"]')).toContainText("Bio");

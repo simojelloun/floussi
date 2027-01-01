@@ -93,6 +93,8 @@ function proLock(realHtml, label, why) {
   if (isPro()) return realHtml;
   return `<button type="button" class="pro-lock" data-act="pro" data-why="${esc(why || "")}" data-unlock="${esc(realHtml)}"><span class="pl-t">${label}</span><span class="pro-badge">Premium</span></button>`;
 }
+/* petite couronne, là où la pastille « Premium » prendrait trop de place */
+const proCrown = () => `<span class="pro-cr"><span class="sr">Premium</span><span aria-hidden="true">${svgIcon("s:pro")}</span></span>`;
 /* encart d'une vue réservée (prévisions, analyse, bilan) */
 const proTeaser = (title, text, why) => `<div class="card pro-teaser"><div class="pt-h"><b>${title}</b><span class="pro-badge">Premium</span></div><p>${text}</p><button type="button" class="btn" data-act="pro" data-why="${esc(why || "")}">${L("Découvrir CozyMoney Premium")}</button></div>`;
 /* encart Premium qui montre le vrai contenu de l'utilisateur : net au début, flouté ensuite (real = le graphique ou les chiffres) */

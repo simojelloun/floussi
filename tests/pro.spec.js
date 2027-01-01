@@ -1,6 +1,6 @@
 // CozyMoney Premium : abonnement dans l'appli installée (module d'achat simulé). Sur le web, tout reste gratuit.
 const { test, expect } = require("@playwright/test");
-const { jourFixe, ouvrir, commencer, toast, sansErreur } = require("./aide");
+const { jourFixe, ouvrir, commencer, toast, sansErreur, nouvelle } = require("./aide");
 
 /** Ouvre l'appli comme la version installée (iPhone), avec un magasin simulé. `actif` : abonnement déjà en cours.
     Les réponses ont la forme de celles du module @capgo/native-purchases 8.11 sur iPhone (StoreKit 2) :
@@ -35,7 +35,7 @@ async function natif(page, { actif = false, expire = false, essai = true, dejaEs
 test("sur le web sans code : version gratuite, Premium ne s'y achète pas, un mauvais code est refusé", async ({ page }) => {
   await ouvrir(page, "fr", { wp: "" }); await commencer(page);
   expect(await page.evaluate(() => isPro())).toBe(false);
-  await page.click("#fab"); await page.locator("#f-more summary").click();
+  await nouvelle(page); await page.locator("#f-more summary").click();
   await expect(page.locator("#sheet .pro-lock")).not.toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.evaluate(() => { location.hash = "reglages"; });
@@ -54,7 +54,7 @@ test("sur le web sans code : version gratuite, Premium ne s'y achète pas, un ma
 test("sur le web avec le code d'accès : aucun cadenas Premium", async ({ page }) => {
   await ouvrir(page); await commencer(page);
   expect(await page.evaluate(() => isPro())).toBe(true);
-  await page.click("#fab"); await page.locator("#f-more summary").click();
+  await nouvelle(page); await page.locator("#f-more summary").click();
   await expect(page.locator("#sheet .pro-lock")).toHaveCount(0);
   await expect(page.locator("#f-split")).toHaveCount(1);
   await page.keyboard.press("Escape");
@@ -66,10 +66,11 @@ test("sur le web avec le code d'accès : aucun cadenas Premium", async ({ page }
 test("appli installée sans abonnement : outils avancés verrouillés, la saisie est gardée", async ({ page }) => {
   await natif(page);
   expect(await page.evaluate(() => isPro())).toBe(false);
-  await page.click("#fab");
+  await nouvelle(page);
   await page.fill("#f-amt", "42"); await page.fill("#f-note", "Restaurant");
   await page.locator("#f-more summary").click();
-  await expect(page.locator("#sheet .pro-lock")).toHaveCount(4); // ticket à lire, répartition, étiquettes, photo
+  await expect(page.locator("#sheet .pro-lock")).toHaveCount(3); // répartition, étiquettes, photo
+  await expect(page.locator('#tk-box [data-act="pro"]')).toBeVisible(); // ticket à lire
   await expect(page.locator("#f-split")).toHaveCount(0);
   await page.click('#sheet [data-why="split"]');
   await expect(page.locator("#sheet-title")).toHaveText(/CozyMoney Premium/);
@@ -85,7 +86,7 @@ test("appli installée sans abonnement : outils avancés verrouillés, la saisie
 
 test("s'abonner débloque tout de suite, sans perdre la saisie", async ({ page }) => {
   await natif(page);
-  await page.click("#fab"); await page.fill("#f-amt", "42");
+  await nouvelle(page); await page.fill("#f-amt", "42");
   await page.locator("#f-more summary").click();
   await page.click('#sheet [data-why="photo"]');
   await page.click("#pro-buy");

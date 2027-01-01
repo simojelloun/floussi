@@ -10,8 +10,10 @@ for (const [lang, style] of [["fr", "classic"], ["ar", "fissa"]]) test(`comptes 
     const a = S.meta.accounts.find(a => S.meta.accounts.filter(x => x.cur === a.cur).length > 1), f = monthFlows(today().slice(0, 7), mkF([a.id], a.cur));
     return { id: a.id, name: a.name, dep: fmt(f.dep, a.cur), v: balance(a), all: usedCurs().length };
   });
-  const total = await page.locator('details[data-fold="accounts"] .fx').textContent();
-  await bouton.click();
+  const bilan = () => page.evaluate(() => { const e = document.createElement("div"); e.innerHTML = overviewBlock(); return e.querySelector(".kv").textContent; }), total = await bilan();
+  // tous les comptes comptés : rien sous le bandeau, le choix est dans l'onglet Comptes
+  await expect(bouton).toHaveCount(0); await page.evaluate(() => { location.hash = "comptes"; });
+  const choix = page.locator('#view [data-act="ban-accs"]'); await choix.click();
   await expect(page.locator('#sheet input[name="ban"]:not(:checked)')).toHaveCount(0);
   for (const i of await page.locator('#sheet input[name="ban"]').all()) await i.uncheck();
   await page.locator('#sheet button[type="submit"]').click();
@@ -22,14 +24,14 @@ for (const [lang, style] of [["fr", "classic"], ["ar", "fissa"]]) test(`comptes 
   await page.locator("#ban-" + c.id).check();
   await page.locator('#sheet button[type="submit"]').click();
   await expect(page.locator("#wrap")).toBeHidden();
-  await expect(bouton).toBeFocused();
+  await expect(choix).toBeFocused(); await page.evaluate(() => { location.hash = "accueil"; });
   await expect(titres).toHaveText([c.name]);
   await expect(bouton).toContainText(c.name); // le bouton nomme le compte retenu
   await expect(page.locator(".ledger")).toContainText(c.dep);
   expect(await page.evaluate(() => banAccs().map(a => a.id))).toEqual([c.id]);
   expect(await page.evaluate(() => banCur(banAccs()[0].cur, today().slice(0, 7)).v)).toBe(c.v);
-  // le reste de l'Accueil ne change pas
-  await expect(page.locator('details[data-fold="accounts"] .fx')).toHaveText(total);
+  // la vue d'ensemble compte toujours tous les comptes
+  expect(await bilan()).toBe(total);
   // compte retenu supprimé : le bandeau reprend tous les comptes
   await page.evaluate(id => { S.meta.accounts = S.meta.accounts.filter(a => a.id !== id); render(); }, c.id);
   expect(await page.evaluate(() => banAccs().length === S.meta.accounts.length)).toBe(true);

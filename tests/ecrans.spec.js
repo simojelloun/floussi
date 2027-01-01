@@ -1,6 +1,6 @@
 // Chaque écran s'affiche sans erreur, dans les trois langues, en clair et en sombre.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, sansErreur } = require("./aide");
+const { ouvrir, sansErreur, nouvelle } = require("./aide");
 
 for (const lang of ["fr", "en", "es", "ar"]) {
   test(`tous les écrans s'affichent (${lang})`, async ({ page }) => {
@@ -24,13 +24,13 @@ test("mode sombre et style verre liquide", async ({ page }) => {
   // le bouton + n'est pas affiché dans les Réglages ni les Statistiques
   await expect(page.locator("#fab")).toBeHidden();
   await page.evaluate(() => { location.hash = "accueil"; });
-  await page.click("#fab"); await expect(page.locator("#f-amt")).toBeVisible();
+  await nouvelle(page); await expect(page.locator("#f-amt")).toBeVisible();
   sansErreur(page);
 });
 
 test("les fenêtres s'ouvrent et se ferment au clavier", async ({ page }) => {
   await ouvrir(page);
-  await page.click("#fab");
+  await nouvelle(page);
   await expect(page.locator("#f-amt")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.locator("#wrap")).toBeHidden();

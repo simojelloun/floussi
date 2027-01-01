@@ -50,6 +50,9 @@ async function categorie(page, id = "c-alim", liste = "f-cat") {
   if (a) await compte(page, a, l);
 }
 
+/** Ouvre une nouvelle dépense : bouton + des écrans, ou bouton « Dépense » de l'Accueil (qui n'a pas de +). */
+async function nouvelle(page) { await page.locator('#fab:not([hidden]), #view [data-act="new-tx"][data-k="dep"]').first().click(); }
+
 /** Ouvre « Plus d'options » dans la saisie d'une opération (répétition, prévisionnelle, étiquettes, photo…). */
 async function plusOptions(page) { if (await page.locator("#f-more:not([open])").count()) await page.click("#f-more > summary"); }
 /** Statistiques : choisit une commande dans le menu ⋯ du graphique par catégorie. */
@@ -61,4 +64,4 @@ const sansErreur = page => expect(page.erreurs, "erreurs JavaScript").toEqual([]
 /** Petite image PNG (pour la photo de ticket). */
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAHklEQVR4nGP4z8DwnwFMMDAwMDCMGpAMRg0YDAYAAHWnD/G6NkmXAAAAAElFTkSuQmCC", "base64");
 
-module.exports = { jourFixe, ouvrir, commencer, choisir, compte, categorie, plusOptions, menuStats, toast, sansErreur, PNG };
+module.exports = { jourFixe, ouvrir, commencer, choisir, compte, categorie, nouvelle, plusOptions, menuStats, toast, sansErreur, PNG };

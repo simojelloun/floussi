@@ -1,11 +1,11 @@
 // Écrans allégés : saisie courte (répétition et prévisionnelle dans « Plus d'options »), explications de la sauvegarde repliées.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, commencer, choisir, plusOptions, sansErreur, categorie } = require("./aide");
+const { ouvrir, commencer, choisir, plusOptions, sansErreur, categorie, nouvelle } = require("./aide");
 
-test("nouvelle opération : quatre lignes, le reste dans « Plus d'options »", async ({ page }) => {
+test("nouvelle opération : catégorie, compte, date et note, le reste dans « Plus d'options »", async ({ page }) => {
   await ouvrir(page); await commencer(page);
-  await page.click("#fab");
-  await expect(page.locator("#sheet .txf > .fgrp > .frow")).toHaveCount(4);
+  await nouvelle(page);
+  await expect(page.locator("#sheet .txf > .fgrp > :is(.fq, .frow)")).toHaveCount(4);
   await expect(page.locator("#f-rep-pk")).toBeHidden(); await expect(page.locator("#f-plan")).toBeHidden();
   await plusOptions(page);
   await choisir(page, "f-rep", "Chaque mois");
@@ -22,7 +22,7 @@ test("nouvelle opération : quatre lignes, le reste dans « Plus d'options »", 
 
 test("une dépense prévisionnelle rouverte montre son réglage", async ({ page }) => {
   await ouvrir(page); await commencer(page);
-  await page.click("#fab"); await page.fill("#f-amt", "90"); await categorie(page); await plusOptions(page); await page.check("#f-plan");
+  await nouvelle(page); await page.fill("#f-amt", "90"); await categorie(page); await plusOptions(page); await page.check("#f-plan");
   await page.click('#sheet button[type="submit"]');
   await page.evaluate(() => { openTx(planTx()[0]); });
   await expect(page.locator("#f-plan")).toBeVisible(); await expect(page.locator("#f-plan")).toBeChecked();
