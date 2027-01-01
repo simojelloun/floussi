@@ -81,3 +81,21 @@ test("l'écran Comptes montre le solde de chaque compte, sans le solde de dépar
   await expect(page.locator("#f-init")).toBeVisible();
   sansErreur(page);
 });
+
+test("icônes des catégories en couleur franche : fond de la couleur, dessin blanc (foncé sur le jaune)", async ({ page }) => {
+  await ouvrir(page);
+  await page.evaluate(() => { location.hash = "categories"; });
+  const lire = id => page.evaluate(id => { const c = cat(id), t = document.createElement("div"); t.innerHTML = chipHtml(c); document.getElementById("view").appendChild(t);
+    const el = t.firstChild, cs = getComputedStyle(el), r = {bg: cs.backgroundImage, ink: cs.color, cc: el.style.getPropertyValue("--cc")}; t.remove(); return r; }, id);
+  const alim = await lire("c-alim"), fact = await lire("c-fact");
+  expect(alim.cc).toBe(await page.evaluate(() => cat("c-alim").color));
+  expect(alim.bg).toContain("gradient");
+  expect(alim.ink).toBe("rgb(255, 255, 255)");
+  expect(fact.ink).not.toBe("rgb(255, 255, 255)"); // jaune : le blanc ne se lirait pas
+  // une couleur qui n'est pas un code « #rrggbb » ne casse rien
+  expect(await page.evaluate(() => [chipInk("var(--accent)"), chipInk(""), chipInk("#ffffff"), chipInk("#000000")])).toEqual(["", "", ";--ci:#2b2410", ""]);
+  // les budgets par catégorie portent l'icône de leur catégorie
+  await page.evaluate(() => { location.hash = "budgets"; });
+  await expect(page.locator(".budget .h b .chip.ic").first()).toBeVisible();
+  sansErreur(page);
+});
