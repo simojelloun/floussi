@@ -38,7 +38,7 @@ function repDetail(id) {
 }
 
 /* ---------- contenu d'un rapport ---------- */
-/* les mois du graphique : 12 visibles, les plus anciens en faisant glisser (3 ans, ou toute la période si elle est plus longue).
+/* les mois du graphique : 5 visibles, les plus anciens en faisant glisser (3 ans, ou toute la période si elle est plus longue).
    Ceux de la période sont en blanc et bornés à ses dates, pour que leur somme soit le total ; les autres, entiers, servent de repère. */
 function repMonths(r, F) {
   const R = repBase(r), t0 = today().slice(0, 7), endM = R.to.slice(0, 7), fromM = R.from.slice(0, 7), one = fromM === endM, sum = {};
@@ -52,14 +52,12 @@ function repMonths(r, F) {
   while (d.length > 1 && !d[d.length - 1].v) d.pop(); /* avant la première opération */
   return {d, base: one ? endM : ""};
 }
-/* montant court au-dessus d'une barre étroite : 4,5k, 12k */
-const repK = c => { const v = Math.round(c / 100), a = Math.abs(v); return a < 1000 ? String(v) : (a < 9950 ? String(Math.round(v / 100) / 10).replace(".", DEC) : Math.round(v / 1000)) + "k"; };
 /* le graphique du haut : toucher un mois montre tout le rapport pour ce mois, le toucher encore revient à la période.
    Le mois le plus récent vient en premier et la ligne est inversée en CSS : le défilement part ainsi des derniers mois. */
 function repBars(r, F) {
   const {d, base} = repMonths(r, F); if (d.length < 2) return "";
-  const max = Math.max(1, ...d.map(x => x.v)), many = d.length > 7;
-  return `<div class="rp-bars${many ? " many" : ""}" role="group" aria-label="${esc(L("Mois par mois"))}">${d.map((x, i) => `<button type="button" data-act="rep-m" data-m="${x.m === base ? "" : x.m}" class="${x.on ? "on" : ""}" aria-pressed="${repM ? x.m === repM : x.m === base}" aria-label="${esc(cap1(monthName(x.m)) + " : " + say(x.v, F.out))}"><span class="num">${many ? repK(x.v) : compact(x.v)}</span><i style="height:${x.v > 0 ? Math.max(4, Math.round(x.v / max * 64)) : 3}px;--i:${Math.min(i, 12)}"></i><small>${monthName(x.m, true).replace(".", "")}</small><small class="yr">${many && (x.m.slice(5) === "01" || i === d.length - 1) ? x.m.slice(0, 4) : ""}</small></button>`).join("")}</div>`;
+  const max = Math.max(1, ...d.map(x => x.v)), many = d.length > 5, y0 = d[0].m.slice(0, 4);
+  return `<div class="rp-bars${many ? " many" : ""}" role="group" aria-label="${esc(L("Mois par mois"))}">${d.map((x, i) => `<button type="button" data-act="rep-m" data-m="${x.m === base ? "" : x.m}" class="${x.on ? "on" : ""}" aria-pressed="${repM ? x.m === repM : x.m === base}" aria-label="${esc(cap1(monthName(x.m)) + " : " + say(x.v, F.out))}"><span class="num">${compact(x.v)}</span><i style="height:${x.v > 0 ? Math.max(4, Math.round(x.v / max * 64)) : 3}px;--i:${Math.min(i, 12)}"></i><small>${monthName(x.m, true).replace(".", "")}</small><small class="yr">${many && (x.m.slice(0, 4) !== y0 || x.m.slice(5) === "01" || i === d.length - 1) ? x.m.slice(0, 4) : ""}</small></button>`).join("")}</div>`;
 }
 /* sous-catégories d'une catégorie sur la période, [] s'il n'y en a pas ; ce qui est rangé directement dans la catégorie garde son identifiant */
 function repSubs(id, byCat) { const l = Object.entries(byCat).filter(x => x[1] > 0 && topOf(x[0]) === id).sort((a, b) => b[1] - a[1]); return l.some(x => x[0] !== id) ? l : []; }

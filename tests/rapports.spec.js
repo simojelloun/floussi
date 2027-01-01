@@ -51,13 +51,13 @@ test("toucher un mois montre ce mois, le toucher encore ou quitter l'onglet revi
   sansErreur(page);
 });
 
-test("barres : 12 mois visibles, les plus anciens en glissant, et leur somme est le total sur la période", async ({ page }) => {
+test("barres : 5 mois visibles, les plus anciens en glissant, et leur somme est le total sur la période", async ({ page }) => {
   await ouvrir(page);
   await page.evaluate(() => { const r = S.meta.reports[0]; for (let i = 3; i < 20; i++) putTx({id: "v" + i, t: "dep", amt: 100000 + i * 1000, acc: "a-mad", cat: "c-alim", note: "", date: shiftMonth(today().slice(0, 7), -i) + "-10"}); r.per = {p: "q"}; });
   await ouvrirOnglet(page);
   const b = page.locator("#view .rp-bars button"); await expect(b).toHaveCount(20); await expect(page.locator("#view .rp-bars button.on")).toHaveCount(3);
   const vus = () => page.evaluate(() => { const c = document.querySelector("#view .rp-bars"), z = c.getBoundingClientRect(); return [...c.children].map((x, i) => [i, x.getBoundingClientRect()]).filter(([, x]) => x.left > z.left - 2 && x.right < z.right + 2).map(x => x[0]); });
-  expect(await vus()).toEqual([...Array(12).keys()]);
+  expect(await vus()).toEqual([...Array(5).keys()]);
   await page.evaluate(() => { document.querySelector("#view .rp-bars").scrollLeft = -9999; }); expect((await vus()).pop()).toBe(19);
   await b.nth(19).click(); expect(await total(page)).toBe(119000); expect((await vus()).pop()).toBe(19);
   await b.nth(19).click();
