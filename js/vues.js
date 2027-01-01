@@ -208,7 +208,7 @@ function countUp(el, from, to) {
   tn.nodeValue = cntFmt(el, from); requestAnimationFrame(step);
 }
 function animNumbers(root) {
-  const key = tab + "|" + (tab === "stats" ? [statView, catView, statKind, range.from, range.to, JSON.stringify(statAccs), [...statCats].join(","), [...statHide].join(","), [...statHideCat].join(",")].join("|") : "");
+  const key = tab + "|" + (tab === "stats" ? [statView, catView, statKind, range.from, range.to, JSON.stringify(statAccs), [...statCats].join(","), [...statHide].join(","), [...statHideCat].join(",")].join("|") : tab === "annee" ? yrY : ""); /* année en résumé : la carte se rejoue quand on change d'année */
   const fresh = key !== animKey; animKey = key;
   root.classList.toggle("still", !fresh);
   const fsb = document.getElementById("fs"); if (fsb) fsb.classList.toggle("still", !fresh);
