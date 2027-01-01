@@ -257,6 +257,7 @@ document.addEventListener("change", async e => {
   if (draft && id === "f-date") { setDateField("f-date", e.target.value); draft.date = e.target.value; const tm = document.getElementById("f-date-tm"); if (tm) draft.time = tm.value; }
   if (id === "yr-hide") { yrHide = e.target.checked; render(); const b = $("#yr-hide"); if (b) b.focus(); announce(yrHide ? L("Montants cachés") : L("Montants affichés")); return; }
   if (id === "bank-acc") { bankP().acc = e.target.value; savePrefs(); return; }
+  if (id === "yr-loans") { P.yrLoan = e.target.checked; savePrefs(); render(); announce(P.yrLoan ? L("Prêts et emprunts comptés") : L("Prêts et emprunts non comptés")); return; }
   if (id === "cat-az") { P.catMan = !e.target.checked; savePrefs(); render(); return; }
   if (id === "q-all") { searchAll = e.target.checked; render(); announce(plur(opsList().length, L("résultat"), L("résultats"))); return; }
   if ((id === "f-ticket" || id === "f-ticket2") && e.target.files[0] && draft) { tkFile(e.target.files[0]); return; }

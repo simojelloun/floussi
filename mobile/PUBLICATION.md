@@ -144,7 +144,7 @@ COMPRENEZ OÙ PART VOTRE ARGENT
 • Graphiques à lire au doigt : glissez pour voir la date et le montant
 • Budgets par catégorie ou pour toutes vos dépenses, avec alerte avant dépassement
 • Objectifs d'épargne
-• Votre année en résumé, en une image à partager
+• Votre année en résumé, avec ou sans vos prêts, en une image à partager
 • Sauvegarde et restauration en un fichier
 
 PENSÉ POUR LA VIE DE TOUS LES JOURS
@@ -204,7 +204,7 @@ UNDERSTAND WHERE YOUR MONEY GOES
 • Charts you read with a finger: slide to see the date and the amount
 • Budgets by category or for all your spending, with a warning before you go over
 • Savings goals
-• Your year in review, in one image to share
+• Your year in review, with or without your loans, in one image to share
 • Backup and restore in a single file
 
 MADE FOR EVERYDAY LIFE
