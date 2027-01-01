@@ -168,11 +168,14 @@ async function ticketRead(file) {
 const canTicket = d => d.kind !== "rec" && !d.id && d.t === "dep" && !d.split;
 /* sur Android, l'appli installée n'offre l'appareil photo que si on le demande : deux boutons ; ailleurs, le téléphone propose le choix */
 const tkInput = (id, label, cam) => `<label class="filebtn"><input type="file" id="${id}" class="tk-in" accept="image/*"${cam ? ' capture="environment"' : ""}><span class="btn ghost sm">${label}</span></label>`;
-const tkButtons = first => PLATFORM === "android" ? tkInput("f-ticket", btnIc("📷") + " " + L("Photographier un ticket"), true) + tkInput("f-ticket2", L("Choisir une photo"))
-  : tkInput("f-ticket", btnIc("📷") + " " + (first ? L("Remplir avec un ticket") : L("Lire un autre ticket")));
+/* avant la lecture : un petit bouton à côté de la calculette (deux sur Android) */
+const tkSmall = (id, label, long, cam) => `<label class="signb dit-tg tk-s"><input type="file" id="${id}" class="tk-in" accept="image/*"${cam ? ' capture="environment"' : ""} aria-label="${esc(long)}">${btnIc("📷")}<span aria-hidden="true">${label}</span></label>`;
+const tkFirst = () => PLATFORM === "android" ? tkSmall("f-ticket", L("Ticket"), L("Photographier un ticket"), true) + tkSmall("f-ticket2", L("Photo"), L("Choisir une photo")) : tkSmall("f-ticket", L("Ticket"), L("Remplir avec un ticket"));
+const tkButtons = () => PLATFORM === "android" ? tkInput("f-ticket", btnIc("📷") + " " + L("Photographier un ticket"), true) + tkInput("f-ticket2", L("Choisir une photo"))
+  : tkInput("f-ticket", btnIc("📷") + " " + L("Lire un autre ticket"));
 function tkBox(d) {
   if (!canTicket(d)) return "";
-  const k = d.tk; if (!k) return `<div class="tk" id="tk-box">${proLock(tkButtons(true), btnIc("📷") + " " + L("Remplir avec un ticket"), "ticket")}</div>`;
+  const k = d.tk; if (!k) return `<span class="tk-0" id="tk-box">${isPro() ? tkFirst() : `<button type="button" class="signb dit-tg" data-act="pro" data-why="ticket" data-unlock="${esc(tkFirst())}" aria-label="${esc(L("Remplir avec un ticket"))}, Premium">${btnIc("📷")}<span>${L("Ticket")}</span>${proCrown()}</button>`}</span>`;
   if (k.busy) return `<div class="tk" id="tk-box"><p class="tk-m" id="tk-res" role="status" tabindex="-1"><span class="tk-spin" aria-hidden="true"></span>${L("Lecture du ticket…")}</p></div>`;
   /* total net : les prix des articles n'apporteraient que du bruit */
   const a = acc(d.acc), r = {...k.r, alts: k.r.score >= TK_SURE + 15 ? [] : k.r.alts}, cur = a ? a.cur : base(), found = [r.amt && L("montant"), r.date && L("date"), r.shop && L("commerçant")].filter(Boolean);
@@ -181,7 +184,7 @@ function tkBox(d) {
   const other = r.cur && a && r.cur !== a.cur && (r.amt || r.alts.length) ? Lf("Le ticket semble être en {c}, le compte est en {d} : vérifiez le compte.", {c: r.cur, d: a.cur}) : "";
   return `<div class="tk" id="tk-box"><div class="tk-r" id="tk-res" role="group" tabindex="-1" aria-label="${esc(L("Résultat de la lecture du ticket"))}"><p class="tk-m">${esc(msg)}</p>${other ? `<p class="tk-m tk-w">${esc(other)}</p>` : ""}
     ${r.alts.length ? `<div class="tk-alts" role="group" aria-label="${esc(L("Autres montants lus"))}"><small>${r.amt ? L("Autres montants lus") : L("Montants lus")}</small>${r.alts.map(v => `<button type="button" class="pill-btn num" data-act="tk-amt" data-v="${v}">${esc(!a || (r.cur && r.cur !== cur) ? NF.format(v / 100) : fmt(v, cur))}</button>`).join("")}</div>` : ""}
-    <div class="tk-b">${tkButtons(false)}</div></div></div>`;
+    <div class="tk-b">${tkButtons()}</div></div></div>`;
 }
 /* on ne remplace que ce qui est vide ou ce qu'un ticket précédent avait rempli : jamais ce que l'utilisateur a tapé */
 function tkFill(d, r) {

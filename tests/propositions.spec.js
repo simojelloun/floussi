@@ -1,6 +1,6 @@
 // Catégorie proposée d'après les libellés déjà saisis, pendant la saisie et à l'import CSV.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, compte, sansErreur } = require("./aide");
+const { ouvrir, compte, sansErreur, nouvelle } = require("./aide");
 
 /** Quelques opérations passées dont l'appli peut apprendre. */
 const passe = page => page.evaluate(() => {
@@ -20,18 +20,18 @@ test("règles : mot du commerce reconnu, rien en cas de doute", async ({ page })
 
 test("saisie : la catégorie suit la note, sauf si on l'a choisie", async ({ page }) => {
   await ouvrir(page); await passe(page);
-  await page.click("#fab");
-  const btn = page.locator("#f-cat-btn"), avant = await page.evaluate(() => draft.cat);
+  await nouvelle(page);
+  const btn = page.locator("#f-cat-btn"), val = page.locator("#f-cat-box .fq-h"), avant = await page.evaluate(() => draft.cat);
   await page.fill("#f-note", "Afriquia Agdal");
-  await expect(btn).toContainText("Carburant"); await expect(btn).toContainText("Proposée");
-  await expect(btn).toHaveAttribute("aria-label", /proposée d'après vos opérations passées/);
+  await expect(val).toContainText("Carburant"); await expect(val).toContainText("Proposée");
+  await expect(page.locator('.ctile[aria-checked="true"]')).toHaveAttribute("aria-label", /proposée d'après vos opérations passées/);
   await page.fill("#f-note", "Inconnu");
-  await expect(btn).not.toContainText("Proposée"); expect(await page.evaluate(() => draft.cat)).toBe(avant);
+  await expect(val).not.toContainText("Proposée"); expect(await page.evaluate(() => draft.cat)).toBe(avant);
   await page.fill("#f-note", "Afriquia Agdal");
   await btn.click(); await page.click('#pick [data-act="pick-back"]');
   await page.locator("#pick [role=option]", { hasText: "Logement" }).first().click();
   await page.fill("#f-note", "Marjane");
-  await expect(btn).toContainText("Logement"); await expect(btn).not.toContainText("Proposée");
+  await expect(val).toContainText("Logement"); await expect(val).not.toContainText("Proposée");
   await page.fill("#f-amt", "10"); await compte(page); await page.click('#sheet button[type="submit"]');
   expect(await page.evaluate(() => allTx().find(t => t.note === "Marjane").cat)).toBe("c-log");
   sansErreur(page);

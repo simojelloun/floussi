@@ -77,7 +77,7 @@ Tant qu'il affiche « ✗ À corriger », n'envoyez rien.
 | Chiffrement (conformité à l'exportation) | Aucun chiffrement propre (déjà déclaré dans l'appli) |
 | Connexion requise pour la vérification | Décocher : aucun compte |
 | Contrat de licence | Laisser le contrat standard d'Apple |
-| Captures d'écran | iPhone 6,3 pouces, **obligatoire** : 1206 × 2622 pixels (dossier `captures-stores/app-store-6-3`) ; iPhone 6,9 pouces, facultatif : 1320 × 2868 pixels (dossier `captures-stores/app-store`). 3 à 6 images par langue : `node outils/captures-stores.mjs` les crée. Version iPad : **obligatoires aussi**, iPad 13 pouces, 2752 × 2064 pixels (dossier `captures-stores/app-store-ipad-13`) |
+| Captures d'écran | iPhone 6,3 pouces, **obligatoire** : 1206 × 2622 pixels (dossier `captures-stores/app-store-6-3`) ; iPhone 6,9 pouces, facultatif : 1320 × 2868 pixels (dossier `captures-stores/app-store`). 7 images par langue : `node outils/captures-stores.mjs` les crée. Version iPad : **obligatoires aussi**, iPad 13 pouces, 2752 × 2064 pixels (dossier `captures-stores/app-store-ipad-13`) |
 | Capture pour chaque achat intégré | Une capture de l'écran CozyMoney Premium |
 
 **Notes pour l'équipe de vérification (à coller en anglais dans « App Review Information › Notes »)**
@@ -97,20 +97,21 @@ WHAT THE APP DOES NOT DO
 IN-APP PURCHASES
 - "CozyMoney Premium" unlocks advanced tools: floussi_pro_annuel (auto-renewable, 1 year, with a 1-month free trial) and floussi_pro_a_vie (non-consumable, lifetime).
 - Paywall: Settings > CozyMoney Premium. It shows price, period, auto-renewal terms, "Restaurer mes achats" (Restore purchases), Terms of Use (Apple standard EULA) and Privacy Policy links.
-- The free version stays fully usable (unlimited transactions, 3 accounts, 2 currencies, 3 budgets plus the all-spending budget, 1 daret).
+- The free version stays fully usable (unlimited transactions, 3 accounts, 2 currencies, 3 budgets plus the all-spending budget, 1 daret, 1 custom report).
 
 SYNC (NEW IN 1.1, PREMIUM, OPTIONAL)
 - Settings > Synchronisation > "Activer la synchronisation", on each device signed in to the same iCloud account. Off by default. The online copy can be deleted from the same screen.
 
 FORECASTS (NEW IN 1.1, PREMIUM)
-- The "AI" forecast is a statistical model built into the app. It runs entirely on the device: no third-party AI service, no network request, no data sent. It needs about 45 days and 20 expenses of history, and can be switched off. It is an estimate, not financial advice.
+- The "AI" forecast is a statistical model built into the app. It runs entirely on the device: no third-party AI service, no network request, no data sent. It needs about 45 days and 20 expenses of history. It is an estimate, not financial advice.
 
 PERMISSIONS
-- Notifications: optional reminders before due dates. The first-launch screen has a switch for them; the system prompt appears only if it is left on, and the app works the same if refused.
-- Camera / Photos: only to read a receipt (new expense > "Remplir avec un ticket"; text recognition runs on the device with Apple Vision, nothing is sent) and to attach its photo to the transaction.
+- Notifications: optional reminders before due dates. The app works the same if refused.
+- Camera / Photos: only to read a receipt (new expense > "Ticket" button; text recognition runs on the device with Apple Vision, nothing is sent) and to attach its photo to the transaction.
 - Face ID: optional app lock (Settings > Verrouillage).
-- Microphone / Speech recognition: Premium feature, only while the user dictates a transaction (new transaction > "Dire ou écrire" > microphone button). On-device recognition is required (requiresOnDeviceRecognition or SpeechAnalyzer): no audio is recorded or sent. If the device does not support it for the language, the button is not shown.
-- Siri / Shortcuts (App Intents, iOS 16+): "Add an expense in CozyMoney". Siri asks "Which expense?", then the app opens with the new transaction form filled in from the answer (Premium; the free version shows the Premium screen). Nothing is saved until the user taps Save. The app receives only the text from Siri, and no SiriKit entitlement is used.
+- Microphone / Speech recognition: Premium feature, only while the user dictates a transaction (new transaction > "Dire ou écrire" > microphone button). On-device recognition is required (requiresOnDeviceRecognition or SpeechAnalyzer): no audio is recorded or sent.
+- Siri / Shortcuts (App Intents, iOS 16+): "Add an expense in CozyMoney". Siri asks "Which expense?", then the app opens with the new transaction form filled in from the answer (Premium; the free version shows the Premium screen). Nothing is saved until the user taps Save. The app receives only the text from Siri.
+- Bank notifications (Premium, iOS 27+): the app does not and cannot read other apps' notifications. The user may create a "Notification" automation in Apple's Shortcuts app, choose one app, and pass its text to our App Intent "Suggest an expense from my bank". The text is stored and parsed on the device, never sent, and erased once the suggestion is saved or ignored. Nothing is recorded until the user taps Save. Set up in Settings > "Paiements de ma banque".
 ```
 
 ## 5. Textes de la fiche — français
@@ -135,7 +136,7 @@ SUIVEZ TOUT, SIMPLEMENT
 • Prêt en un instant : votre devise, ce que vous avez aujourd'hui, et c'est parti
 • Un court tutoriel pour découvrir l'appli, à passer si vous préférez
 • Dépenses, revenus et virements en quelques secondes, avec calculette
-• Catégorie proposée d'après vos opérations passées
+• Vos catégories les plus utilisées en un toucher, et une catégorie proposée d'après vos opérations passées
 • Plusieurs comptes et plusieurs devises, cours mis à jour automatiquement
 • Catégories et sous-catégories à votre façon, vos favorites en haut de la liste
 • Opérations récurrentes : loyer, salaire, abonnements
@@ -143,13 +144,16 @@ SUIVEZ TOUT, SIMPLEMENT
 • Rappels en notification avant les échéances
 • Widgets : solde, budget du mois et prochaines échéances sur l'écran d'accueil et l'écran verrouillé
 • Siri : « Ajoute une dépense dans CozyMoney », dictez-la, vérifiez, enregistrez (Premium)
+• Votre banque vous prévient d'un paiement ? La dépense vous est proposée, à vérifier (iOS 27, Premium)
 • Import et export CSV, avec reprise de vos comptes depuis une autre appli
 
 COMPRENEZ OÙ PART VOTRE ARGENT
-• Statistiques par catégorie avec pourcentages, et toutes les opérations d'une catégorie en un geste
-• Budgets par catégorie ou pour toutes vos dépenses, avec alerte avant dépassement
+• Statistiques par catégorie avec pourcentages, pour une, plusieurs ou toutes vos catégories, et toutes les opérations d'une catégorie en un geste
+• Votre rapport personnalisé : période, catégories et comptes de votre choix, rouvert en un appui
+• Graphiques à lire au doigt : glissez pour voir la date et le montant
+• Budgets par catégorie ou pour toutes vos dépenses, avec ce qu'il vous reste ce mois dès l'Accueil et une alerte avant dépassement
 • Objectifs d'épargne
-• Votre année en résumé, en une image à partager
+• Votre année en résumé, avec ou sans vos prêts, en une image à partager
 • Sauvegarde et restauration en un fichier
 
 PENSÉ POUR LA VIE DE TOUS LES JOURS
@@ -159,7 +163,7 @@ PENSÉ POUR LA VIE DE TOUS LES JOURS
 • Français, anglais, espagnol et arabe
 
 COZYMONEY PREMIUM (FACULTATIF)
-CozyMoney est gratuit. CozyMoney Premium ajoute la synchronisation entre vos appareils, les statistiques avancées (dont la courbe de vos économies et pertes mois par mois), l'analyse détaillée, les bilans imprimables, les prévisions de solde par IA (calculées sur votre appareil, sans envoyer vos données), le résumé du mois en quelques phrases, les réponses à vos questions sur vos dépenses, la saisie en une phrase (« 45 dirhams de taxi hier », dite ou écrite), les comptes, devises, budgets et darets illimités, la répartition d'une dépense, les étiquettes, la lecture des tickets (montant, date et commerçant remplis depuis la photo, sur votre appareil) et la personnalisation (couleurs, styles Verre liquide, Majorelle et Ramadan). Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
+CozyMoney est gratuit. CozyMoney Premium ajoute la synchronisation entre vos appareils, les statistiques avancées (dont la courbe de vos économies et pertes mois par mois), l'analyse détaillée, les bilans imprimables, les prévisions de solde par IA (calculées sur votre appareil, sans envoyer vos données), le résumé du mois en quelques phrases, les réponses à vos questions sur vos dépenses, la saisie en une phrase (« 45 dirhams de taxi hier », dite ou écrite), les comptes, devises, budgets, darets et rapports illimités, la répartition d'une dépense, les étiquettes, la lecture des tickets (montant, date et commerçant remplis depuis la photo, sur votre appareil) et la personnalisation (couleurs, styles Verre liquide, Majorelle et Ramadan). Abonnement annuel renouvelé automatiquement, ou achat unique à vie. Le paiement est débité sur votre compte à la confirmation de l'achat. L'abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période. Vous le gérez et le résiliez dans les réglages de votre compte.
 
 CozyMoney est un outil de suivi personnel. Ce n'est ni une banque, ni un service de prêt, ni un conseil financier : l'appli ne détient pas d'argent et ne fait aucun paiement.
 
@@ -167,7 +171,7 @@ Conditions d'utilisation : https://www.apple.com/legal/internet-services/itunes/
 Confidentialité : https://simojelloun.github.io/floussi/confidentialite.html
 ```
 
-Sur Google Play, remplacez la ligne « Conditions d'utilisation » par : `https://simojelloun.github.io/floussi/conditions.html`, et retirez la ligne « Siri » ainsi que « et l'écran verrouillé » / « and Lock Screen » de la ligne des widgets (iPhone seulement).
+Sur Google Play, remplacez la ligne « Conditions d'utilisation » par : `https://simojelloun.github.io/floussi/conditions.html`, et retirez les lignes « Siri » et « Votre banque » ainsi que « et l'écran verrouillé » / « and Lock Screen » de la ligne des widgets (iPhone seulement).
 
 ## 6. Textes de la fiche — anglais
 
@@ -191,7 +195,7 @@ TRACK EVERYTHING, SIMPLY
 • Ready in moments: your currency, what you have today, and off you go
 • A short tutorial to discover the app, which you can skip
 • Expenses, income and transfers in seconds, with a calculator
-• Category suggested from your past transactions
+• Your most used categories one tap away, and a category suggested from your past transactions
 • Several accounts and currencies, with rates updated automatically
 • Categories and subcategories your way, with your favorites at the top
 • Recurring items: rent, salary, subscriptions
@@ -199,13 +203,16 @@ TRACK EVERYTHING, SIMPLY
 • Reminder notifications before due dates
 • Widgets: balance, monthly budget and upcoming due dates on your Home Screen and Lock Screen
 • Siri: “Add an expense in CozyMoney”, dictate it, check, save (Premium)
+• Your bank notifies you of a payment? The expense is suggested, ready to check (iOS 27, Premium)
 • CSV import and export, including moving your accounts from another app
 
 UNDERSTAND WHERE YOUR MONEY GOES
-• Statistics by category with percentages, and every transaction of a category in one tap
-• Budgets by category or for all your spending, with a warning before you go over
+• Statistics by category with percentages, for one, several or all of your categories, and every transaction of a category in one tap
+• Your own custom report: the period, categories and accounts you choose, reopened in one tap
+• Charts you read with a finger: slide to see the date and the amount
+• Budgets by category or for all your spending, with what is left this month right on Home and a warning before you go over
 • Savings goals
-• Your year in review, in one image to share
+• Your year in review, with or without your loans, in one image to share
 • Backup and restore in a single file
 
 MADE FOR EVERYDAY LIFE
@@ -215,7 +222,7 @@ MADE FOR EVERYDAY LIFE
 • French, English, Spanish and Arabic
 
 COZYMONEY PREMIUM (OPTIONAL)
-CozyMoney is free. CozyMoney Premium adds sync across your devices, advanced statistics (including your month-by-month savings and losses curve), detailed analysis, printable reports, AI balance forecasts (computed on your device, without sending your data), your month summed up in a few sentences, answers to questions about your spending, one-sentence entry (“45 dirhams taxi yesterday”, spoken or typed), unlimited accounts, currencies, budgets and darets, split expenses, tags, receipt reading (amount, date and shop filled in from the photo, on your device) and personalization (colors, Liquid glass, Majorelle and Ramadan styles). Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
+CozyMoney is free. CozyMoney Premium adds sync across your devices, advanced statistics (including your month-by-month savings and losses curve), detailed analysis, printable reports, AI balance forecasts (computed on your device, without sending your data), your month summed up in a few sentences, answers to questions about your spending, one-sentence entry (“45 dirhams taxi yesterday”, spoken or typed), unlimited accounts, currencies, budgets, darets and reports, split expenses, tags, receipt reading (amount, date and shop filled in from the photo, on your device) and personalization (colors, Liquid glass, Majorelle and Ramadan styles). Auto-renewing annual subscription, or one-time lifetime purchase. Payment is charged to your account at confirmation of purchase. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. You manage and cancel it in your account settings.
 
 CozyMoney is a personal tracking tool. It is not a bank, a lending service or financial advice: the app holds no money and makes no payments.
 
@@ -231,6 +238,9 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 • Synchronisation entre vos appareils (CozyMoney Premium) : retrouvez les mêmes comptes sur vos appareils Apple connectés au même compte iCloud. Désactivée par défaut : Réglages › Synchronisation.
 • Saisie en une phrase, écrite ou dictée, et lecture des tickets : le montant, la date et le commerçant se remplissent depuis la photo (CozyMoney Premium).
 • Siri : dites « Ajoute une dépense dans CozyMoney », dictez-la, vérifiez, enregistrez (CozyMoney Premium, iOS 16 et plus).
+• Paiements de ma banque : une notification de votre banque peut devenir une dépense proposée, à vérifier (CozyMoney Premium, iOS 27, à régler une fois).
+• Rapports : composez votre rapport personnalisé et rouvrez-le en un appui.
+• Accueil et saisie simplifiés, graphiques à lire au doigt, Stats pour une ou plusieurs catégories.
 • Résumé du mois et réponses à vos questions sur vos dépenses (CozyMoney Premium).
 • Un budget pour toutes les dépenses du mois.
 • Stats : la courbe de vos économies et de vos pertes, mois par mois (CozyMoney Premium), et la dernière période choisie reste affichée.
@@ -249,6 +259,9 @@ Privacy: https://simojelloun.github.io/floussi/confidentialite.html
 • Sync across your devices (CozyMoney Premium): find the same accounts on your Apple devices signed in to the same iCloud account. Off by default: Settings › Sync.
 • One-sentence entry, typed or dictated, and receipt reading: amount, date and shop are filled in from the photo (CozyMoney Premium).
 • Siri: say “Add an expense in CozyMoney”, dictate it, check, save (CozyMoney Premium, iOS 16 and later).
+• Payments from my bank: a notification from your bank can become a suggested expense, ready to check (CozyMoney Premium, iOS 27, one-time setup).
+• Reports: build your own custom report and reopen it in one tap.
+• Simpler Home and entry, charts you read with a finger, Stats for one or several categories.
 • Monthly summary and answers to your questions about your spending (CozyMoney Premium).
 • One budget for all of the month's spending.
 • Stats: your savings and losses curve, month by month (CozyMoney Premium), and the last period you chose stays.
@@ -270,6 +283,8 @@ Complétez la dernière ligne avec les corrections réellement incluses.
 2. Envoi de la build 1.1, puis de la fiche (descriptions, nouveautés, notes de vérification). Choisir la **publication manuelle**.
 3. Quand Apple a accepté la 1.1, et juste avant de la publier : mettre en ligne la politique de confidentialité, les conditions, la page d'aide et les textes de cette branche, avec leur date du jour, et changer `VERSION` dans `sw.js`. Ces pages ne doivent pas annoncer la synchronisation plus tôt.
 
+App Store only, from the version that includes “Payments from my bank”, add below “Siri”: `• Your bank notifies you of a payment? The expense is suggested, ready to check (iOS 27, Premium)`
+
 ## 7. Pièges à éviter dans les fiches
 
 - À chaque changement visible de l'appli : relire les descriptions ci-dessus et refaire les captures (`node outils/captures-stores.mjs`).
@@ -277,6 +292,7 @@ Complétez la dernière ligne avec les corrections réellement incluses.
 - N'écrivez nulle part que la version web est gratuite ou que Premium peut s'obtenir ailleurs.
 - Pas de prix dans les captures d'écran ni dans le nom : les prix changent selon les pays.
 - Pas de « n° 1 », « la meilleure appli », « gratuit » dans le nom ou le sous-titre.
+- Chaque capture porte un titre court (objet `TITRES` de `outils/captures-stores.mjs`) : sans prix, sans « gratuit » et sans promesse que l'écran ne montre pas.
 - Les captures doivent montrer la vraie appli. Utilisez le mode Exemple, sans données personnelles.
 - Sur Google Play, n'utilisez pas de cadre d'iPhone autour des captures ; sur l'App Store, pas de cadre de téléphone Android.
 - Les vidéos promotionnelles existantes montrent toutes les fonctions comme disponibles : c'est la version Premium. Si vous les utilisez sur une fiche, ajoutez la mention « Certaines fonctions nécessitent CozyMoney Premium ».

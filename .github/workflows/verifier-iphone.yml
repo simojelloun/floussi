@@ -1,0 +1,78 @@
+# Décide si une vérification a besoin d'un Mac, ou note qu'elle a réussi. Appelé par les trois vérifications iPhone.
+# Les Mac de GitHub sont rares : une tâche sans machine est annulée au bout d'environ 15 minutes. On ne les demande donc que si :
+#   - pull request : le code iPhone concerné diffère de main, et n'a pas déjà été vérifié avec succès dans cette pull request ;
+#   - chaque nuit : main a changé depuis le dernier passage réussi (c'est là que tout le reste de l'appli est essayé) ;
+#   - lancement à la main (Run workflow) : toujours.
+name: Besoin d'un Mac ?
+
+on:
+  workflow_call:
+    inputs:
+      nom: { type: string, required: true, description: "ios, achats ou siri" }
+      noter: { type: string, default: "", description: "clé à noter comme réussie (sinon : décider)" }
+    outputs:
+      mac: { value: "${{ jobs.decider.outputs.mac }}" }
+      cle: { value: "${{ jobs.decider.outputs.cle }}" }
+
+permissions:
+  contents: read
+
+jobs:
+  decider:
+    name: décider
+    if: inputs.noter == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mac: ${{ steps.choix.outputs.mac }}
+      cle: ${{ steps.cle.outputs.cle }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: cle
+        env:
+          NOM: ${{ inputs.nom }}
+        run: |
+          ici=$(node outils/empreinte-mac.mjs "$NOM")
+          main=absent
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            # GitHub vérifie la fusion de la pull request dans main : son premier parent est main
+            git worktree add -q "$RUNNER_TEMP/main" HEAD^1
+            main=$(cd "$RUNNER_TEMP/main" && node "$GITHUB_WORKSPACE/outils/empreinte-mac.mjs" "$NOM") || main=absent
+            echo "cle=mac-$NOM-$ici" >> "$GITHUB_OUTPUT"
+          else
+            echo "cle=mac-$NOM-nuit-$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          fi
+          echo "pareil=$([ "$ici" = "$main" ] && echo oui || echo non)" >> "$GITHUB_OUTPUT"
+          echo "ici : $ici, main : $main"
+      - id: deja
+        uses: actions/cache/restore@v4
+        with:
+          path: mac-reussi.txt
+          key: ${{ steps.cle.outputs.cle }}
+          lookup-only: true
+      - id: choix
+        env:
+          PAREIL: ${{ steps.cle.outputs.pareil }}
+          DEJA: ${{ steps.deja.outputs.cache-hit }}
+        run: |
+          mac=true; raison="le code iPhone concerné a changé"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then raison="lancé à la main"
+          elif [ "$PAREIL" = oui ]; then mac=false; raison="rien de ce que cet essai vérifie n'a changé par rapport à main"
+          elif [ "$DEJA" = true ]; then mac=false; raison="déjà vérifié avec succès"
+          elif [ "$GITHUB_EVENT_NAME" = schedule ]; then raison="main a changé depuis le dernier passage réussi"; fi
+          echo "mac=$mac" >> "$GITHUB_OUTPUT"
+          echo "Mac demandé : $mac ($raison)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  noter:
+    name: noter la réussite
+    if: inputs.noter != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: date > mac-reussi.txt
+      - uses: actions/cache/save@v4
+        with:
+          path: mac-reussi.txt
+          key: ${{ inputs.noter }}

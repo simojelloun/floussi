@@ -2,7 +2,7 @@
 // Les tickets de tests/tickets/ sont fictifs, déformés comme une photo prise de travers.
 const { test, expect } = require("@playwright/test");
 const path = require("path");
-const { ouvrir, commencer, compte, categorie, sansErreur, PNG } = require("./aide");
+const { ouvrir, commencer, compte, categorie, sansErreur, PNG, nouvelle } = require("./aide");
 const ticket = n => path.join(__dirname, "tickets", n + ".jpg");
 /** Le ticket est daté de décembre 2026 : on se place juste après. */
 const fin2026 = page => page.clock.setFixedTime(new Date(2026, 11, 31, 10));
@@ -10,7 +10,7 @@ const fin2026 = page => page.clock.setFixedTime(new Date(2026, 11, 31, 10));
 test("un ticket photographié remplit le montant, la date et le commerçant ; l'opération garde la photo", async ({ page }) => {
   const dehors = []; page.on("request", r => { if (!/^(http:\/\/localhost:8181|data:|blob:)/.test(r.url())) dehors.push(r.url()); });
   await ouvrir(page); await commencer(page); await fin2026(page);
-  await page.click("#fab");
+  await nouvelle(page);
   await page.setInputFiles("#f-ticket", ticket("marjane"));
   await expect(page.locator("#tk-res")).toContainText("Vérifiez", { timeout: 45000 });
   await expect(page.locator("#f-amt")).toHaveValue("237,45");
@@ -27,7 +27,7 @@ test("un ticket photographié remplit le montant, la date et le commerçant ; l'
 
 test("ticket en arabe : relu avec le modèle arabe", async ({ page }) => {
   await ouvrir(page, "ar"); await commencer(page); await fin2026(page);
-  await page.click("#fab");
+  await nouvelle(page);
   await page.setInputFiles("#f-ticket", ticket("cafe-ar"));
   await expect(page.locator(".tk-r")).toBeVisible({ timeout: 45000 });
   await expect(page.locator("#f-amt")).toHaveValue("45,00");
@@ -37,7 +37,7 @@ test("ticket en arabe : relu avec le modèle arabe", async ({ page }) => {
 
 test("ce qui est déjà tapé n'est pas remplacé ; l'autre devise est signalée ; un autre montant se choisit", async ({ page }) => {
   await ouvrir(page); await commencer(page); await fin2026(page);
-  await page.click("#fab");
+  await nouvelle(page);
   await compte(page); await page.fill("#f-amt", "12"); await page.fill("#f-note", "Courses");
   await page.evaluate(() => { window.ticketRead = ticketRead = async () => ({amt: 4387, alts: [1850], score: 50, date: "2026-12-05", shop: "Carrefour", cur: "EUR"}); });
   await page.setInputFiles("#f-ticket", { name: "t.png", mimeType: "image/png", buffer: PNG });
@@ -56,7 +56,7 @@ test("ce qui est déjà tapé n'est pas remplacé ; l'autre devise est signalée
 
 test("lecture impossible ou fenêtre fermée pendant la lecture : la saisie n'est pas perturbée", async ({ page }) => {
   await ouvrir(page); await commencer(page);
-  await page.click("#fab"); await page.fill("#f-amt", "30");
+  await nouvelle(page); await page.fill("#f-amt", "30");
   await page.evaluate(() => { ticketRead = async () => { throw new Error("mémoire"); }; });
   await page.setInputFiles("#f-ticket", { name: "t.png", mimeType: "image/png", buffer: PNG });
   await expect(page.locator("#f-err")).toContainText("n'a pas pu être lu");
@@ -64,7 +64,7 @@ test("lecture impossible ou fenêtre fermée pendant la lecture : la saisie n'es
   await page.evaluate(() => { ticketRead = () => new Promise(r => { window.finir = () => r({amt: 900, alts: [], score: 77, date: "", shop: "X", cur: ""}); }); });
   await page.setInputFiles("#f-ticket", { name: "t.png", mimeType: "image/png", buffer: PNG });
   await expect(page.locator("#tk-res")).toContainText("Lecture");
-  await page.click('#sheet [data-act="close"]'); await page.click("#fab");
+  await page.click('#sheet [data-act="close"]'); await nouvelle(page);
   await page.evaluate(() => finir()); await page.waitForTimeout(200);
   await expect(page.locator("#f-amt")).toHaveValue("");
   sansErreur(page);
@@ -89,7 +89,7 @@ test("comprendre les lignes : total, rendu de monnaie, carburant, dates, commer�
 
 test("version gratuite : le bouton présente Premium", async ({ page }) => {
   await ouvrir(page, "fr", { wp: "" });
-  await page.click("#fab");
+  await nouvelle(page);
   await expect(page.locator("#f-ticket")).toHaveCount(0);
   await page.click('#sheet [data-why="ticket"]');
   await expect(page.locator("#sheet-title")).toContainText("Premium");

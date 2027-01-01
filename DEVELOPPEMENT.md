@@ -46,10 +46,13 @@ Les fichiers `js/` sont chargés **dans l'ordre de `index.html`** et partagent l
 | `propositions.js` | catégorie proposée d'après les libellés déjà saisis (saisie et import) |
 | `ticket.js` | remplir une dépense depuis la photo d'un ticket : lecture sur l'appareil (Vision sur iPhone par `mobile/plugins/floussi-ticket`, sinon Tesseract dans `js/lecteur/`, chargé au premier ticket), recherche du total, de la date et du commerçant (`ticketParse`), préremplissage |
 | `dictee.js` | opération saisie en une phrase, écrite ou dictée (« 45 dirhams de taxi hier ») : montant, devise, date, compte, catégorie et note, en 4 langues mélangées ; micro seulement si le téléphone reconnaît la voix lui-même (`useOnDeviceRecognition` obligatoire, ne jamais l'enlever). Une phrase mal comprise : l'ajouter à `tests/dictee.spec.js`, puis corriger les listes de mots |
+| `banque.js` | dépense proposée depuis une notification de la banque (iPhone, iOS 27, Premium) : une automatisation de Raccourcis range le texte (`mobile/natif/ios/Siri/NoterBanque.swift`), `bankParse` y cherche montant, commerçant et date, l'Accueil la propose. Une notification mal comprise : l'ajouter à `tests/banque.spec.js`, puis corriger les listes de mots |
 | `sauvegarde.js` | sauvegarde, restauration, export |
 | `zoom.js` | zoom des graphiques |
 | `plein-ecran.js` | graphiques en plein écran |
+| `lecture.js` | lire un graphique au doigt : glisser sur une courbe ou des barres affiche la date ou le mois et les montants. Un nouveau graphique se déclare avec `rdOn("clé", {…})` dans sa balise (voir l'en-tête du fichier) |
 | `questions.js` | questions en une phrase (« combien en restaurants depuis le Ramadan ? ») : mots, périodes, catégories, comptes et libellés reconnus par des règles en 4 langues (`qParse`), puis calcul (`qAnswer`). Un mot incompris est toujours signalé. Ajouter une tournure = compléter les listes, puis un cas dans `tests/questions.spec.js` |
+| `rapports.js` | onglet Rapports : rapports personnalisés (`S.meta.reports`), qui gardent des réglages et se recalculent à chaque ouverture ; 1 gratuit (`FREE.rep`), illimités avec Premium |
 | `resume.js` | écran « Résumé et questions » : le mois en phrases et où économiser (`monthSummary`), carte de l'Accueil en début de mois (`eomRead`) ; Premium, réglé par `ASK_PRO` |
 | `routes.js` | table des écrans (`#accueil` → `vAccueil`) |
 | `evenements.js` | clics, saisies, clavier (`data-act="…"`) |
@@ -104,6 +107,7 @@ Ce que les tests vérifient : chaque écran s'affiche sans erreur en français, 
 ## 5. Mise en ligne
 
 - **GitHub** : envoyer les fichiers sur la branche `main`. Le fichier `.github/workflows/verifier-et-publier.yml` lance les tests puis met le site en ligne s'ils réussissent. À régler une fois : *Settings › Pages › Source : GitHub Actions*. L'onglet **Actions** du dépôt montre le résultat (✓ vert ou ✗ rouge, avec le détail).
+- **Vérifications iPhone** (`compiler-natif.yml`, `essai-achats-ios.yml`, `essai-siri-ios.yml`) : les Mac de GitHub sont rares, une pull request n'en demande un que si elle change le code iPhone concerné (`verifier-iphone.yml`, `outils/empreinte-mac.mjs`). Le reste est essayé chaque nuit sur `main`. Une tâche annulée faute de Mac est relancée toute seule (`relancer-mac.yml`). **Avant d'envoyer une version à Apple** : onglet **Actions**, lancer les trois à la main (*Run workflow*) sur `main` et attendre le vert.
 - **Téléphones** : voir `mobile/NOTICE.md` (`npm run mettre-a-jour` dans `mobile/`).
 
 ## 6. Format des données (résumé)

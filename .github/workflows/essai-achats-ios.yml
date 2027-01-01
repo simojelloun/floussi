@@ -11,6 +11,10 @@ on:
       - "mobile/scripts/essai-achats-ios.rb"
       - "mobile/package.json"
       - ".github/workflows/essai-achats-ios.yml"
+      - ".github/workflows/verifier-iphone.yml"
+      - "outils/empreinte-mac.mjs"
+  schedule:
+    - cron: "17 2 * * *"   # chaque nuit, si main a changé (verifier-iphone.yml)
   workflow_dispatch:
 
 permissions:
@@ -25,7 +29,15 @@ defaults:
     working-directory: mobile
 
 jobs:
+  besoin:
+    name: Mac nécessaire ?
+    uses: ./.github/workflows/verifier-iphone.yml
+    with:
+      nom: achats
+
   achats:
+    needs: besoin
+    if: needs.besoin.outputs.mac == 'true'
     runs-on: macos-26
     timeout-minutes: 45
     env:
@@ -69,3 +81,11 @@ jobs:
             ${{ runner.temp }}/captures
             ${{ runner.temp }}/essai.log
           if-no-files-found: ignore
+
+  noter:
+    name: Réussite
+    needs: [besoin, achats]
+    uses: ./.github/workflows/verifier-iphone.yml
+    with:
+      nom: achats
+      noter: ${{ needs.besoin.outputs.cle }}

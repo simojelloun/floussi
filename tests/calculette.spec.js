@@ -1,10 +1,10 @@
 // Calculette de la saisie : pavé + − × ÷, résultat affiché, calcul fait à l'enregistrement, toutes langues et styles.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, sansErreur, categorie } = require("./aide");
+const { ouvrir, sansErreur, categorie, nouvelle } = require("./aide");
 
 test("calculer le montant d'une dépense avec la calculette", async ({ page }) => {
   await ouvrir(page);
-  await page.click("#fab");
+  await nouvelle(page);
   await expect(page.locator("#f-calc-pad")).toHaveCount(0);
   await page.click("#f-calc");
   await expect(page.locator("#f-calc-pad")).toBeVisible();
@@ -23,7 +23,7 @@ test("calculer le montant d'une dépense avec la calculette", async ({ page }) =
   await expect(page.locator("#wrap")).toBeHidden();
   expect(await page.evaluate(() => allTx().find(t => t.note === "Calcul").amt)).toBe(1825);
   // la calculette reste ouverte à la saisie suivante
-  await page.click("#fab");
+  await nouvelle(page);
   await expect(page.locator("#f-calc-pad")).toBeVisible();
   await page.click('#f-calc-pad [data-k="clr"]');
   sansErreur(page);
@@ -31,7 +31,7 @@ test("calculer le montant d'une dépense avec la calculette", async ({ page }) =
 
 test("calcul tapé au clavier et division par zéro", async ({ page }) => {
   await ouvrir(page);
-  await page.click("#fab");
+  await nouvelle(page);
   await page.fill("#f-amt", "10 / 0");
   await expect(page.locator("#f-amt-res")).toHaveText("Calcul impossible");
   await page.click('#sheet button[type="submit"]');
@@ -44,7 +44,7 @@ test("calcul tapé au clavier et division par zéro", async ({ page }) => {
 
 for (const [lang, style] of [["en", "classic"], ["es", "glass"], ["ar", "fissa"]]) test(`calculette en ${lang}, style ${style}`, async ({ page }) => {
   await ouvrir(page, lang, { style });
-  await page.click("#fab");
+  await nouvelle(page);
   await page.click("#f-calc");
   const dec = lang === "en" ? "." : ",";
   for (const k of ["7", dec, "5", "×", "2"]) await page.click(`#f-calc-pad [data-k="${k}"]`);

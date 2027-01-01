@@ -1,6 +1,6 @@
 // Cours des devises mis à jour automatiquement (réponse du service simulée).
 const { test, expect } = require("@playwright/test");
-const { ouvrir, commencer, choisir, toast, sansErreur } = require("./aide");
+const { ouvrir, commencer, choisir, toast, sansErreur, nouvelle } = require("./aide");
 
 const REPONSE = { MAD: 11, USD: 1.1, GBP: 0.88, DZD: 150 };
 /** Simule le service ; renvoie la liste des adresses demandées. */
@@ -68,7 +68,7 @@ test("nouvelle devise : le cours du jour est proposé", async ({ page }) => {
 });
 
 test("la mise à jour attend la fin d'une saisie", async ({ page }) => {
-  await ouvrir(page); await commencer(page); await page.click("#fab"); await service(page);
+  await ouvrir(page); await commencer(page); await nouvelle(page); await service(page);
   const avant = await cours(page);
   await page.evaluate(() => { fxUpdate(); }); await page.waitForTimeout(500);
   expect(await cours(page)).toEqual(avant);

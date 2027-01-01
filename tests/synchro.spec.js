@@ -1,6 +1,6 @@
 // Synchronisation entre appareils (CozyMoney Premium) : plusieurs appareils simulés partagent un même espace en ligne simulé.
 const { test, expect } = require("@playwright/test");
-const { jourFixe, toast, sansErreur, PNG } = require("./aide");
+const { jourFixe, toast, sansErreur, PNG, nouvelle } = require("./aide");
 
 /** Espace en ligne commun aux appareils d'un test (iCloud ou Google Drive simulé). */
 const nuage = () => ({ fichiers: new Map(), n: 0, coupe: false, panne: null });
@@ -136,7 +136,7 @@ test("rien ne bouge pendant une saisie ; la fusion attend la fermeture de la feu
   await ajoute(a, "x", 100); await active(a); await active(b);
   await ajoute(a, "nouveau", 5); await passe(a);
   await b.evaluate(() => { location.hash = "accueil"; });
-  await b.click("#fab"); await b.fill("#f-amt", "42");
+  await nouvelle(b); await b.fill("#f-amt", "42");
   await b.evaluate(() => { syCycle(); }); await b.waitForTimeout(900);
   expect(await ops(b)).toEqual(["x:100"]); await expect(b.locator("#f-amt")).toHaveValue("42");
   await b.keyboard.press("Escape");

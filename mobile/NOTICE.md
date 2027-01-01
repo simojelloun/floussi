@@ -121,7 +121,7 @@ Par défaut, l'appli est déclarée pour iPhone : un iPad l'ouvre au format iPho
 ## 7. CozyMoney Premium (abonnement)
 
 La version web est limitée comme la version gratuite (Premium ne s'y achète pas ; seul votre code d'accès personnel l'y active). Dans les applis App Store et Google Play, le téléchargement est gratuit et **CozyMoney Premium** (abonnement annuel) débloque :
-comptes, devises, budgets et darets illimités (version gratuite : 3 comptes, 2 devises, 3 budgets en plus du budget pour toutes les dépenses, 1 daret), statistiques avancées (évolution du solde, par mois, analyse), lecture et photo du ticket, répartition d'une dépense, étiquettes, prévisions de solde, bilan PDF, styles « verre liquide », « Majorelle » et « Ramadan », couleurs et images de catégories.
+comptes, devises, budgets, darets et rapports illimités (version gratuite : 3 comptes, 2 devises, 3 budgets en plus du budget pour toutes les dépenses, 1 daret, 1 rapport personnalisé), statistiques avancées (évolution du solde, par mois, analyse), lecture et photo du ticket, répartition d'une dépense, étiquettes, prévisions de solde, bilan PDF, styles « verre liquide », « Majorelle » et « Ramadan », couleurs et images de catégories.
 Restent gratuits : opérations illimitées, catégories, statistiques par catégorie, récurrentes, prêts et dettes, une daret, zakat, import CSV, code et Face ID, sauvegardes. Une nouvelle installation gratuite démarre avec 3 comptes et 2 devises. Les données déjà saisies (par exemple après la fin d'un abonnement ou la restauration d'une sauvegarde) restent toujours visibles et utilisables ; seuls les ajouts au-delà des limites sont bloqués.
 
 L'achat passe par le module `@capgo/native-purchases` (licence MPL-2.0, utilisé sans modification) : StoreKit 2 sur iPhone, Google Play Billing sur Android. Pas de serveur : l'abonnement est vérifié sur le téléphone, et l'état est gardé pour fonctionner hors connexion (3 jours de tolérance après l'échéance).
@@ -222,7 +222,7 @@ Le deuxième appareil doit aussi être autorisé par le compte développeur : br
 
 Trois essais, du plus simple au plus proche du réel. Les deux premiers n'ont besoin d'aucun compte Apple : ils utilisent le **magasin d'essai de Xcode** (`natif/ios/EssaiAchats/CozyMoney.storekit` : abonnement annuel à 7,99 € avec 1 mois d'essai, achat à vie à 19,99 €). Rien de réel n'est acheté.
 
-**A. Essai automatique sur GitHub.** À chaque changement du code d'achat (`js/pro.js`), GitHub lance la vraie appli dans un simulateur iPhone et y joue ces scènes (`natif/ios/EssaiAchats/EssaiAchatsUITests.swift`) :
+**A. Essai automatique sur GitHub.** À chaque changement du code d'achat (`js/pro.js`, hors textes et listes d'avantages), et chaque nuit si l'appli a changé, GitHub lance la vraie appli dans un simulateur iPhone et y joue ces scènes (`natif/ios/EssaiAchats/EssaiAchatsUITests.swift`) :
 1. l'offre affiche les prix du magasin, l'essai d'un mois et « Restaurer mes achats » ;
 2. abonnement annuel avec essai : Premium actif tout de suite et après relance de l'appli ; résiliation (« Abonnement arrêté : Premium reste actif jusqu'au… ») ; à l'expiration, retour à la version gratuite, et l'essai gratuit n'est plus proposé ;
 3. achat à vie : « rien à renouveler », pas de bouton d'abonnement ; un remboursement retire Premium sans relancer l'appli ;

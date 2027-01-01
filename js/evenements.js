@@ -17,7 +17,7 @@ document.addEventListener("click", e => {
   if (a === "pin") return pinPress(el.dataset.k);
   if (a === "pin-forgot") return renderLock("forgot");
   if (a === "lock-back") { renderLock(); return $("#lock-t").focus(); }
-  if (a === "lock-erase") { try { localStorage.removeItem(LS); delete P.lock; savePrefs(); indexedDB.deleteDatabase("flousi"); } catch (x) {} return (NATIVE ? syForget().then(() => NFS.del("floussi/donnees.json")).then(() => NFS.del(WIDGET_FILE)).then(() => NFS.list("floussi/instantanes")).then(ls => Promise.all(ls.map(n => NFS.del("floussi/instantanes/" + n)))).then(() => NFS.list("floussi/photos")).then(ls => Promise.all(ls.map(n => NFS.del("floussi/photos/" + n)))) : Promise.resolve()).finally(() => location.reload()); }
+  if (a === "lock-erase") { try { localStorage.removeItem(LS); delete P.lock; delete P.bank; savePrefs(); indexedDB.deleteDatabase("flousi"); } catch (x) {} return (NATIVE ? syForget().then(bankForget).then(() => NFS.del("floussi/donnees.json")).then(() => NFS.del(WIDGET_FILE)).then(() => NFS.list("floussi/instantanes")).then(ls => Promise.all(ls.map(n => NFS.del("floussi/instantanes/" + n)))).then(() => NFS.list("floussi/photos")).then(ls => Promise.all(ls.map(n => NFS.del("floussi/photos/" + n)))) : Promise.resolve()).finally(() => location.reload()); }
   if (a === "pin-on" || a === "pin-change" || a === "pin-off") return openPin(a.slice(4));
   if (a === "lock-now") return showLock();
   if (a === "copy-stop") { P.autoCopy = false; savePrefs(); closeSheet(); render(); return toast(L("Copie quotidienne désactivée. Les copies déjà rangées restent dans Fichiers : supprimez-les si vous le souhaitez.")); }
@@ -38,11 +38,11 @@ document.addEventListener("click", e => {
   else if (a === "zakat-pay") zakatPay();
   else if (a.startsWith("dar-")) darAction(a, el);
   else if (a.startsWith("goal-")) goalAction(a, el);
+  else if (a.startsWith("rep-")) repAction(a, el);
   else if (a === "cat-open") { if (!draft) return; readTx(); const c = cat(draft.cat); openPick("f-cat", c && c.parent ? c.parent : ""); }
   else if (a === "cat-tile") { if (!draft) return; const c = el.dataset.id;
-    if (kids(c).length) { readTx(); draft.catTile = c; openPick("f-cat", c); }
-    else { readTx(); draft.cat = c; draft.catTouched = true; markTiles(); const tb = $("#sheet").querySelector(`.ctile[data-id="${CSS.escape(c)}"]`); if (tb) tb.focus(); announce(L("Catégorie : ") + catLabel(c)); } }
-  else if (a === "acc-pill") { if (!draft) return; readTx(); draft.acc = el.dataset.id; renderTx(`.apill[data-id="${CSS.escape(el.dataset.id)}"]`); announce(L("Compte : ") + acc(el.dataset.id).name); }
+    readTx(); draft.cat = c; draft.catTouched = true; draft.catAuto = false; markTiles(); const tb = $("#sheet").querySelector(`.ctile[data-id="${CSS.escape(c)}"]`); if (tb) tb.focus({preventScroll: true}); announce(L("Catégorie : ") + catLabel(c)); }
+  else if (a === "acc-pill") { if (!draft) return; readTx(); draft.acc = el.dataset.id; const top = $("#sheet").scrollTop; renderTx(`.apill[data-id="${CSS.escape(el.dataset.id)}"]`); $("#sheet").scrollTop = top; announce(L("Compte : ") + acc(el.dataset.id).name); }
   else if (a === "date-q") { setDateField("f-date", el.dataset.d); if (draft) draft.date = el.dataset.d; announce(longDate(el.dataset.d)); }
   else if (a === "op-view") { P.opView = el.dataset.v; savePrefs(); render(); const b = $("#view").querySelector('[data-act="op-view"]'); if (b) b.focus(); announce(el.dataset.v === "cal" ? L("Calendrier") : L("Liste")); }
   else if (a === "cal-day") { calDay = el.dataset.d; render(); const b = $("#view").querySelector(`.mc-d[data-d="${calDay}"]`); if (b) b.focus(); const x = calData(calM)[calDay]; announce(x ? plur(x.tx.length, L("opération"), L("opérations")) + (x.due.length + x.plan.length ? ", " + plur(x.due.length + x.plan.length, L("échéance à payer"), L("échéances à payer")) : "") : L("Rien ce jour-là")); }
@@ -138,11 +138,16 @@ document.addEventListener("click", e => {
   else if (a === "calc-k") calcKey(el.dataset.k);
   else if (a === "dit") ditToggle();
   else if (a === "dit-go") ditApply();
+  else if (a === "bank-open") bankOpen(el.dataset.id);
+  else if (a === "bank-drop") { const was = bankP().list; bankDrop(el.dataset.id); render(); toastUndo(L("Proposition ignorée"), () => { bankP().list = was; savePrefs(); render(); }); }
   else if (a === "dit-mic") ditMic();
   else if (a === "part-add") { readTx(); const l = draft.parts[draft.parts.length - 1]; draft.parts.push({amtS: "", cat: l.cat, acc: l.acc}); renderTx("p-amt-" + (draft.parts.length - 1)); }
   else if (a === "part-del") { readTx(); draft.parts.splice(+el.dataset.i, 1); renderTx("p-amt-0"); }
   else if (a === "preset") { const pp = el.dataset.p; if (periodTarget === "ops") { opPreset = pp; opRange = presetRange(pp); } else statPer(pp); closeSheet(); render(); announce(L("Période : ") + (PRESETS.find(x => x[0] === pp) || [0, ""])[1]); }
   else if (a === "stat-accs") openStatAccs();
+  else if (a === "stat-cats") openStatCats();
+  else if (a === "stat-cats-off") { statCats.clear(); render(); announce(statCatLabel()); const b = $("#st-cats"); if (b) b.focus(); }
+  else if (a === "sc-none") { document.querySelectorAll('input[name="sc"]').forEach(x => x.checked = false); announce(L("Toutes les catégories")); }
   else if (a === "sa-pick") { const c = el.dataset.c; document.querySelectorAll('input[name="sa"]').forEach(x => x.checked = c === "ALL" || acc(x.value).cur === c); announce(c === "ALL" ? L("Tous les comptes cochés") : Lf("Comptes en {n} cochés", {n: plural(c)})); }
   else if (a === "catview") { catView = el.dataset.v; render(); }
   else if (a === "sav-m") savShow(el);
@@ -181,6 +186,7 @@ document.addEventListener("click", e => {
     const nb = $("#sheet").querySelector(`[data-act="mv-cat"][data-v="${v}"]:not([disabled])`) || $("#sheet").querySelector('[data-act="mv-cat"]:not([disabled])'); if (nb) nb.focus();
     announce(c.name + " " + L("en position") + " " + (j + 1) + " / " + sib.length);
   }
+  else if (a === "cat-detail" && tab === "rapports") el.closest(".donut") ? repSlice(id) : repDetail(id);
   else if (a === "cat-detail") { if (el.dataset.k) statKind = el.dataset.k; openCatDetail(id); }
   else if (a === "fs") fsOpen(el.dataset.k);
   else if (a.startsWith("sync-")) syAction(a, el);
@@ -233,7 +239,7 @@ document.addEventListener("click", e => {
   else if (a === "tuto-end") tutoClose();
   else if (a === "steps-off") { P.stepsOff = 1; savePrefs(); render(); $("#title").focus(); }
   else if (a === "reset") confirmSheet(L("Effacer tous les comptes, opérations, prêts, récurrences et budgets, ainsi que les copies de sécurité et les photos de tickets ? Cette action est définitive. Pensez à enregistrer une sauvegarde avant.") + (NATIVE ? " " + L("Les sauvegardes rangées dans Fichiers ne sont pas effacées.") : "") + (syOn() ? " " + L("La synchronisation s'arrête sur cet appareil ; vos autres appareils gardent leurs données.") : ""), L("Tout effacer"), () => {
-    syForget();
+    syForget(); bankForget();
     const ids = Object.keys(S.months).map(m => "tx-" + m), ph = [...new Set(rawTx().filter(t => t.ph).map(phKeyOf))];
     ids.forEach(i => getDoc(i).items = []); S.meta = startMeta(base()); cur = base(); undoSnap = null; flowsDirty(); render(); toast(L("Données effacées"));
     /* les copies de sécurité et les photos d'abord, l'enregistrement ensuite : la copie du jour repart ainsi des données vides */
@@ -254,6 +260,9 @@ document.addEventListener("change", async e => {
   if (draft && id === "f-cat") { draft.catTouched = true; draft.cat = e.target.value; markTiles(); const tb = $("#f-cat-btn"); if (tb) tb.focus(); announce(L("Catégorie : ") + catLabel(draft.cat)); return; }
   if (draft && id === "f-date") { setDateField("f-date", e.target.value); draft.date = e.target.value; const tm = document.getElementById("f-date-tm"); if (tm) draft.time = tm.value; }
   if (id === "yr-hide") { yrHide = e.target.checked; render(); const b = $("#yr-hide"); if (b) b.focus(); announce(yrHide ? L("Montants cachés") : L("Montants affichés")); return; }
+  if (id === "bank-acc") { bankP().acc = e.target.value; savePrefs(); return; }
+  if (e.target.name === "sc") { statCatTick(e.target); return; }
+  if (id === "yr-loans") { P.yrLoan = e.target.checked; savePrefs(); render(); announce(P.yrLoan ? L("Prêts et emprunts comptés") : L("Prêts et emprunts non comptés")); return; }
   if (id === "cat-az") { P.catMan = !e.target.checked; savePrefs(); render(); return; }
   if (id === "q-all") { searchAll = e.target.checked; render(); announce(plur(opsList().length, L("résultat"), L("résultats"))); return; }
   if ((id === "f-ticket" || id === "f-ticket2") && e.target.files[0] && draft) { tkFile(e.target.files[0]); return; }

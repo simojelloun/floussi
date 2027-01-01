@@ -1,6 +1,6 @@
 // Saisie en une phrase, écrite ou dictée : « 45 dirhams de taxi hier » (js/dictee.js).
 const { test, expect } = require("@playwright/test");
-const { ouvrir, commencer, compte, sansErreur } = require("./aide");
+const { ouvrir, commencer, compte, sansErreur, nouvelle } = require("./aide");
 
 /** Lit des phrases et ne garde que les champs attendus ; date : nombre de jours depuis aujourd'hui. */
 const lire = (page, cas) => page.evaluate(cas => cas.map(([phrase, att]) => {
@@ -82,29 +82,29 @@ test("catégories et comptes de l'utilisateur, habitudes d'abord", async ({ page
 
 test("saisie : la phrase remplit le formulaire, puis on enregistre", async ({ page }) => {
   await ouvrir(page); await commencer(page);
-  await page.click("#fab"); await expect(page.locator("#f-dit")).toHaveCount(0);
+  await nouvelle(page); await expect(page.locator("#f-dit")).toHaveCount(0);
   await page.click("#f-dit-b"); await expect(page.locator("#f-dit")).toBeFocused(); await expect(page.locator("#f-dit-m")).toHaveCount(0);
   await page.fill("#f-dit", "45 dirhams de taxi hier"); await page.keyboard.press("Enter");
   // Entrée remplit sans enregistrer
-  await expect(page.locator("#f-amt")).toHaveValue("45,00"); await expect(page.locator("#f-cat-btn")).toContainText("Transport"); await expect(page.locator("#f-note")).toHaveValue("Taxi");
-  await expect(page.locator("#f-dit-h")).toHaveText("Rempli. Il manque le compte."); await expect(page.locator("#f-acc-pk")).toBeFocused();
+  await expect(page.locator("#f-amt")).toHaveValue("45,00"); await expect(page.locator("#f-cat-v")).toContainText("Transport"); await expect(page.locator("#f-note")).toHaveValue("Taxi");
+  await expect(page.locator("#f-dit-h")).toHaveText("Rempli. Il manque le compte."); await expect(page.locator("#f-acc-btn")).toBeFocused();
   await compte(page); await page.click('[data-act="dit-go"]'); await expect(page.locator("#f-dit-h")).toHaveText("Rempli. Vérifiez, puis enregistrez.");
   await page.click('#sheet button[type="submit"]');
   expect(await page.evaluate(() => allTx().map(t => [t.t, t.amt, t.cat, t.note, t.date === addDays(today(), -1)]))).toEqual([["dep", 4500, "c-trans", "Taxi", true]]);
   // le champ reste ouvert la fois suivante ; « Enregistrer » avec une phrase pas encore lue la remplit d'abord
-  await page.click("#fab"); await page.fill("#f-dit", "truc bizarre 30 dh"); await page.click('#sheet button[type="submit"]');
+  await nouvelle(page); await page.fill("#f-dit", "truc bizarre 30 dh"); await page.click('#sheet button[type="submit"]');
   await expect(page.locator("#f-dit-h")).toHaveText("Rempli. Il manque la catégorie et le compte."); await expect(page.locator("#f-cat-btn")).toBeFocused();
   expect(await page.evaluate(() => allTx().length)).toBe(1);
   await page.fill("#f-dit", "retrait de 400 dirhams"); await page.click('[data-act="dit-go"]');
   await expect(page.locator("#f-t-vir")).toBeChecked(); await expect(page.locator("#f-amt")).toHaveValue("400,00");
   await page.fill("#f-dit", "reçu salaire 9000 dirhams"); await page.click('[data-act="dit-go"]');
-  await expect(page.locator("#f-t-rev")).toBeChecked(); await expect(page.locator("#f-cat-btn")).toContainText("Salaire");
+  await expect(page.locator("#f-t-rev")).toBeChecked(); await expect(page.locator("#f-cat-v")).toContainText("Salaire");
   sansErreur(page);
 });
 
 test("version gratuite : le bouton présente Premium, rien ne se remplit", async ({ page }) => {
   await ouvrir(page, "fr", { wp: "", dit: true });
-  await page.click("#fab"); await expect(page.locator("#f-dit-b")).toContainText("Premium"); await expect(page.locator("#f-dit")).toHaveCount(0);
+  await nouvelle(page); await expect(page.locator("#f-dit-b")).toContainText("Premium"); await expect(page.locator("#f-dit")).toHaveCount(0);
   await page.fill("#f-amt", "12"); await page.click("#f-dit-b");
   await expect(page.locator("#sheet")).toContainText("Saisie en une phrase");
   await page.click('#sheet [data-act="close"]'); await expect(page.locator("#f-amt")).toHaveValue("12"); // la saisie en cours est retrouvée
@@ -123,7 +123,7 @@ const natif = (page, o) => page.addInitScript(o => {
 
 test("micro : reconnaissance sur l'appareil exigée, arrêt après un silence, puis remplissage", async ({ page }) => {
   await natif(page, { local: true, permis: true }); await ouvrir(page, "fr", { pro: { on: 1, life: 1 } });
-  await page.click("#fab"); await page.click("#f-dit-b"); await page.click("#f-dit-m");
+  await nouvelle(page); await page.click("#f-dit-b"); await page.click("#f-dit-m");
   await expect.poll(() => page.evaluate(() => voix.appels.length)).toBe(1);
   expect(await page.evaluate(() => voix.appels[0][1])).toMatchObject({ language: "fr-FR", useOnDeviceRecognition: true, partialResults: true, popup: false });
   await expect(page.locator("#f-dit-m")).toHaveAttribute("aria-pressed", "true");
@@ -138,9 +138,9 @@ test("micro : reconnaissance sur l'appareil exigée, arrêt après un silence, p
 
 test("micro : absent si le téléphone ne reconnaît pas la voix lui-même, message si refusé", async ({ page, context }) => {
   await natif(page, { local: false }); await ouvrir(page, "fr", { pro: { on: 1, life: 1 } });
-  await page.click("#fab"); await page.click("#f-dit-b"); await expect(page.locator("#f-dit")).toBeVisible(); await expect(page.locator("#f-dit-m")).toHaveCount(0);
+  await nouvelle(page); await page.click("#f-dit-b"); await expect(page.locator("#f-dit")).toBeVisible(); await expect(page.locator("#f-dit-m")).toHaveCount(0);
   const p2 = await context.newPage(); await natif(p2, { local: true, permis: false }); await ouvrir(p2, "fr", { pro: { on: 1, life: 1 } });
-  await p2.click("#fab"); await p2.click("#f-dit-b"); await p2.click("#f-dit-m");
+  await nouvelle(p2); await p2.click("#f-dit-b"); await p2.click("#f-dit-m");
   await expect(p2.locator("#f-dit-h")).toContainText("Le micro n'est pas autorisé"); expect(await p2.evaluate(() => voix.appels.length)).toBe(0);
   sansErreur(page); sansErreur(p2);
 });

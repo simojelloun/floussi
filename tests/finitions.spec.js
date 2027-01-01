@@ -1,10 +1,10 @@
 // Finitions d'interface : sélecteurs ancrés en bas, message d'annulation, champs du code, montants en arabe, zones tactiles.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, sansErreur } = require("./aide");
+const { ouvrir, sansErreur, nouvelle } = require("./aide");
 
 test("un sélecteur s'ouvre collé au bas de l'écran, pas au milieu", async ({ page }) => {
   await ouvrir(page);
-  await page.click("#fab"); await page.click("#f-cat-btn");
+  await nouvelle(page); await page.click("#f-cat-btn");
   await expect(page.locator("#pick .pk")).toBeVisible();
   // (on laisse finir l'animation d'ouverture)
   await expect.poll(() => page.evaluate(() => { const b = document.querySelector("#pick .pk").getBoundingClientRect(); return Math.round(innerHeight - b.bottom) + "/" + Math.round(b.left); })).toBe("0/0");
@@ -79,5 +79,23 @@ test("l'écran Comptes montre le solde de chaque compte, sans le solde de dépar
   expect(p.ecart).toBeLessThan(4); expect(p.apres).toBe(true);
   await li.first().locator(".row").click();
   await expect(page.locator("#f-init")).toBeVisible();
+  sansErreur(page);
+});
+
+test("icônes des catégories en couleur franche : fond de la couleur, dessin blanc (foncé sur le jaune)", async ({ page }) => {
+  await ouvrir(page);
+  await page.evaluate(() => { location.hash = "categories"; });
+  const lire = id => page.evaluate(id => { const c = cat(id), t = document.createElement("div"); t.innerHTML = chipHtml(c); document.getElementById("view").appendChild(t);
+    const el = t.firstChild, cs = getComputedStyle(el), r = {bg: cs.backgroundImage, ink: cs.color, cc: el.style.getPropertyValue("--cc")}; t.remove(); return r; }, id);
+  const alim = await lire("c-alim"), fact = await lire("c-fact");
+  expect(alim.cc).toBe(await page.evaluate(() => cat("c-alim").color));
+  expect(alim.bg).toContain("gradient");
+  expect(alim.ink).toBe("rgb(255, 255, 255)");
+  expect(fact.ink).not.toBe("rgb(255, 255, 255)"); // jaune : le blanc ne se lirait pas
+  // une couleur qui n'est pas un code « #rrggbb » ne casse rien
+  expect(await page.evaluate(() => [chipInk("var(--accent)"), chipInk(""), chipInk("#ffffff"), chipInk("#000000")])).toEqual(["", "", ";--ci:#2b2410", ""]);
+  // les budgets par catégorie portent l'icône de leur catégorie
+  await page.evaluate(() => { location.hash = "budgets"; });
+  await expect(page.locator(".budget .h b .chip.ic").first()).toBeVisible();
   sansErreur(page);
 });

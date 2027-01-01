@@ -67,33 +67,50 @@ const radios = (name, legend, opts, sel, vis) => `<fieldset class="f"><legend cl
 const freqSelect = (sel, withNone) => `<select id="f-rep">${withNone ? `<option value="none" ${sel === "none" ? "selected" : ""}>${L("Jamais")}</option>` : ""}${FREQS.map(([k, l]) => `<option value="${k}" ${sel === k ? "selected" : ""}>${l}</option>`).join("")}</select>`;
 
 /* ---------- opérations (et modèles de récurrence) ---------- */
+/* catégories proposées d'un toucher : les plus utilisées (sous-catégories comprises) parmi les 200 dernières opérations du même type,
+   complétées par les catégories principales. La liste reste la même tant que la fenêtre est ouverte : rien ne bouge sous le doigt.
+   Une catégorie choisie ailleurs (« Toutes », modèle, note) prend la dernière place. */
+const CAT_N = 7;
+function usualCats(d) {
+  const key = d.t + ":" + cats(d.t).length;
+  if (!d.usual || d.usual.key !== key) {
+    const n = {}, rank = {}, past = allTx().filter(t => t.t === d.t && cat(t.cat)).sort(txCmp).slice(0, 200);
+    past.forEach((t, i) => { n[t.cat] = (n[t.cat] || 0) + 1; if (!(t.cat in rank)) rank[t.cat] = i; });
+    const used = Object.keys(n).sort((a, b) => n[b] - n[a] || rank[a] - rank[b]);
+    d.usual = {key, ids: [...new Set([...used, ...catTops(d.t).map(c => c.id)])].slice(0, CAT_N)};
+  }
+  const ids = d.usual.ids.filter(cat);
+  return !cat(d.cat) || ids.includes(d.cat) ? ids : [...ids.slice(0, CAT_N - 1), d.cat];
+}
 function catTiles(d) {
-  const tops = catTops(d.t), selTop = topOf(d.cat), sc = cat(d.cat);
-  return `<div class="ctiles" role="radiogroup" aria-labelledby="f-cat-lab">${tops.map(c => { const k = kids(c.id).length, on = c.id === selTop, sub = on && sc && sc.parent ? sc.name : "";
-    return `<button type="button" class="ctile" role="radio" aria-checked="${on}" data-act="cat-tile" data-id="${esc(c.id)}" tabindex="${on ? 0 : -1}" aria-label="${esc(c.name + (sub ? " : " + sub : "") + (k ? ", " + plur(k, L("sous-catégorie"), L("sous-catégories")) : ""))}">${chipHtml(c)}<span class="cn">${esc(c.name)}</span>${sub ? `<small>${esc(sub)}</small>` : k ? `<small aria-hidden="true">${k} ›</small>` : ""}</button>`; }).join("")}</div>`;
+  const c0 = cat(d.cat), auto = d.catAuto && !d.catTouched, ids = usualCats(d), foc = c0 ? d.cat : ids[0];
+  return `<div class="fq" id="f-cat-box"><div class="fq-h"><span class="fl" id="f-cat-lab">${L("Catégorie")}</span>${c0 ? `<span class="fq-v" id="f-cat-v">${esc(catLabel(d.cat))}${auto ? ` <span class="cauto">${L("Proposée")}</span>` : ""}</span>` : ""}</div>
+    <div class="ctiles" role="radiogroup" aria-labelledby="f-cat-lab">${ids.map(id => { const c = cat(id), on = id === d.cat;
+    return `<button type="button" class="ctile" role="radio" aria-checked="${on}" data-act="cat-tile" data-id="${esc(id)}" tabindex="${id === foc ? 0 : -1}" aria-label="${esc(catLabel(id) + (on && auto ? ", " + L("proposée d'après vos opérations passées") : ""))}">${chipHtml(c)}<span class="cn">${esc(c.name)}</span></button>`; }).join("")}
+    <button type="button" class="ctile all" id="f-cat-btn" data-act="cat-open" aria-haspopup="listbox" aria-label="${esc(L("Toutes les catégories"))}"><span class="chip" aria-hidden="true">•••</span><span class="cn">${L("Toutes")}</span></button></div></div>`;
 }
+/* comptes : un bouton par compte ; la liste cachée « f-acc » garde la valeur */
 function accPills(d) {
-  if (S.meta.accounts.length < 2) return "";
-  return `<div class="f"><span id="f-acc-lab">${L("Compte")}</span><div class="apills" role="radiogroup" aria-labelledby="f-acc-lab">${accSorted().map(a => `<button type="button" class="apill" role="radio" aria-checked="${a.id === d.acc}" tabindex="${a.id === d.acc ? 0 : -1}" data-act="acc-pill" data-id="${esc(a.id)}" style="--ac:${esc(a.color || "var(--accent)")}" aria-label="${esc(a.name + ", " + L(curOf(a.cur).name))}"><span class="ad" aria-hidden="true"></span>${esc(a.name)}<small>${esc(sym(a.cur))}</small></button>`).join("")}</div></div>`;
+  return `<div class="fq" id="f-acc-box"><div class="fq-h"><span class="fl" id="f-acc-lab">${L("Compte")}</span></div><select id="f-acc" hidden data-nopk aria-hidden="true" tabindex="-1">${accOptsTx(d.acc)}</select>
+    <div class="apills" id="f-acc-btn" role="radiogroup" tabindex="-1" aria-labelledby="f-acc-lab">${accSorted().map((a, i) => `<button type="button" class="apill" role="radio" aria-checked="${a.id === d.acc}" tabindex="${a.id === d.acc || (!acc(d.acc) && !i) ? 0 : -1}" data-act="acc-pill" data-id="${esc(a.id)}" style="--ac:${esc(a.color || "var(--accent)")}" aria-label="${esc(a.name + ", " + L(curOf(a.cur).name))}"><span class="ad" aria-hidden="true"></span>${esc(a.name)}<small>${esc(sym(a.cur))}</small></button>`).join("")}</div></div>`;
 }
+/* le compte choisi reste visible dans la rangée qui défile */
+function accSeen() { const b = $("#sheet .apill[aria-checked=true]"), r = b && b.parentElement; if (r) r.scrollLeft += b.getBoundingClientRect().left - r.getBoundingClientRect().left - (r.clientWidth - b.offsetWidth) / 2; }
+/* date : aujourd'hui ou hier d'un toucher ; le calendrier pour le reste (la date n'y est écrite que si elle est autre, ou avec une heure) */
+const dateFar = (v, tm) => !!tm || (v !== today() && v !== addDays(today(), -1));
 function dateQuick(d) {
-  const t0 = today(), y1 = addDays(t0, -1);
-  return `<div class="dq" role="group" aria-labelledby="f-date-lab"><button type="button" class="pill-btn" data-act="date-q" data-d="${t0}" aria-pressed="${d.date === t0}">${L("Aujourd'hui")}</button><button type="button" class="pill-btn" data-act="date-q" data-d="${y1}" aria-pressed="${d.date === y1}">${L("Hier")}</button>${dateInput("f-date", esc(d.date), {})}</div>`;
+  const t0 = today(), y1 = addDays(t0, -1), p = (v, l) => `<button type="button" class="pill-btn" data-act="date-q" data-d="${v}" aria-pressed="${d.date === v}">${l}</button>`;
+  return `<div class="dq${dateFar(d.date, d.time) ? " far" : ""}" role="group" aria-labelledby="f-date-lab">${p(t0, L("Aujourd'hui"))}${p(y1, L("Hier"))}${dateInput("f-date", esc(d.date), {time: d.time || ""})}</div>`;
 }
 function setDateField(id, v) {
   const inp = document.getElementById(id); if (!inp) return; inp.value = v;
   const sp = document.getElementById(id + "-val"); if (sp) sp.textContent = dateLbl(id, v);
   document.querySelectorAll(`[data-act="date-q"]`).forEach(b => b.setAttribute("aria-pressed", b.dataset.d === v));
-}
-/* ---------- opérations (et modèles de récurrence) ---------- */
-function catBtn(d) {
-  const c = cat(d.cat), p = c && c.parent && cat(c.parent), auto = d.catAuto && !d.catTouched;
-  return `<button type="button" class="fv" id="f-cat-btn" data-act="cat-open" aria-haspopup="listbox" aria-label="${esc(L("Catégorie") + " : " + (c ? catLabel(d.cat) : L("Choisir")) + (auto ? ", " + L("proposée d'après vos opérations passées") : "") + (c ? ". " + L("Changer") : ""))}">${c ? chipHtml(c) : ""}<span class="fvt">${p ? `<small>${esc(p.name)}</small>` : ""}${esc(c ? c.name : L("Choisir"))}</span>${auto ? `<span class="cauto" aria-hidden="true">${L("Proposée")}</span>` : ""}<span class="chev" aria-hidden="true">›</span></button>`;
+  const q = inp.closest(".dq"), tm = document.getElementById(id + "-tm"); if (q) q.classList.toggle("far", dateFar(v, tm && tm.value));
 }
 /* prévisionnelle : une dépense simple, pas une récurrence (ses échéances se marquent déjà payées une à une) */
 const canPlan = d => d.kind !== "rec" && d.t === "dep" && !d.rec && d.rep === "none";
 const isPlan = d => !!d.plan && canPlan(d);
-/* ---------- opérations (et modèles de récurrence) ---------- */
 function renderTx(focusId) {
   const d = draft, isRec = d.kind === "rec", a = acc(d.acc), b = acc(d.to), vir2 = d.t === "vir" && a && b && a.id !== b.id, cross = vir2 && a.cur !== b.cur;
   /* montant reçu : égal au montant envoyé (même devise) ou converti au cours (devises différentes), tant qu'on ne l'a pas modifié */
@@ -121,15 +138,14 @@ function renderTx(focusId) {
     ${SPL ? splitHtml(d) : `<div class="amt-hero t-${d.t}"><label for="f-amt" class="sr">${L("Montant")}${a ? " (" + esc(L(curOf(a.cur).name)) + ")" : ""}</label><span class="sgn" aria-hidden="true">${d.t === "rev" ? "+" : d.t === "dep" ? "−" : ""}</span><input class="amount-in" type="text" inputmode="${d.calc ? "none" : "decimal"}" id="f-amt" placeholder="0,00" value="${esc(d.amtS)}" autocomplete="off" enterkeyhint="done" aria-describedby="f-amt-res"><span class="amt-cur" aria-hidden="true">${a ? esc(sym(a.cur)) : ""}</span></div>
       <p class="calc-res num" id="f-amt-res" aria-live="polite">${calcRes(d.amtS, a)}</p>
       ${d.t === "vir" ? `<p class="amt-cap">${L("Montant envoyé")}</p>` : ""}
-      <div class="amt-tools"><button type="button" class="signb calc-tg" id="f-calc" data-act="calc" aria-expanded="${d.calc ? "true" : "false"}" aria-controls="f-calc-pad" aria-label="${esc(L("Calculette"))}">${CALC_ICON}</button>${!isRec && d.t !== "vir" ? `${signBtn("f-amt")}<small id="f-neg" ${/^[-−]/.test(d.amtS) ? "" : "hidden"}>${L("Montant négatif : un remboursement")}</small>` : ""}${DIT ? ditBtn(d) : ""}</div>
+      <div class="amt-tools"><button type="button" class="signb calc-tg" id="f-calc" data-act="calc" aria-expanded="${d.calc ? "true" : "false"}" aria-controls="f-calc-pad" aria-label="${esc(L("Calculette"))}">${CALC_ICON}</button>${!isRec && d.t !== "vir" ? `${signBtn("f-amt")}<small id="f-neg" ${/^[-−]/.test(d.amtS) ? "" : "hidden"}>${L("Montant négatif : un remboursement")}</small>` : ""}${DIT ? ditBtn(d) : ""}${d.bank || d.tk ? "" : tkBox(d)}</div>
       ${DIT ? ditBox(d) : ""}
-      ${d.calc ? calcPad() : ""}${tkBox(d)}`}
+      ${d.calc ? calcPad() : ""}${bankBox(d)}${d.bank || !d.tk ? "" : tkBox(d)}`}
     <div class="fgrp">
-      ${SPL ? "" : d.t !== "vir" ? `<div class="frow"><span class="fl" id="f-cat-lab">${L("Catégorie")}</span>${catBtn(d)}<select id="f-cat" hidden data-nopk aria-hidden="true" tabindex="-1">${catOptsTx(d.t, d.cat)}</select></div>
-      <label class="frow"><span class="fl">${L("Compte")}</span><select id="f-acc">${accOptsTx(d.acc)}</select></label>`
+      ${SPL ? "" : d.t !== "vir" ? `${catTiles(d)}<select id="f-cat" hidden data-nopk aria-hidden="true" tabindex="-1">${catOptsTx(d.t, d.cat)}</select>${accPills(d)}`
       : `<label class="frow"><span class="fl">${L("Depuis")}</span><select id="f-acc" aria-label="${esc(L("Depuis le compte"))}">${accOpts(d.acc)}</select></label><label class="frow"><span class="fl">${L("Vers")}</span><select id="f-to" aria-label="${esc(L("Vers le compte"))}">${accOpts(d.to)}</select></label>
       ${vir2 ? `<label class="frow"><span class="fl">${L("Montant reçu")} (${esc(sym(b.cur))})</span><input class="fin" type="text" inputmode="decimal" id="f-amt-to" placeholder="0,00" value="${esc(d.amtToS)}" autocomplete="off" aria-describedby="rate-hint"></label>` : ""}`}
-      <div class="frow"><span class="fl" id="f-date-lab">${isRec ? (d.id ? L("Prochaine échéance") : L("Première échéance")) : L("Date")}</span>${dateInput("f-date", esc(d.date), isRec ? {} : {time: d.time || ""})}</div>
+      <div class="frow"><span class="fl" id="f-date-lab">${isRec ? (d.id ? L("Prochaine échéance") : L("Première échéance")) : L("Date")}</span>${isRec ? dateInput("f-date", esc(d.date), {}) : dateQuick(d)}</div>
       <label class="frow"><span class="fl">${L("Note")}</span><input class="fin" type="text" id="f-note" maxlength="80" placeholder="${esc(L("Ajouter une note"))}" value="${esc(d.note)}" autocomplete="off" enterkeyhint="done" aria-describedby="${isRec ? "" : "f-sug"}"></label>
       ${isRec ? repRow : rr || (d.rec && recOf(d.rec)) ? `<div class="frow"><span class="fl"><span class="ricon" aria-hidden="true">↻</span>${L("Répéter")}</span><button type="button" class="fv" data-act="edit-rec" data-id="${esc(d.rec)}"><span class="fvt">${esc(freqLabel(recOf(d.rec)))}</span><span class="chev" aria-hidden="true">›</span></button></div>` : ""}
     </div>
@@ -137,7 +153,7 @@ function renderTx(focusId) {
     ${cross ? `<small class="hint" id="rate-hint" style="margin:-6px 4px 0">${L("Calculé au cours 1 ")}${esc(sym(a.cur))} = ${NF4.format(curOf(a.cur).rate / curOf(b.cur).rate)} ${esc(sym(b.cur))}${L(". Modifiez-le si votre banque a appliqué un autre cours.")}</small>` : ""}
     ${!isRec && d.t !== "vir" ? `<div class="sugs" id="f-sug" role="group" aria-label="${esc(L("Libellés déjà utilisés"))}" hidden></div>` : ""}
     ${isRec ? repDetail : ""}
-    ${!isRec ? `<details class="more" id="f-more" ${moreOpen ? "open" : ""}><summary>${L("Plus d'options")}<small>${moreSub}</small></summary><div class="more-b">
+    ${!isRec ? `<details class="more" id="f-more" ${moreOpen ? "open" : ""}><summary>${L("Plus d'options")}<small class="sr">${moreSub}</small></summary><div class="more-b">
       ${showRep ? `<div class="fgrp">${repRow}</div>${repDetail}` : ""}
     ${canPlan(d) ? `<label class="check switch"><input type="checkbox" id="f-plan" ${PLN ? "checked" : ""}${PLN ? ' aria-describedby="plan-hint"' : ""}><span>${L("Dépense prévisionnelle")}</span></label>
     ${PLN ? `<small class="hint" id="plan-hint" style="margin:-6px 4px 0">${L("Elle ne compte ni dans les soldes, ni dans les budgets, ni dans les statistiques tant que vous ne l'avez pas marquée « Payée ».")}</small>` : ""}` : ""}
@@ -151,6 +167,7 @@ function renderTx(focusId) {
     </div></details>` : ""}
     <div class="err" id="f-err" role="alert"></div>
     <div class="actions sticky">${d.id ? `<button type="button" class="btn danger" data-act="${isRec ? "del-rec" : "del-tx"}">${L("Supprimer")}</button>` : ""}<button type="submit" class="btn">${L("Enregistrer")}</button></div></form>`, saveTx, focusId ? (focusId.startsWith("[") || focusId.startsWith(".") ? focusId : "#" + focusId) : null);
+  accSeen();
   if (!isRec && d.t !== "vir" && d.note && !d.id) updateSugs();
 }
 /* ---- calculette de la saisie : un pavé + − × ÷ qui écrit dans le montant ; le calcul est fait à l'enregistrement (parseAmt) ---- */
@@ -263,6 +280,7 @@ function saveTx() {
     if (paid) { const t = {...recTx(r, d.date), ...ph, ...hm}; sid = t.id; ids.push("meta", ...putTx(t)); } else ids.push("meta");
   } else { sid = uid(); ids.push(...putTx({...base0, ...ph, ...hm, id: sid, date: d.date})); }
   if (sid) phSave(d, sid);
+  bankDone(d);
   touch(...ids); closeSheet(); month = d.date.slice(0, 7); showInOps(d.date); const n = repOn ? runAuto(true) : 0; render();
   const ba = budAlert(bud0, d.date.slice(0, 7));
   if (repOn && !sid) return toast(Lf("Récurrence créée : l'échéance du {n} est à marquer « Payée » le moment venu.", {n: longDate(d.date)}));
@@ -606,7 +624,7 @@ function mergeCats(ids, keep) {
   cat(keep).parent = up; moved.forEach(id => cat(id).parent = home);
   m.categories = m.categories.filter(c => !gone.has(c.id));
   m.merged = (m.merged || []).map(x => gone.has(x.to) ? {...x, to: gone.get(x.to)} : x).filter(x => !gone.has(x.id) && cat(x.to) && !cat(x.id)).concat([...gone].map(([id, to]) => ({id, to})));
-  gone.forEach((_, id) => statHideCat.delete(id));
+  gone.forEach((to, id) => { statHideCat.delete(id); if (statCats.delete(id)) statCats.add(to); });
   touch(...ch);
 }
 /* fenêtre « Fusionner des catégories » : celle à garder, puis celles à y réunir */
@@ -731,6 +749,33 @@ function openStatAccs() {
     statAccs = ids.length === S.meta.accounts.length ? null : ids; closeSheet(); render(); announce(L("Comptes : ") + statAccLabel(statF()));
   }, "#sheet-title");
 }
+/* choisir une ou plusieurs catégories dans les Statistiques (voir statCats). Rien de coché = toutes ; seules celles qui ont déjà servi sont proposées,
+   avec leur montant sur la période, les sous-catégories en retrait sous la leur. */
+function openStatCats() {
+  const F = {...statF(), cats: null}, dc = F.out, used = new Set(statCatIds()), tots = {};
+  statTx(F).forEach(t => {
+    if ((t.t !== "dep" && t.t !== "rev") || !F.has(acc(t.acc)) || !cat(t.cat)) return;
+    const v = t.date >= range.from && t.date <= range.to ? conv(t.amt, acc(t.acc).cur, dc) : 0;
+    new Set([t.cat, topOf(t.cat)]).forEach(c => { used.add(c); tots[c] = (tots[c] || 0) + v; });
+  });
+  [...used].forEach(c => used.add(topOf(c)));
+  const by = l => l.filter(c => used.has(c.id)).sort((a, b) => (tots[b.id] || 0) - (tots[a.id] || 0)), on = new Set(statCatIds());
+  const box = (c, up) => `<label class="check hide-op${up ? " sub" : ""}"><input type="checkbox" name="sc" value="${esc(c.id)}"${up ? ` data-up="${esc(up)}"` : ""} ${on.has(c.id) || on.has(up) ? "checked" : ""}>${chipHtml(c)}<span class="t"><b>${esc(c.name)}</b></span><span class="amt num">${fmt(tots[c.id] || 0, dc)}</span></label>`;
+  const part = (t, l) => l.length ? `<fieldset><legend>${t}</legend>${l.map(c => box(c) + by(kids(c.id)).map(k => box(k, c.id)).join("")).join("")}</fieldset>` : "";
+  const tops = k => by(cats(k).filter(c => !c.parent));
+  openSheet(head(L("Catégories incluses dans les statistiques")) + `<p class="hint" style="margin-top:0">${L("Cochez une ou plusieurs catégories : les chiffres et les graphiques ne comptent plus qu'elles. Rien de coché : toutes les catégories comptent.")}</p>
+    <div class="filters" role="group" aria-label="${L("Sélections rapides")}"><button type="button" class="pill-btn" data-act="sc-none">${L("Toutes les catégories")}</button></div>
+    <form novalidate>${part(L("Dépenses"), tops("dep"))}${part(L("Revenus"), tops("rev"))}
+    <div class="actions sticky"><button type="submit" class="btn">${L("Appliquer")}</button></div></form>`, () => {
+    const sel = [...document.querySelectorAll('input[name="sc"]:checked')], ids = new Set(sel.map(x => x.value));
+    statCatSet(sel.filter(x => !ids.has(x.dataset.up)).map(x => x.value)); closeSheet(); render(); announce(L("Catégories") + " : " + statCatLabel());
+  }, "#sheet-title");
+}
+/* cocher une catégorie coche ses sous-catégories ; en décocher une décoche la catégorie, les autres sous-catégories restent */
+function statCatTick(x) {
+  const all = [...document.querySelectorAll('input[name="sc"]')];
+  if (x.dataset.up) { if (!x.checked) all.find(y => y.value === x.dataset.up).checked = false; } else all.forEach(y => { if (y.dataset.up === x.value) y.checked = x.checked; });
+}
 /* masquer des catégories entières ou des opérations exceptionnelles dans « Par catégorie » (voir statHide et statHideCat) */
 function openStatHide() {
   const F = statF(), dc = F.out, ops = statOps(F), list = ops.slice(0, 40), dep = statKind === "dep";
@@ -749,7 +794,7 @@ function openStatHide() {
 }
 function openCatDetail(id) {
   const F = statF(), dc = F.out, c = cat(id), ks = kids(id);
-  const list = allTx().filter(t => t.t === statKind && topOf(t.cat) === id && t.date >= range.from && t.date <= range.to && F.has(acc(t.acc)));
+  const list = statTx(F).filter(t => t.t === statKind && topOf(t.cat) === id && t.date >= range.from && t.date <= range.to && F.has(acc(t.acc)));
   const v = t => conv(t.amt, acc(t.acc).cur, dc), total = list.reduce((s, t) => s + v(t), 0);
   let subs = "";
   if (ks.length) {

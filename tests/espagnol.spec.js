@@ -1,6 +1,6 @@
 // Interface en espagnol.
 const { test, expect } = require("@playwright/test");
-const { jourFixe, sansErreur, commencer } = require("./aide");
+const { jourFixe, sansErreur, commencer, nouvelle } = require("./aide");
 
 async function ouvrirEs(page) {
   const erreurs = []; page.on("pageerror", e => erreurs.push(e.message)); page.erreurs = erreurs;
@@ -25,7 +25,7 @@ test("l'interface est en espagnol, sans texte français oublié", async ({ page 
   }
   // formulaire de saisie (le bouton + n'est pas affiché dans les Réglages)
   await page.evaluate(() => { location.hash = "accueil"; });
-  await page.click("#fab");
+  await nouvelle(page);
   const f = await page.locator("#sheet").innerText();
   expect(f).toContain("Importe"); expect(f).not.toMatch(FRANCAIS);
   sansErreur(page);

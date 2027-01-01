@@ -1,6 +1,6 @@
 // Appli plus simple pour débuter : premier lancement guidé, Accueil allégé, écrans vides sans filtres inutiles.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, choisir, sansErreur, categorie } = require("./aide");
+const { ouvrir, choisir, sansErreur, categorie, nouvelle } = require("./aide");
 const GRATUIT = { wp: "" };
 
 test("premier lancement : la devise et deux montants suffisent, rien n'est créé avant « Commencer »", async ({ page }) => {
@@ -75,7 +75,7 @@ test("montant caché : la ligne des prévisions l'est aussi ; le remboursement n
   await ouvrir(page);
   await page.click(".ledger .eye-b");
   await expect(page.locator('#view [data-fold="fc"] summary').first()).toContainText("••••");
-  await page.click("#fab"); await expect(page.locator("#f-neg")).toBeHidden();
+  await nouvelle(page); await expect(page.locator("#f-neg")).toBeHidden();
   await page.fill("#f-amt", "50"); await page.click('[data-act="neg"]'); await expect(page.locator("#f-neg")).toBeVisible();
   sansErreur(page);
 });

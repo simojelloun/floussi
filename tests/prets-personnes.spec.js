@@ -120,8 +120,8 @@ test("« On me doit » et « Je dois » : prêts et emprunts d'une même personn
   const tiles = page.locator("#view .tiles.two").first().locator(".tile");
   await expect(tiles.nth(0)).toContainText("300,00"); await expect(tiles.nth(0)).toContainText("70,00");
   await expect(tiles.nth(1)).toContainText("800,00"); await expect(tiles.nth(1)).not.toContainText("1 700,00");
-  // l'Accueil montre les mêmes totaux
-  await page.evaluate(() => { location.hash = "accueil"; render(); });
+  // l'onglet Comptes montre les mêmes totaux
+  await page.evaluate(() => { location.hash = "comptes"; render(); });
   await expect(page.locator("#view .kv div", { hasText: "Vous devez" })).toContainText("800,00");
   sansErreur(page);
 });

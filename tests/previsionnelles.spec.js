@@ -1,12 +1,12 @@
 // Dépenses prévisionnelles : enregistrées sans être comptées, puis marquées payées à la main.
 const { test, expect } = require("@playwright/test");
-const { ouvrir, commencer, plusOptions, toast, sansErreur, categorie } = require("./aide");
+const { ouvrir, commencer, plusOptions, toast, sansErreur, categorie, nouvelle } = require("./aide");
 
 const solde = page => page.evaluate(() => balance(S.meta.accounts[0]));
 const depMois = page => page.evaluate(() => monthFlows(today().slice(0, 7), curF(S.meta.accounts[0].cur)).dep);
 /** Saisit une dépense par le formulaire ; jours = décalage de la date par rapport à aujourd'hui. */
 async function saisir(page, montant, note, { jours = 0, prev = true } = {}) {
-  await page.evaluate(() => { location.hash = "accueil"; }); await page.click("#fab");
+  await page.evaluate(() => { location.hash = "accueil"; }); await nouvelle(page);
   await page.fill("#f-amt", montant); await page.fill("#f-note", note); await categorie(page);
   if (jours) await page.evaluate(n => setDateField("f-date", addDays(today(), n)), jours);
   if (prev) { await plusOptions(page); await page.check("#f-plan"); }
@@ -17,7 +17,7 @@ const ops = page => page.evaluate(() => { location.hash = "operations"; render()
 
 test("par défaut une dépense n'est pas prévisionnelle et compte tout de suite", async ({ page }) => {
   await ouvrir(page); await commencer(page);
-  await page.click("#fab");
+  await nouvelle(page);
   await expect(page.locator("#f-plan")).not.toBeChecked();
   await expect(page.locator("#plan-hint")).toBeHidden();
   await page.locator('#sheet [data-act="close"]').first().click();
@@ -86,7 +86,7 @@ test("modifier : garder prévisionnelle, puis payer depuis la fiche avec le vrai
 
 test("proposée seulement pour une dépense qui ne se répète pas", async ({ page }) => {
   await ouvrir(page); await commencer(page);
-  await page.click("#fab");
+  await nouvelle(page);
   await plusOptions(page); await page.check("#f-plan"); await expect(page.locator("#f-rep")).toHaveCount(0);
   await page.uncheck("#f-plan"); await expect(page.locator("#f-rep")).toHaveCount(1);
   await page.locator('label:has(#f-t-rev)').click();
