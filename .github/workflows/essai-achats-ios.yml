@@ -14,6 +14,13 @@ on:
       - ".github/workflows/verifier-iphone.yml"
       - "outils/empreinte-mac.mjs"
   workflow_dispatch:
+    inputs:
+      scene:
+        description: "Une seule scène, pour chercher une panne rare (exemple : test2_AbonnementAnnuel)"
+        default: ""
+      fois:
+        description: "Nombre de passages de cette scène, arrêt au premier échec"
+        default: "10"
 
 permissions:
   contents: read
@@ -52,6 +59,9 @@ jobs:
       - run: npm run essai-achats-ios
       - name: Essai des achats dans le simulateur
         working-directory: mobile/ios/App
+        env:
+          SCENE: ${{ inputs.scene }}
+          FOIS: ${{ inputs.fois }}
         run: |
           xcodebuild -version
           essai() {  # essai <nom> [options de xcodebuild]
@@ -60,7 +70,11 @@ jobs:
               -resultBundlePath "$RUNNER_TEMP/$nom.xcresult" "$@" > "$RUNNER_TEMP/$nom.log" 2>&1 && ok=1 || ok=0
             grep -E "Test Case .*(passed|failed)|error:|XCTAssert|Executed [0-9]+ tests|\*\* TEST" "$RUNNER_TEMP/$nom.log" | cut -c1-3500 || true
           }
-          essai essai-achats
+          if [ -n "$SCENE" ]; then
+            essai essai-achats "-only-testing:EssaiAchats/EssaiAchatsUITests/$SCENE" -test-iterations "$FOIS" -run-tests-until-failure
+          else
+            essai essai-achats
+          fi
           # Sur un Mac lent, l'outil d'Apple n'arrive parfois pas à lire l'écran à temps (« Timed out while evaluating UI query ») : rien n'a
           # alors été vérifié. Seulement si toutes les erreurs sont de ce type, les scènes concernées sont rejouées une fois.
           erreurs="$RUNNER_TEMP/erreurs.txt"; grep -E "error: -\[" "$RUNNER_TEMP/essai-achats.log" | sort -u > "$erreurs" || true
@@ -70,7 +84,15 @@ jobs:
             # shellcheck disable=SC2086
             essai essai-achats-2 $scenes
           fi
-          if [ "$ok" = 0 ]; then echo "----- fin du journal -----"; tail -n 30 "$RUNNER_TEMP/$nom.log" | cut -c1-600; exit 1; fi
+          if [ "$ok" = 0 ]; then
+            echo "----- fin du journal -----"; tail -n 30 "$RUNNER_TEMP/$nom.log" | cut -c1-600
+            echo "----- journal du magasin d'essai -----"
+            id=$(xcrun simctl list devices booted -j | ruby -rjson -e 'puts JSON.parse(STDIN.read)["devices"].values.flatten.map { |x| x["udid"] }.first.to_s')
+            if [ -n "$id" ]; then
+              xcrun simctl spawn "$id" log show --last 12m --info --debug --style compact --predicate 'process == "storekitd" OR (process == "App" AND subsystem CONTAINS[c] "storekit")' 2>/dev/null | cut -c1-400 | tail -n 1200 || true
+            fi
+            exit 1
+          fi
       - name: Captures d'écran de l'essai
         if: always()
         working-directory: ${{ runner.temp }}
