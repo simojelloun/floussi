@@ -13,9 +13,14 @@ on:
       - ".github/workflows/essai-achats-ios.yml"
       - ".github/workflows/verifier-iphone.yml"
       - "outils/empreinte-mac.mjs"
-  schedule:
-    - cron: "17 2 * * *"   # chaque nuit, si main a changé (verifier-iphone.yml)
   workflow_dispatch:
+    inputs:
+      scene:
+        description: "Une seule scène, pour chercher une panne rare (exemple : test2_AbonnementAnnuel)"
+        default: ""
+      fois:
+        description: "Nombre de passages de cette scène, arrêt au premier échec"
+        default: "10"
 
 permissions:
   contents: read
@@ -43,7 +48,8 @@ jobs:
     env:
       # Simulateur iOS 26.2 : avec les simulateurs plus récents, le magasin d'essai ne se branche pas quand le test est lancé
       # en ligne de commande (défaut connu d'Apple). Xcode, lui, doit être récent : le module d'achat demande Xcode 26.4 ou plus.
-      SIMULATEUR: platform=iOS Simulator,name=iPhone 17,OS=26.2
+      IOS: "26.2"
+      APPAREIL: iPhone 17
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,14 +58,51 @@ jobs:
       - run: npm install
       - run: npm run copier-web && npx cap add ios && npm run mettre-a-jour
       - run: npm run essai-achats-ios
+      # Juste après le démarrage du Mac, la liste des simulateurs est parfois encore vide : on l'attend, puis on démarre l'appareil.
+      - name: Démarrer le simulateur
+        timeout-minutes: 10
+        run: |
+          for _ in $(seq 1 20); do
+            id=$(xcrun simctl list devices available -j | ruby -rjson -e 'd = JSON.parse(STDIN.read)["devices"]["com.apple.CoreSimulator.SimRuntime.iOS-" + ENV["IOS"].tr(".", "-")] || []; puts d.find { |x| x["name"] == ENV["APPAREIL"] }.to_h["udid"].to_s')
+            [ -n "$id" ] && break
+            echo "simulateur pas encore prêt"; sleep 10
+          done
+          if [ -z "$id" ]; then xcrun simctl list devices available; exit 1; fi
+          xcrun simctl bootstatus "$id" -b
+          echo "SIMULATEUR=$id" >> "$GITHUB_ENV"
       - name: Essai des achats dans le simulateur
         working-directory: mobile/ios/App
+        env:
+          SCENE: ${{ inputs.scene }}
+          FOIS: ${{ inputs.fois }}
         run: |
           xcodebuild -version
-          xcodebuild test -project App.xcodeproj -scheme EssaiAchats -destination "$SIMULATEUR" \
-            -resultBundlePath "$RUNNER_TEMP/essai-achats.xcresult" > "$RUNNER_TEMP/essai.log" 2>&1 && ok=1 || ok=0
-          grep -E "Test Case .*(passed|failed)|error:|XCTAssert|Executed [0-9]+ tests|\*\* TEST" "$RUNNER_TEMP/essai.log" | cut -c1-3500 || true
-          if [ "$ok" = 0 ]; then echo "----- fin du journal -----"; tail -n 30 "$RUNNER_TEMP/essai.log" | cut -c1-600; exit 1; fi
+          essai() {  # essai <nom> [options de xcodebuild]
+            nom=$1; shift
+            xcodebuild test -project App.xcodeproj -scheme EssaiAchats -destination "id=$SIMULATEUR" \
+              -resultBundlePath "$RUNNER_TEMP/$nom.xcresult" "$@" > "$RUNNER_TEMP/$nom.log" 2>&1 && ok=1 || ok=0
+            grep -E "Test Case .*(passed|failed)|error:|XCTAssert|Executed [0-9]+ tests|\*\* TEST" "$RUNNER_TEMP/$nom.log" | cut -c1-3500 || true
+          }
+          if [ -n "$SCENE" ]; then
+            essai essai-achats "-only-testing:EssaiAchats/EssaiAchatsUITests/$SCENE" -test-iterations "$FOIS" -run-tests-until-failure
+          else
+            essai essai-achats
+          fi
+          # Sur un Mac lent, l'outil d'Apple n'arrive parfois pas à lire l'écran à temps (« Timed out while evaluating UI query ») : rien n'a
+          # alors été vérifié. Seulement si toutes les erreurs sont de ce type, les scènes concernées sont rejouées une fois.
+          erreurs="$RUNNER_TEMP/erreurs.txt"; grep -E "error: -\[" "$RUNNER_TEMP/essai-achats.log" | sort -u > "$erreurs" || true
+          if [ "$ok" = 0 ] && [ -s "$erreurs" ] && ! grep -vqE "Failed to get matching snapshots?: Timed out while evaluating UI query" "$erreurs"; then
+            scenes=$(sed -nE 's/.*error: -\[EssaiAchats\.EssaiAchatsUITests ([A-Za-z0-9_]+)\].*/-only-testing:EssaiAchats\/EssaiAchatsUITests\/\1/p' "$erreurs" | sort -u)
+            echo "::warning::Écran illisible à temps par l'outil d'Apple, scènes rejouées une fois :" $scenes
+            # shellcheck disable=SC2086
+            essai essai-achats-2 $scenes
+          fi
+          if [ "$ok" = 0 ]; then
+            echo "----- fin du journal -----"; tail -n 30 "$RUNNER_TEMP/$nom.log" | cut -c1-600
+            echo "----- journal du magasin d'essai -----"
+            xcrun simctl spawn "$SIMULATEUR" log show --last 12m --info --debug --style compact --predicate 'process == "storekitd" OR (process == "App" AND subsystem CONTAINS[c] "storekit")' 2>/dev/null | cut -c1-400 | tail -n 1200 || true
+            exit 1
+          fi
       - name: Captures d'écran de l'essai
         if: always()
         working-directory: ${{ runner.temp }}
@@ -79,7 +122,7 @@ jobs:
           name: essai-achats-iphone
           path: |
             ${{ runner.temp }}/captures
-            ${{ runner.temp }}/essai.log
+            ${{ runner.temp }}/essai-achats*.log
           if-no-files-found: ignore
 
   noter:

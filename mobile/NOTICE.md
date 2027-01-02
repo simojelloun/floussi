@@ -222,7 +222,7 @@ Le deuxième appareil doit aussi être autorisé par le compte développeur : br
 
 Trois essais, du plus simple au plus proche du réel. Les deux premiers n'ont besoin d'aucun compte Apple : ils utilisent le **magasin d'essai de Xcode** (`natif/ios/EssaiAchats/CozyMoney.storekit` : abonnement annuel à 7,99 € avec 1 mois d'essai, achat à vie à 19,99 €). Rien de réel n'est acheté.
 
-**A. Essai automatique sur GitHub.** À chaque changement du code d'achat (`js/pro.js`, hors textes et listes d'avantages), et chaque nuit si l'appli a changé, GitHub lance la vraie appli dans un simulateur iPhone et y joue ces scènes (`natif/ios/EssaiAchats/EssaiAchatsUITests.swift`) :
+**A. Essai automatique sur GitHub.** À chaque changement du code d'achat (`js/pro.js`, hors textes et listes d'avantages), et une fois par jour si l'appli a changé, GitHub lance la vraie appli dans un simulateur iPhone et y joue ces scènes (`natif/ios/EssaiAchats/EssaiAchatsUITests.swift`) :
 1. l'offre affiche les prix du magasin, l'essai d'un mois et « Restaurer mes achats » ;
 2. abonnement annuel avec essai : Premium actif tout de suite et après relance de l'appli ; résiliation (« Abonnement arrêté : Premium reste actif jusqu'au… ») ; à l'expiration, retour à la version gratuite, et l'essai gratuit n'est plus proposé ;
 3. achat à vie : « rien à renouveler », pas de bouton d'abonnement ; un remboursement retire Premium sans relancer l'appli ;

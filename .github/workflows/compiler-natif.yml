@@ -1,4 +1,4 @@
-# Compile les versions iPhone et Android (sans signature, rien n'est publié) quand une pull request touche à mobile/, et chaque nuit sur main.
+# Compile les versions iPhone et Android (sans signature, rien n'est publié) quand une pull request touche à mobile/, et chaque jour sur main (suivre-iphone.yml).
 # Les projets natifs sont recréés à neuf, comme avec « npm run preparer-android » et « preparer-ios ».
 # Chaque plateforme est compilée deux fois : telle que publiée (sans la synchronisation), puis avec son module
 # (« npm run avec-synchro », NOTICE.md section 7 ter), pour que ce code reste prêt pour une mise à jour.
@@ -16,8 +16,6 @@ on:
       - "outils/empreinte-mac.mjs"
       - ".github/workflows/compiler-natif.yml"
       - ".github/workflows/verifier-iphone.yml"
-  schedule:
-    - cron: "17 1 * * *"   # chaque nuit, si main a changé (verifier-iphone.yml)
   workflow_dispatch:
 
 permissions:
@@ -41,7 +39,6 @@ jobs:
   android:
     name: android (${{ matrix.synchro }} synchronisation)
     needs: besoin
-    if: github.event_name != 'schedule' || needs.besoin.outputs.mac == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

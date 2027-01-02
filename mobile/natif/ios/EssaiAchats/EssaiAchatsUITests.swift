@@ -217,13 +217,19 @@ final class EssaiAchatsUITests: XCTestCase {
         return String(textes.joined(separator: " | ").prefix(2500))
     }
 
+    /// Ce que le magasin d'essai a enregistré (état 1 : payé) : dit si c'est l'achat ou l'appli qui n'a pas suivi.
+    private func achats() -> String {
+        let liste = magasin.allTransactions().map { "\($0.productIdentifier) état \($0.state.rawValue)" }
+        return liste.isEmpty ? "aucun achat" : liste.joined(separator: ", ")
+    }
+
     @discardableResult
     private func attendre(_ texte: String, _ type: XCUIElement.ElementType = .any, delai: TimeInterval = 45,
                           file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let e = element(texte, type)
         if !e.waitForExistence(timeout: delai) {
             photo("manque-" + texte)
-            XCTFail("texte attendu à l'écran : « \(texte) ». Écran : \(ecran())", file: file, line: line)
+            XCTFail("texte attendu à l'écran : « \(texte) ». Magasin : \(achats()). Écran : \(ecran())", file: file, line: line)
         }
         return e
     }

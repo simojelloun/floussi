@@ -1,8 +1,7 @@
 # Décide si une vérification a besoin d'un Mac, ou note qu'elle a réussi. Appelé par les trois vérifications iPhone.
 # Les Mac de GitHub sont rares : une tâche sans machine est annulée au bout d'environ 15 minutes. On ne les demande donc que si :
 #   - pull request : le code iPhone concerné diffère de main, et n'a pas déjà été vérifié avec succès dans cette pull request ;
-#   - chaque nuit : main a changé depuis le dernier passage réussi (c'est là que tout le reste de l'appli est essayé) ;
-#   - lancement à la main (Run workflow) : toujours.
+#   - lancement sur main, à la main (Run workflow) ou une fois par jour (suivre-iphone.yml) : toujours.
 name: Besoin d'un Mac ?
 
 on:
@@ -40,10 +39,8 @@ jobs:
             # GitHub vérifie la fusion de la pull request dans main : son premier parent est main
             git worktree add -q "$RUNNER_TEMP/main" HEAD^1
             main=$(cd "$RUNNER_TEMP/main" && node "$GITHUB_WORKSPACE/outils/empreinte-mac.mjs" "$NOM") || main=absent
-            echo "cle=mac-$NOM-$ici" >> "$GITHUB_OUTPUT"
-          else
-            echo "cle=mac-$NOM-nuit-$GITHUB_SHA" >> "$GITHUB_OUTPUT"
           fi
+          echo "cle=mac-$NOM-$ici" >> "$GITHUB_OUTPUT"
           echo "pareil=$([ "$ici" = "$main" ] && echo oui || echo non)" >> "$GITHUB_OUTPUT"
           echo "ici : $ici, main : $main"
       - id: deja
@@ -58,10 +55,9 @@ jobs:
           DEJA: ${{ steps.deja.outputs.cache-hit }}
         run: |
           mac=true; raison="le code iPhone concerné a changé"
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then raison="lancé à la main"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then raison="lancé sur main ou à la main"
           elif [ "$PAREIL" = oui ]; then mac=false; raison="rien de ce que cet essai vérifie n'a changé par rapport à main"
-          elif [ "$DEJA" = true ]; then mac=false; raison="déjà vérifié avec succès"
-          elif [ "$GITHUB_EVENT_NAME" = schedule ]; then raison="main a changé depuis le dernier passage réussi"; fi
+          elif [ "$DEJA" = true ]; then mac=false; raison="déjà vérifié avec succès"; fi
           echo "mac=$mac" >> "$GITHUB_OUTPUT"
           echo "Mac demandé : $mac ($raison)" | tee -a "$GITHUB_STEP_SUMMARY"
 
