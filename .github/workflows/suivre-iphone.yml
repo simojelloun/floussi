@@ -1,0 +1,79 @@
+# Suit les trois vérifications iPhone, sans jamais lancer de code venant des pull requests :
+#   1. relance celles que GitHub a annulées faute de Mac libre (« The job was not acquired by Runner… »), cinq fois au plus,
+#      pour le dernier envoi d'une pull request ouverte ou pour main. Un vrai échec n'est jamais relancé ;
+#   2. les lance sur main si l'appli a changé, une fois par jour au plus ;
+#   3. ouvre un ticket si l'une échoue sur main.
+# Les horaires de GitHub sautent souvent : ce suivi se réveille donc surtout à la fin de chaque autre vérification ou mise en ligne.
+name: Suivre les vérifications iPhone
+
+on:
+  workflow_run:
+    workflows: ["Compiler iPhone et Android", "Essayer les achats iPhone", "Essayer la commande Siri", "Vérifier et publier"]
+    types: [completed]
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: suivre-iphone
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  suivre:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Relancer les vérifications annulées faute de Mac
+        run: |
+          r="repos/$GITHUB_REPOSITORY"; depuis=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          gh api -X GET "$r/actions/runs" -f per_page=100 -f status=completed -f "created=>=$depuis" > passages.json
+          jq -r --arg repo "$GITHUB_REPOSITORY" '.workflow_runs[]
+            | select(.path | test("/(compiler-natif|essai-achats-ios|essai-siri-ios)\\.yml"))
+            | select(.conclusion == "failure" or .conclusion == "cancelled")
+            | select(.run_attempt < 6 and .head_repository.full_name == $repo)
+            | [.id, .event, .head_sha, .head_branch] | @tsv' passages.json > candidats.tsv
+          while IFS=$'\t' read -r id evenement sha branche; do
+            if [ "$evenement" = pull_request ]; then
+              tete=$(gh api -X GET "$r/pulls" -f state=open -f "head=$GITHUB_REPOSITORY_OWNER:$branche" --jq '.[0].head.sha // ""')
+              [ "$tete" = "$sha" ] || continue
+            fi
+            sans_mac=non
+            for tache in $(gh api "$r/actions/runs/$id/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "cancelled") | .id'); do
+              if gh api "$r/check-runs/$tache/annotations" --jq '.[].message' | grep -q "not acquired by Runner"; then sans_mac=oui; fi
+            done
+            [ "$sans_mac" = oui ] || continue
+            echo "Passage $id ($branche) : annulé faute de Mac, relancé" | tee -a "$GITHUB_STEP_SUMMARY"
+            gh api -X POST "$r/actions/runs/$id/rerun-failed-jobs" || echo "::warning::Passage $id : relance refusée (déjà relancé ?)"
+          done < candidats.tsv
+
+      - name: Essayer main une fois par jour, et signaler un échec
+        run: |
+          r="repos/$GITHUB_REPOSITORY"; main=$(gh api "$r/git/ref/heads/main" --jq .object.sha)
+          for f in compiler-natif essai-achats-ios essai-siri-ios; do
+            gh api "$r/actions/workflows/$f.yml/runs?branch=main&event=workflow_dispatch&per_page=1" \
+              --jq '.workflow_runs[0] // {} | [.head_sha // "aucun", .created_at // "2000-01-01T00:00:00Z", .conclusion // "-", .html_url // "-", .name // "-"] | @tsv' > dernier.tsv
+            IFS=$'\t' read -r sha date conclusion lien nom < dernier.tsv
+            echo "$f : dernier passage sur main ${sha:0:7}, $date, $conclusion"
+            if [ "$conclusion" = failure ]; then
+              titre="Essai iPhone en échec sur main : $nom"
+              deja=$(gh api -X GET "$r/issues" -f state=all -f per_page=100 | jq --arg t "$titre" --arg l "$lien" '[.[] | select(.title == $t and (.state == "open" or ((.body // "") | contains($l))))] | length')
+              # annulé faute de Mac : déjà relancé ci-dessus, ce n'est pas un échec de l'appli
+              vrai=$(gh api "$r/actions/runs/${lien##*/}/jobs?per_page=100" --jq '[.jobs[] | select(.conclusion == "failure")] | length')
+              if [ "$deja" = 0 ] && [ "$vrai" != 0 ]; then
+                gh api "$r/issues" -f "title=$titre" -f "body=L'essai a échoué sur la version ${sha:0:7} : $lien. À corriger avant un envoi à Apple." --jq .html_url
+              fi
+            fi
+            if [ "$sha" != "$main" ] && [ "$(date -u -d "$date" +%s)" -lt "$(date -u -d '20 hours ago' +%s)" ]; then
+              echo "$f : lancé sur main ${main:0:7}" | tee -a "$GITHUB_STEP_SUMMARY"
+              gh api -X POST "$r/actions/workflows/$f.yml/dispatches" -f ref=main
+            fi
+          done

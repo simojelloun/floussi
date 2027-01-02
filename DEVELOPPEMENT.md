@@ -107,7 +107,7 @@ Ce que les tests vérifient : chaque écran s'affiche sans erreur en français, 
 ## 5. Mise en ligne
 
 - **GitHub** : envoyer les fichiers sur la branche `main`. Le fichier `.github/workflows/verifier-et-publier.yml` lance les tests puis met le site en ligne s'ils réussissent. À régler une fois : *Settings › Pages › Source : GitHub Actions*. L'onglet **Actions** du dépôt montre le résultat (✓ vert ou ✗ rouge, avec le détail).
-- **Vérifications iPhone** (`compiler-natif.yml`, `essai-achats-ios.yml`, `essai-siri-ios.yml`) : les Mac de GitHub sont rares, une pull request n'en demande un que si elle change le code iPhone concerné (`verifier-iphone.yml`, `outils/empreinte-mac.mjs`). Le reste est essayé chaque nuit sur `main`. Une tâche annulée faute de Mac est relancée toute seule (`relancer-mac.yml`). **Avant d'envoyer une version à Apple** : onglet **Actions**, lancer les trois à la main (*Run workflow*) sur `main` et attendre le vert.
+- **Vérifications iPhone** (`compiler-natif.yml`, `essai-achats-ios.yml`, `essai-siri-ios.yml`) : les Mac de GitHub sont rares, une pull request n'en demande un que si elle change le code iPhone concerné (`verifier-iphone.yml`, `outils/empreinte-mac.mjs`). Le reste est essayé une fois par jour sur `main` si l'appli a changé, et un échec ouvre un ticket (onglet **Issues**). Une tâche annulée faute de Mac est relancée toute seule (`suivre-iphone.yml`). **Avant d'envoyer une version à Apple** : onglet **Actions**, lancer les trois à la main (*Run workflow*) sur `main` et attendre le vert.
 - **Téléphones** : voir `mobile/NOTICE.md` (`npm run mettre-a-jour` dans `mobile/`).
 
 ## 6. Format des données (résumé)

@@ -13,8 +13,6 @@ on:
       - ".github/workflows/essai-achats-ios.yml"
       - ".github/workflows/verifier-iphone.yml"
       - "outils/empreinte-mac.mjs"
-  schedule:
-    - cron: "17 2 * * *"   # chaque nuit, si main a changé (verifier-iphone.yml)
   workflow_dispatch:
 
 permissions:
