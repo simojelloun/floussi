@@ -48,7 +48,8 @@ jobs:
     env:
       # Simulateur iOS 26.2 : avec les simulateurs plus récents, le magasin d'essai ne se branche pas quand le test est lancé
       # en ligne de commande (défaut connu d'Apple). Xcode, lui, doit être récent : le module d'achat demande Xcode 26.4 ou plus.
-      SIMULATEUR: platform=iOS Simulator,name=iPhone 17,OS=26.2
+      IOS: "26.2"
+      APPAREIL: iPhone 17
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,6 +58,18 @@ jobs:
       - run: npm install
       - run: npm run copier-web && npx cap add ios && npm run mettre-a-jour
       - run: npm run essai-achats-ios
+      # Juste après le démarrage du Mac, la liste des simulateurs est parfois encore vide : on l'attend, puis on démarre l'appareil.
+      - name: Démarrer le simulateur
+        timeout-minutes: 10
+        run: |
+          for _ in $(seq 1 20); do
+            id=$(xcrun simctl list devices available -j | ruby -rjson -e 'd = JSON.parse(STDIN.read)["devices"]["com.apple.CoreSimulator.SimRuntime.iOS-" + ENV["IOS"].tr(".", "-")] || []; puts d.find { |x| x["name"] == ENV["APPAREIL"] }.to_h["udid"].to_s')
+            [ -n "$id" ] && break
+            echo "simulateur pas encore prêt"; sleep 10
+          done
+          if [ -z "$id" ]; then xcrun simctl list devices available; exit 1; fi
+          xcrun simctl bootstatus "$id" -b
+          echo "SIMULATEUR=$id" >> "$GITHUB_ENV"
       - name: Essai des achats dans le simulateur
         working-directory: mobile/ios/App
         env:
@@ -66,7 +79,7 @@ jobs:
           xcodebuild -version
           essai() {  # essai <nom> [options de xcodebuild]
             nom=$1; shift
-            xcodebuild test -project App.xcodeproj -scheme EssaiAchats -destination "$SIMULATEUR" \
+            xcodebuild test -project App.xcodeproj -scheme EssaiAchats -destination "id=$SIMULATEUR" \
               -resultBundlePath "$RUNNER_TEMP/$nom.xcresult" "$@" > "$RUNNER_TEMP/$nom.log" 2>&1 && ok=1 || ok=0
             grep -E "Test Case .*(passed|failed)|error:|XCTAssert|Executed [0-9]+ tests|\*\* TEST" "$RUNNER_TEMP/$nom.log" | cut -c1-3500 || true
           }
@@ -87,10 +100,7 @@ jobs:
           if [ "$ok" = 0 ]; then
             echo "----- fin du journal -----"; tail -n 30 "$RUNNER_TEMP/$nom.log" | cut -c1-600
             echo "----- journal du magasin d'essai -----"
-            id=$(xcrun simctl list devices booted -j | ruby -rjson -e 'puts JSON.parse(STDIN.read)["devices"].values.flatten.map { |x| x["udid"] }.first.to_s')
-            if [ -n "$id" ]; then
-              xcrun simctl spawn "$id" log show --last 12m --info --debug --style compact --predicate 'process == "storekitd" OR (process == "App" AND subsystem CONTAINS[c] "storekit")' 2>/dev/null | cut -c1-400 | tail -n 1200 || true
-            fi
+            xcrun simctl spawn "$SIMULATEUR" log show --last 12m --info --debug --style compact --predicate 'process == "storekitd" OR (process == "App" AND subsystem CONTAINS[c] "storekit")' 2>/dev/null | cut -c1-400 | tail -n 1200 || true
             exit 1
           fi
       - name: Captures d'écran de l'essai
